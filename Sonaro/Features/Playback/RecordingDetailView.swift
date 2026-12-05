@@ -169,7 +169,7 @@ private struct EventRow: View {
     var body: some View {
         HStack {
             Image(systemName: icon).frame(width: 24).foregroundStyle(tint)
-            Text(title)
+            title
             Spacer()
             Text(item.seconds.clockString)
                 .font(.footnote.monospacedDigit())

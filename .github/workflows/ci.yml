@@ -48,6 +48,8 @@ jobs:
 
       - name: Build and test
         run: |
+          # Report every compile error in one run instead of stopping at the first failing file.
+          defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
           if ! xcodebuild test \
             -project Sonaro.xcodeproj \
             -scheme Sonaro \
@@ -55,7 +57,9 @@ jobs:
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1; then
             echo "::group::Errors"
-            grep -E 'error:|failed|✘' -A3 xcodebuild.log | head -300
+            grep -E ': error: ' xcodebuild.log | sort -u | head -200
+            echo "----"
+            grep -E 'error:|failed|✘' -A3 xcodebuild.log | head -400
             echo "::endgroup::"
             exit 1
           fi
