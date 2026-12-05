@@ -1,8 +1,9 @@
 import LocalAuthentication
 import SwiftUI
 
-/// Shown while the library is locked. Recording stays available below (writing needs only the
-/// public key), but nothing about existing recordings is shown.
+/// Shown while the library is locked (Face ID on, or the one-time migration of the original key).
+/// Recording stays available below (writing needs only the public key); nothing about existing
+/// recordings is shown.
 struct LockView: View {
     @Environment(AppServices.self) private var services
 
@@ -15,13 +16,8 @@ struct LockView: View {
                     .foregroundStyle(.secondary)
                     .symbolEffect(.pulse, isActive: services.lock.isAuthenticating)
                     .accessibilityHidden(true)
-                Text("Recordings are locked")
+                Text("Sonaro is locked")
                     .font(.title2.weight(.semibold))
-                Text("Your recordings are encrypted. You can still start a new recording below.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 300)
             }
             Button {
                 Task { await services.unlock() }

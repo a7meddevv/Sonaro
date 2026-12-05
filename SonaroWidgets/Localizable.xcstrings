@@ -81,6 +81,16 @@
         }
       }
     },
+    "Measurement": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قياس"
+          }
+        }
+      }
+    },
     "Mode": {
       "localizations": {
         "ar": {
@@ -91,12 +101,32 @@
         }
       }
     },
+    "Off": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوقف"
+          }
+        }
+      }
+    },
     "Open Sonaro and start recording.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "افتح Sonaro وابدأ التسجيل."
+          }
+        }
+      }
+    },
+    "Open Sonaro to record.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح Sonaro للتسجيل."
           }
         }
       }
@@ -117,6 +147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "إيقاف التسجيل مؤقتاً"
+          }
+        }
+      }
+    },
+    "Pause recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف التسجيل مؤقتًا"
           }
         }
       }
@@ -191,12 +231,32 @@
         }
       }
     },
+    "Resume recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استئناف التسجيل"
+          }
+        }
+      }
+    },
     "Saving…": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "جارٍ الحفظ…"
+          }
+        }
+      }
+    },
+    "Standard": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قياسي"
           }
         }
       }
@@ -221,6 +281,16 @@
         }
       }
     },
+    "Start and stop recordings.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدء التسجيلات وإيقافها."
+          }
+        }
+      }
+    },
     "Start or Stop Recording": {
       "localizations": {
         "ar": {
@@ -241,12 +311,32 @@
         }
       }
     },
+    "Starting…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ البدء…"
+          }
+        }
+      }
+    },
     "Starts a new encrypted recording using the best quality the microphone provides.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "يبدأ تسجيلاً مشفّراً جديداً بأفضل جودة يوفرها الميكروفون."
+          }
+        }
+      }
+    },
+    "Starts a new recording.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يبدأ تسجيلًا جديدًا."
           }
         }
       }
@@ -287,6 +377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "إيقاف التسجيل"
+          }
+        }
+      }
+    },
+    "Stop and save recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف التسجيل وحفظه"
           }
         }
       }

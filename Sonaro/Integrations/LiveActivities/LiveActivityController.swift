@@ -7,6 +7,10 @@ import Foundation
 @MainActor
 final class LiveActivityController {
     private var activity: Activity<RecordingActivityAttributes>?
+    /// Why the last request failed (kept for diagnostics; never shown with private data).
+    private(set) var lastRequestError: String?
+
+    var isRunning: Bool { activity != nil }
 
     init() {
         // A crash or force quit can leave an activity behind; it would show a recording that no longer exists.
@@ -36,8 +40,19 @@ final class LiveActivityController {
 
         if let activity {
             Task { await activity.update(content) }
-        } else if phase == .recording, ActivityAuthorizationInfo().areActivitiesEnabled {
-            activity = try? Activity.request(attributes: RecordingActivityAttributes(), content: content, pushType: nil)
+        } else if phase == .recording {
+            // Requested synchronously while the start command is still running, so the command can
+            // tell whether iOS will let a background recording continue.
+            guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+                lastRequestError = "Live Activities are turned off"
+                return
+            }
+            do {
+                activity = try Activity.request(attributes: RecordingActivityAttributes(), content: content, pushType: nil)
+                lastRequestError = nil
+            } catch {
+                lastRequestError = String(describing: error)
+            }
         }
     }
 

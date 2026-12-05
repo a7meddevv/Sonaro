@@ -1,7 +1,9 @@
 import SwiftUI
+import UIKit
 
 @main
 struct SonaroApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var services = AppServices.shared
 
     var body: some Scene {
@@ -12,22 +14,22 @@ struct SonaroApp: App {
     }
 }
 
-/// Library navigation on top, the recorder always within thumb reach at the bottom. The recorder
-/// sits outside the navigation stack, so moving between screens never touches a recording.
+/// Recordings list on top, the recorder always within thumb reach at the bottom. The recorder sits
+/// outside the navigation stack, so moving between screens never touches a recording.
 struct RootView: View {
     @Environment(AppServices.self) private var services
     @Environment(\.scenePhase) private var scenePhase
-    @State private var returningFromBackground = false
-    /// Opens on All Recordings, one tap back to folders and collections.
-    @State private var path: [Route] = [.scope(.all)]
+    @State private var path: [Route] = []
 
     var body: some View {
         Group {
             if services.lock.isUnlocked {
                 NavigationStack(path: $path) {
-                    LibraryHomeView()
+                    RecordingsListView(scope: .all)
                         .navigationDestination(for: Route.self) { route in
                             switch route {
+                            case .library:
+                                LibraryHomeView()
                             case .scope(let scope):
                                 RecordingsListView(scope: scope)
                             case .recording(let id):
@@ -35,8 +37,12 @@ struct RootView: View {
                             }
                         }
                 }
-            } else {
+                .libraryStatusAlerts(services.library)
+            } else if services.libraryNeedsAuthentication {
                 LockView()
+            } else {
+                // Face ID off: the library opens on its own in a moment; nothing to ask.
+                Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -44,7 +50,8 @@ struct RootView: View {
         }
         .preferredColorScheme(DebugSeed.forcedColorScheme) // nil (system) outside UI tests
         .overlay {
-            if scenePhase != .active && !DebugSeed.isActive {
+            // With Face ID on, the app switcher snapshot shows nothing private.
+            if scenePhase != .active && services.faceIDEnabled && !DebugSeed.isActive {
                 PrivacyCover()
             }
         }
@@ -56,32 +63,29 @@ struct RootView: View {
             }
         }
         .onChange(of: services.lock.isUnlocked) { _, unlocked in
-            // Locking drops everything that revealed a recording; unlocking starts at the library.
-            if !unlocked { path = [.scope(.all)] }
+            // Locking drops everything that revealed a recording.
+            if !unlocked { path = [] }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:
-                // Lock the library; an active recording continues in the background.
-                services.lockNow()
-                returningFromBackground = true
+                // An active recording continues in the background.
+                services.didEnterBackground()
             case .active:
-                services.lock.refreshAvailability()
-                // Only prompt when returning from the background; the Face ID sheet itself makes the
-                // scene inactive, and re-prompting after a cancel would loop.
-                if returningFromBackground {
-                    returningFromBackground = false
-                    Task { await services.unlock() }
-                }
+                Task { await services.didBecomeActive() }
             default:
                 break
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+            services.deviceDidLock()
+        }
         .onOpenURL { url in
-            // sonaro://record — from lock-screen widgets (which open the app rather than run intents).
-            // Starting a recording reveals nothing, so it does not wait for authentication.
-            guard url.scheme == "sonaro", url.host() == "record", !services.engine.state.isActive else { return }
-            Task { await services.startRecording() }
+            // sonaro://record — from widgets when iOS needs the app open to start (first microphone
+            // prompt, or Live Activities off), and from Lock Screen accessories. Starting a recording
+            // reveals nothing, so it never waits for authentication.
+            guard url.scheme == "sonaro", url.host() == "record" else { return }
+            QuickActions.startRecording()
         }
         .task {
             guard !DebugSeed.startsLocked else { return }
@@ -96,5 +100,43 @@ struct RootView: View {
         }, set: { presented in
             if !presented { services.engine.acknowledgeFailure() }
         })
+    }
+}
+
+/// Home Screen Quick Action "Record" (touch and hold the app icon) and the `sonaro://record` link.
+@MainActor
+enum QuickActions {
+    static let recordType = "com.sonaro.recorder.record"
+
+    static func handle(_ item: UIApplicationShortcutItem) -> Bool {
+        guard item.type == recordType else { return false }
+        startRecording()
+        return true
+    }
+
+    static func startRecording() {
+        let services = AppServices.shared
+        guard !services.engine.state.isActive else { return }
+        Task { await services.startRecording() }
+    }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        if let item = options.shortcutItem {
+            MainActor.assumeIsolated { _ = QuickActions.handle(item) }
+        }
+        let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        configuration.delegateClass = SceneDelegate.self
+        return configuration
+    }
+}
+
+final class SceneDelegate: NSObject, UIWindowSceneDelegate {
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem,
+                     completionHandler: @escaping (Bool) -> Void) {
+        let handled = MainActor.assumeIsolated { QuickActions.handle(shortcutItem) }
+        completionHandler(handled)
     }
 }

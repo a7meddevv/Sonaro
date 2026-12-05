@@ -5,14 +5,18 @@ import Foundation
 /// Recordings that did not close cleanly are reported as `.recovered` — every chunk that was fully
 /// written is still authenticated and playable; nothing is rewritten or deleted.
 enum RecordingLoader {
-    static func loadAll(store: RecordingStore, privateKey: any KeyAgreementPrivateKey, excluding active: UUID?) -> [RecordingSummary] {
+    static func loadAll(store: RecordingStore, keys: RecordingKeys, excluding active: UUID?) -> [RecordingSummary] {
         store.recordingIDs()
             .filter { $0 != active }
-            .map { load($0, store: store, privateKey: privateKey) }
+            .map { load($0, store: store, keys: keys) }
             .sorted { $0.metadata.createdAt > $1.metadata.createdAt }
     }
 
     static func load(_ id: UUID, store: RecordingStore, privateKey: any KeyAgreementPrivateKey) -> RecordingSummary {
+        load(id, store: store, keys: RecordingKeys(privateKey))
+    }
+
+    static func load(_ id: UUID, store: RecordingStore, keys: RecordingKeys) -> RecordingSummary {
         let urls = store.segmentURLs(id)
         var summary = RecordingSummary(id: id, metadata: placeholderMetadata(for: id, store: store), duration: 0,
                                        sampleRate: 0, channelCount: 0, segmentCount: urls.count,
@@ -34,7 +38,7 @@ enum RecordingLoader {
                 break
             }
             if key == nil {
-                key = try? KeyWrapping.unwrap(reader.header.wrappedKey, recordingID: id, using: privateKey)
+                key = try? keys.key(for: id, wrapped: reader.header.wrappedKey)
             }
             guard let key else {
                 summary.integrity = .unreadable

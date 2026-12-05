@@ -49,8 +49,20 @@ targets:
         UIBackgroundModes: [audio]
         UIRequiresFullScreen: true
         ITSAppUsesNonExemptEncryption: false
-        NSMicrophoneUsageDescription: "Sonaro uses the microphone only while you are recording. Recordings stay encrypted on this iPhone."
-        NSFaceIDUsageDescription: "Face ID protects access to your recordings."
+        NSMicrophoneUsageDescription: "Sonaro uses the microphone only while you are recording."
+        NSFaceIDUsageDescription: "Face ID protects access to your recordings when you turn it on in Settings."
+        # ProMotion: allow up to 120 Hz for the timer and waveform.
+        CADisableMinimumFrameDurationOnPhone: true
+        # Home Screen Quick Action (touch and hold the app icon).
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: com.sonaro.recorder.record
+            UIApplicationShortcutItemTitle: Record
+            UIApplicationShortcutItemIconSymbolName: record.circle
+    entitlements:
+      path: Sonaro/Resources/Sonaro.entitlements
+      properties:
+        # Non-secret recorder state for widgets and controls only (see SharedRecorderState).
+        com.apple.security.application-groups: [group.com.sonaro.recorder]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.sonaro.recorder
@@ -65,6 +77,10 @@ targets:
       - path: SonaroWidgets
       # Intents and the Live Activity model are shared with the app; their perform() runs in the app.
       - path: Sonaro/Integrations/Shared
+    entitlements:
+      path: SonaroWidgets/SonaroWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.sonaro.recorder]
     info:
       path: SonaroWidgets/Info.plist
       properties:

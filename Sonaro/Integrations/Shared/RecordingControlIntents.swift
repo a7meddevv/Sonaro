@@ -2,12 +2,31 @@ import AppIntents
 import Foundation
 
 // These intents are compiled into both the app and the widget extension so widgets, controls and the
-// Live Activity can reference them. As AudioRecordingIntent / LiveActivityIntent, the system performs
-// them in the app process (launching it in the background if needed). The extension copy never
-// executes: under WIDGET_EXTENSION `perform()` has no engine to talk to.
+// Live Activity can reference them.
+//
+// Where they run: a widget or control button performs its intent in the widget extension unless the
+// intent is one the system runs in the app. Every intent here is a `LiveActivityIntent`, which iOS
+// performs in the app process (launching it in the background, without opening it). Starting
+// intents are also `AudioRecordingIntent`s, which allows the microphone to start from the background
+// as long as a Live Activity is started for it.
+//
+// The extension copy must never run: under WIDGET_EXTENSION there is no engine, so `perform()` reports
+// an error instead of pretending to succeed (that silent success was the cause of the widget bug in
+// 1.0 (4), see docs/WIDGET-BUG.md).
 //
 // None of these intents reveals recordings: they only start, stop or annotate the active recording,
 // which needs no authentication (writing uses only the library public key).
+
+struct RecordingIntentError: Error, CustomLocalizedStringResourceConvertible {
+    var localizedStringResource: LocalizedStringResource
+
+    static let wrongProcess = RecordingIntentError(localizedStringResource: "Open Sonaro to record.")
+
+    /// Called by the extension copy of an intent, which has no engine: fail loudly, never fake success.
+    static func refuseInExtension() throws {
+        throw wrongProcess
+    }
+}
 
 enum RecordingModeOption: String, AppEnum {
     case maximumQuality
@@ -15,14 +34,14 @@ enum RecordingModeOption: String, AppEnum {
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Recording Mode"
     static let caseDisplayRepresentations: [RecordingModeOption: DisplayRepresentation] = [
-        .maximumQuality: "Maximum Quality",
-        .studioPure: "Studio Pure",
+        .maximumQuality: "Standard",
+        .studioPure: "Measurement",
     ]
 }
 
-struct StartRecordingIntent: AudioRecordingIntent {
+struct StartRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
     static let title: LocalizedStringResource = "Start Recording"
-    static let description = IntentDescription("Starts a new encrypted recording using the best quality the microphone provides.")
+    static let description = IntentDescription("Starts a new recording.")
 
     /// Empty uses the default mode chosen in Sonaro's Settings.
     @Parameter(title: "Mode")
@@ -35,22 +54,50 @@ struct StartRecordingIntent: AudioRecordingIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        #if !WIDGET_EXTENSION
+        #if WIDGET_EXTENSION
+        try RecordingIntentError.refuseInExtension()
+        #else
         try await RecordingCommands.start(mode)
         #endif
         return .result()
     }
 }
 
-struct ToggleRecordingIntent: AudioRecordingIntent {
+struct ToggleRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
     static let title: LocalizedStringResource = "Start or Stop Recording"
     static let description = IntentDescription("Starts a recording, or stops and saves the current one.")
 
     init() {}
 
     func perform() async throws -> some IntentResult {
-        #if !WIDGET_EXTENSION
+        #if WIDGET_EXTENSION
+        try RecordingIntentError.refuseInExtension()
+        #else
         try await RecordingCommands.toggle()
+        #endif
+        return .result()
+    }
+}
+
+/// Control Center / Lock Screen toggle: on starts a recording, off stops and saves it.
+struct SetRecordingIntent: SetValueIntent, AudioRecordingIntent, LiveActivityIntent {
+    static let title: LocalizedStringResource = "Record"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Recording")
+    var value: Bool
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        #if WIDGET_EXTENSION
+        try RecordingIntentError.refuseInExtension()
+        #else
+        if value {
+            try await RecordingCommands.start(nil)
+        } else {
+            await RecordingCommands.stop()
+        }
         #endif
         return .result()
     }
@@ -63,7 +110,9 @@ struct StopRecordingIntent: LiveActivityIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
-        #if !WIDGET_EXTENSION
+        #if WIDGET_EXTENSION
+        try RecordingIntentError.refuseInExtension()
+        #else
         await RecordingCommands.stop()
         #endif
         return .result()
@@ -76,7 +125,9 @@ struct PauseRecordingIntent: LiveActivityIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
-        #if !WIDGET_EXTENSION
+        #if WIDGET_EXTENSION
+        try RecordingIntentError.refuseInExtension()
+        #else
         await RecordingCommands.pause()
         #endif
         return .result()
@@ -89,7 +140,9 @@ struct ResumeRecordingIntent: LiveActivityIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
-        #if !WIDGET_EXTENSION
+        #if WIDGET_EXTENSION
+        try RecordingIntentError.refuseInExtension()
+        #else
         await RecordingCommands.resume()
         #endif
         return .result()
@@ -103,7 +156,9 @@ struct AddMarkerIntent: LiveActivityIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
-        #if !WIDGET_EXTENSION
+        #if WIDGET_EXTENSION
+        try RecordingIntentError.refuseInExtension()
+        #else
         await RecordingCommands.addMarker()
         #endif
         return .result()

@@ -15,9 +15,14 @@ final class LevelMonitor: @unchecked Sendable {
         var rmsDBFS: [Float]
         var peakHoldDBFS: Float
         var clipCount: Int
-        /// Linear peak values (0…1), oldest first. Each entry covers about 25 ms of audio.
+        /// Linear peak values (0…1), oldest first. Each entry covers `barFrames` frames (about 25 ms).
         var waveform: [Float]
         var hasSignal: Bool
+        /// Bars completed since the recording started; the last entry of `waveform` is bar `totalBars - 1`.
+        var totalBars: Int = 0
+        /// Frames already counted toward the next, unfinished bar.
+        var pendingFrames: Int = 0
+        var barFrames: Int = 1024
 
         static let silent = Snapshot(peakDBFS: [], rmsDBFS: [], peakHoldDBFS: -.infinity,
                                      clipCount: 0, waveform: [], hasSignal: false)
@@ -32,6 +37,12 @@ final class LevelMonitor: @unchecked Sendable {
         var waveform = [Float](repeating: 0, count: LevelMonitor.waveformLength)
         var waveformWrite = 0
         var waveformFilled = 0
+        var totalBars = 0
+        var barFrames = 1024
+        /// The unfinished bar carries over between buffers, so every bar covers exactly
+        /// `barFrames` frames and bars stay in step with the recorded duration.
+        var pendingPeak: Float = 0
+        var pendingFrames = 0
     }
 
     private let state = OSAllocatedUnfairLock(initialState: State())
@@ -61,19 +72,31 @@ final class LevelMonitor: @unchecked Sendable {
             s.peakHold = max(s.peakHold, bufferPeak)
             if bufferPeak >= Self.clipThreshold { s.clipCount += 1 }
             // One waveform bar per `block` frames: the loudest sample of any channel in that span.
+            if s.barFrames != block {
+                s.barFrames = block
+                s.pendingFrames = 0
+                s.pendingPeak = 0
+            }
             var start = 0
             while start < frames {
-                let length = min(block, frames - start)
-                var barPeak: Float = 0
+                let length = min(block - s.pendingFrames, frames - start)
+                var spanPeak: Float = 0
                 for c in 0..<count {
                     var peak: Float = 0
                     vDSP_maxmgv(channels[c] + start, 1, &peak, vDSP_Length(length))
-                    barPeak = max(barPeak, peak)
+                    spanPeak = max(spanPeak, peak)
                 }
-                s.waveform[s.waveformWrite] = barPeak
-                s.waveformWrite = (s.waveformWrite + 1) % Self.waveformLength
-                s.waveformFilled = min(s.waveformFilled + 1, Self.waveformLength)
+                s.pendingPeak = max(s.pendingPeak, spanPeak)
+                s.pendingFrames += length
                 start += length
+                if s.pendingFrames == block {
+                    s.waveform[s.waveformWrite] = s.pendingPeak
+                    s.waveformWrite = (s.waveformWrite + 1) % Self.waveformLength
+                    s.waveformFilled = min(s.waveformFilled + 1, Self.waveformLength)
+                    s.totalBars += 1
+                    s.pendingFrames = 0
+                    s.pendingPeak = 0
+                }
             }
         }
     }
@@ -90,7 +113,10 @@ final class LevelMonitor: @unchecked Sendable {
                             peakHoldDBFS: Self.dbfs(s.peakHold),
                             clipCount: s.clipCount,
                             waveform: wave,
-                            hasSignal: (0..<n).contains { s.peak[$0] > 0.0001 })
+                            hasSignal: (0..<n).contains { s.peak[$0] > 0.0001 },
+                            totalBars: s.totalBars,
+                            pendingFrames: s.pendingFrames,
+                            barFrames: s.barFrames)
         }
     }
 

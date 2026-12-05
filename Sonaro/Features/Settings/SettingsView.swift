@@ -1,12 +1,13 @@
 import LocalAuthentication
 import SwiftUI
 
-/// Few settings on purpose: recording quality is never a choice (it is always the best the input
-/// delivers), so this screen is about the default mode, privacy facts and storage.
+/// Few settings on purpose. Technical facts live under Advanced, out of the way.
 struct SettingsView: View {
     @Environment(AppServices.self) private var services
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingEmpty = false
+    @State private var changingFaceID = false
+    @State private var faceIDError: String?
 
     private var library: RecordingLibrary { services.library }
 
@@ -15,49 +16,38 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
+                    Toggle(isOn: faceIDBinding) {
+                        Label(biometryName, systemImage: biometrySymbol)
+                    }
+                    .disabled(changingFaceID || services.lock.availability == .noPasscode)
+                    .accessibilityIdentifier("faceid-toggle")
+                    if services.faceIDEnabled {
+                        Picker(selection: $preferences.autoLock) {
+                            ForEach(AutoLock.allCases) { option in
+                                Text(option.title).tag(option)
+                            }
+                        } label: {
+                            Text("Require \(biometryName)")
+                        }
+                    }
+                } footer: {
+                    if services.lock.availability == .noPasscode {
+                        Text("Set a passcode for this iPhone to use \(biometryName).")
+                    } else if let faceIDError {
+                        Text(faceIDError).foregroundStyle(Theme.record)
+                    }
+                }
+
+                Section {
                     Picker(selection: $preferences.defaultMode) {
                         ForEach(RecordingMode.allCases) { mode in
                             Text(mode.title).tag(mode)
                         }
                     } label: {
-                        Label("Default mode", systemImage: "mic")
+                        Text("Recording mode")
                     }
-                } header: {
-                    Text("Recording")
                 } footer: {
-                    Text("Every mode records uncompressed 32-bit float audio at the rate and channel count the microphone delivers. Studio Pure also asks the system for the least possible processing.")
-                }
-
-                Section {
-                    Toggle(isOn: $preferences.showsTechnicalDetails) {
-                        Label("Show levels while recording", systemImage: "chart.bar.xaxis")
-                    }
-                } header: {
-                    Text("Advanced")
-                } footer: {
-                    Text("Adds peak and RMS meters per channel under the live waveform.")
-                }
-
-                Section {
-                    LabeledContent {
-                        Text(lockDescription)
-                    } label: {
-                        Label("App lock", systemImage: lockSymbol)
-                    }
-                    LabeledContent {
-                        Text(verbatim: "AES-256-GCM")
-                    } label: {
-                        Label("Encryption", systemImage: "lock.shield")
-                    }
-                    LabeledContent {
-                        Text("None")
-                    } label: {
-                        Label("Network access", systemImage: "network.slash")
-                    }
-                } header: {
-                    Text("Privacy & Security")
-                } footer: {
-                    Text("Recordings are encrypted on this iPhone from the first sample, with a key protected by the Secure Enclave. Sonaro never connects to the internet and is not included in iCloud backups.")
+                    Text(preferences.defaultMode.explanation)
                 }
 
                 Section {
@@ -69,14 +59,16 @@ struct SettingsView: View {
                         Text("Empty Recently Deleted")
                     }
                     .disabled(library.recentlyDeleted.isEmpty)
-                } header: {
-                    Text("Storage")
                 }
 
                 Section {
+                    NavigationLink {
+                        AdvancedSettingsView()
+                    } label: {
+                        Text("Advanced")
+                    }
+                    .accessibilityIdentifier("advanced")
                     LabeledContent("Version", value: version)
-                } header: {
-                    Text("About")
                 }
             }
             .navigationTitle("Settings")
@@ -99,6 +91,28 @@ struct SettingsView: View {
         }
     }
 
+    private var faceIDBinding: Binding<Bool> {
+        Binding(get: { services.faceIDEnabled }, set: { enabled in
+            guard !changingFaceID else { return }
+            changingFaceID = true
+            faceIDError = nil
+            Task {
+                defer { changingFaceID = false }
+                do {
+                    try await services.setFaceID(enabled)
+                } catch AppServices.FaceIDChangeError.recordingInProgress {
+                    faceIDError = String(localized: "Stop the current recording first.")
+                } catch AppServices.FaceIDChangeError.passcodeRequired {
+                    faceIDError = String(localized: "Set a passcode for this iPhone first.")
+                } catch AppServices.FaceIDChangeError.cancelled {
+                    faceIDError = nil
+                } catch {
+                    faceIDError = String(localized: "The setting could not be changed. Your recordings are unchanged.")
+                }
+            }
+        })
+    }
+
     private var totalSize: Int64 {
         library.recordings.reduce(0) { $0 + $1.sizeBytes }
     }
@@ -110,7 +124,7 @@ struct SettingsView: View {
         return "\(short) (\(build))"
     }
 
-    private var lockSymbol: String {
+    private var biometrySymbol: String {
         switch services.lock.biometry {
         case .faceID: "faceid"
         case .touchID: "touchid"
@@ -119,13 +133,43 @@ struct SettingsView: View {
         }
     }
 
-    private var lockDescription: String {
-        if services.lock.availability == .noPasscode { return String(localized: "No passcode set") }
+    private var biometryName: String {
         switch services.lock.biometry {
-        case .faceID: return String(localized: "Face ID")
-        case .touchID: return String(localized: "Touch ID")
-        case .opticID: return String(localized: "Optic ID")
-        default: return String(localized: "Passcode")
+        case .faceID: String(localized: "Face ID")
+        case .touchID: String(localized: "Touch ID")
+        case .opticID: String(localized: "Optic ID")
+        default: String(localized: "Passcode")
         }
+    }
+}
+
+/// Facts for people who want them; nothing here is needed to use Sonaro.
+private struct AdvancedSettingsView: View {
+    @Environment(AppServices.self) private var services
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Audio format", value: String(localized: "Linear PCM, 32-bit float"))
+                LabeledContent("Sample rate and channels", value: String(localized: "As delivered by the microphone"))
+            } header: {
+                Text("Recording")
+            }
+            Section {
+                LabeledContent("Encryption") { Text(verbatim: "AES-256-GCM") }
+                LabeledContent("Key storage", value: services.keyStore.usesSecureEnclave
+                               ? String(localized: "Secure Enclave") : String(localized: "Keychain (Simulator)"))
+                LabeledContent("Library access", value: services.faceIDEnabled
+                               ? String(localized: "Needs authentication") : String(localized: "When iPhone is unlocked"))
+                LabeledContent("Network access", value: String(localized: "None"))
+                LabeledContent("iCloud backup", value: String(localized: "Excluded"))
+            } header: {
+                Text("Security")
+            } footer: {
+                Text("Recordings are always encrypted on this iPhone. Face ID decides only whether opening them also needs authentication.")
+            }
+        }
+        .navigationTitle("Advanced")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

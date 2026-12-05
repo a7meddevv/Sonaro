@@ -82,7 +82,7 @@ struct LevelMonitorTests {
         left.withUnsafeMutableBufferPointer { l in
             right.withUnsafeMutableBufferPointer { r in
                 let pointers = [l.baseAddress!, r.baseAddress!]
-                pointers.withUnsafeBufferPointer { monitor.process(channels: $0.baseAddress!, channelCount: 2, frames: 4) }
+                pointers.withUnsafeBufferPointer { monitor.process(channels: $0.baseAddress!, channelCount: 2, frames: 4, barFrames: 4) }
             }
         }
         let snapshot = monitor.snapshot()
@@ -91,5 +91,37 @@ struct LevelMonitorTests {
         #expect(snapshot.clipCount == 1)
         #expect(snapshot.waveform == [1.0])
         #expect(snapshot.hasSignal)
+    }
+
+    /// Bars span buffer boundaries, so their count follows the recorded frames exactly (the live
+    /// waveform scrolls in step with the timer), and each bar is the true peak of its frames.
+    @Test func barsCarryAcrossBuffers() {
+        let monitor = LevelMonitor()
+        var samples = [Float](repeating: 0, count: 500)
+        for buffer in 0..<5 {
+            samples[0] = buffer == 2 ? 0.75 : 0.1 // buffer 2 starts at frame 1000, inside bar 0
+            samples.withUnsafeMutableBufferPointer { m in
+                [m.baseAddress!].withUnsafeBufferPointer {
+                    monitor.process(channels: $0.baseAddress!, channelCount: 1, frames: 500, barFrames: 1200)
+                }
+            }
+        }
+        let snapshot = monitor.snapshot()
+        #expect(snapshot.totalBars == 2)        // 2500 frames = 2 bars of 1200 + 100 pending
+        #expect(snapshot.pendingFrames == 100)
+        #expect(snapshot.waveform == [0.75, 0.1])
+    }
+
+    @Test func silenceDrawsSilence() {
+        let monitor = LevelMonitor()
+        var samples = [Float](repeating: 0, count: 4800)
+        samples.withUnsafeMutableBufferPointer { m in
+            [m.baseAddress!].withUnsafeBufferPointer {
+                monitor.process(channels: $0.baseAddress!, channelCount: 1, frames: 4800, barFrames: 1200)
+            }
+        }
+        let snapshot = monitor.snapshot()
+        #expect(snapshot.waveform == [0, 0, 0, 0])
+        #expect(!snapshot.hasSignal)
     }
 }

@@ -9,7 +9,7 @@ import SwiftUI
 enum DebugSeed {
     #if DEBUG
     static let isActive = ProcessInfo.processInfo.arguments.contains("-SonaroUITestSeed")
-    /// Shows the lock screen instead of unlocking at launch.
+    /// Seeds the library with Face ID on and shows the lock screen instead of unlocking at launch.
     static let startsLocked = ProcessInfo.processInfo.arguments.contains("-SonaroUITestLocked")
     #else
     static let isActive = false
@@ -36,10 +36,17 @@ enum DebugSeed {
         #endif
     }
 
-    static func prepare(store: RecordingStore, keyStore: LibraryKeyStore, indexStore: LibraryIndexStore) {
+    static func prepare(store: RecordingStore, keyStore: LibraryKeyStore, indexStore: LibraryIndexStore,
+                        keyringStore: LibraryKeyringStore) {
         #if DEBUG
         guard isActive else { return }
         do {
+            try? FileManager.default.removeItem(at: keyringStore.url)
+            for slot in LibraryKeySlot.allCases { keyStore.delete(slot) }
+            if startsLocked {
+                _ = try keyStore.create(.protected)
+                try keyStore.activate(.protected)
+            }
             try seed(store: store, keyStore: keyStore, indexStore: indexStore)
         } catch {
             // Never crash: the UI tests then fail on the missing recordings and say why.

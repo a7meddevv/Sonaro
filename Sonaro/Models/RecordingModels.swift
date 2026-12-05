@@ -42,7 +42,7 @@ struct RecordingEvent: Codable, Equatable, Sendable, Identifiable {
 }
 
 enum RecordingMode: String, Codable, CaseIterable, Sendable, Identifiable {
-    /// Best real configuration, default session mode, no optional processing.
+    /// Default session mode, no optional processing. Raw value kept for stored metadata.
     case maximumQuality
     /// Measurement session mode: minimal system processing.
     case studioPure
@@ -51,15 +51,15 @@ enum RecordingMode: String, Codable, CaseIterable, Sendable, Identifiable {
 
     var title: LocalizedStringResource {
         switch self {
-        case .maximumQuality: "Maximum Quality"
-        case .studioPure: "Studio Pure"
+        case .maximumQuality: "Standard"
+        case .studioPure: "Measurement"
         }
     }
 
     var explanation: LocalizedStringResource {
         switch self {
-        case .maximumQuality: "Best available format from the current microphone. Recommended."
-        case .studioPure: "Minimal system processing. Some iPhones use a single microphone in this mode."
+        case .maximumQuality: "The usual microphone setup."
+        case .studioPure: "Turns off system processing such as automatic gain. Some iPhones use one microphone in this mode."
         }
     }
 }

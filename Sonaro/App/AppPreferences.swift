@@ -7,7 +7,7 @@ import Observation
 final class AppPreferences {
     private enum Key {
         static let defaultMode = "recording.defaultMode"
-        static let showsTechnicalDetails = "recording.showsTechnicalDetails"
+        static let autoLock = "security.autoLock"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -17,20 +17,40 @@ final class AppPreferences {
         didSet { defaults.set(defaultMode.rawValue, forKey: Key.defaultMode) }
     }
 
-    /// Shows format, input and level meters on the recording screen (advanced).
-    var showsTechnicalDetails: Bool {
-        didSet { defaults.set(showsTechnicalDetails, forKey: Key.showsTechnicalDetails) }
+    /// With Face ID on: how long Sonaro may stay in the background before it locks again.
+    var autoLock: AutoLock {
+        didSet { defaults.set(autoLock.rawValue, forKey: Key.autoLock) }
     }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         defaultMode = defaults.string(forKey: Key.defaultMode).flatMap(RecordingMode.init(rawValue:)) ?? .maximumQuality
-        showsTechnicalDetails = defaults.bool(forKey: Key.showsTechnicalDetails)
+        autoLock = AutoLock(rawValue: defaults.integer(forKey: Key.autoLock)) ?? .immediately
+    }
+}
+
+/// When Sonaro locks again after leaving it (Face ID on only). Locking the iPhone always locks it.
+enum AutoLock: Int, CaseIterable, Identifiable {
+    case immediately = 0
+    case oneMinute = 60
+    case fiveMinutes = 300
+
+    var id: Int { rawValue }
+    var seconds: TimeInterval { TimeInterval(rawValue) }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .immediately: "Immediately"
+        case .oneMinute: "After 1 minute"
+        case .fiveMinutes: "After 5 minutes"
+        }
     }
 }
 
 /// Navigation destinations inside the unlocked library.
 enum Route: Hashable {
+    /// Favorites, Recently Deleted and folders.
+    case library
     case scope(LibraryScope)
     case recording(UUID)
 }

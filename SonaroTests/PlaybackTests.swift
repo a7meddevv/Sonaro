@@ -161,13 +161,27 @@ struct PlaybackTests {
 @Suite("Recording timer")
 struct TimerTests {
     @Test func preciseClockFormat() {
-        #expect(TimeInterval(0).preciseClockString == "00:00:00.00")
-        #expect(TimeInterval(-3).preciseClockString == "00:00:00.00")
-        #expect(TimeInterval(59.999).preciseClockString == "00:00:59.99") // truncated, never ahead
+        #expect(TimeInterval(0).preciseClockString == "00:00.00")
+        #expect(TimeInterval(-3).preciseClockString == "00:00.00")
+        #expect(TimeInterval(1.23).preciseClockString == "00:01.23")
+        #expect(TimeInterval(59.999).preciseClockString == "00:59.99") // truncated, never ahead
+        #expect(TimeInterval(61.5).preciseClockString == "01:01.50")
+        #expect(TimeInterval(3599.999).preciseClockString == "59:59.99") // no hours under one hour
+        #expect(TimeInterval(3600).preciseClockString == "01:00:00.00")
         #expect(TimeInterval(3723.456).preciseClockString == "01:02:03.45")
-        // Same width for every value, so the digits never shift.
-        let widths = Set([0.0, 9.99, 61.5, 3599.99, 36_000].map { $0.preciseClockString.count })
-        #expect(widths.count == 1)
+        #expect(TimeInterval(36_000).preciseClockString == "10:00:00.00")
+        // Same width for every value under an hour, and for every value from one hour on.
+        #expect(Set([0.0, 9.99, 61.5, 600, 3599.99].map { $0.preciseClockString.count }) == [8])
+        #expect(Set([3600.0, 3723.456, 36_000, 359_999.99].map { $0.preciseClockString.count }) == [11])
+        // Every hundredth in the first minutes formats in order (no skipped or repeated values).
+        var previous = ""
+        var inOrder = true
+        for centis in 0..<12_000 {
+            let text = (Double(centis) / 100).preciseClockString
+            if centis > 0 && text <= previous { inOrder = false }
+            previous = text
+        }
+        #expect(inOrder)
     }
 
     @Test func clockExtrapolatesAtMostOneBuffer() {

@@ -1,11 +1,10 @@
 import SwiftUI
 
 /// The recorder lives at the bottom of every screen, within thumb reach, including the lock screen.
-/// Idle: one record button. Recording: timer, live waveform and controls on a glass panel.
+/// Idle: one record button. Recording: status, timer, live waveform and three controls.
 /// Closing or navigating screens never affects the engine.
 struct RecorderDock: View {
     @Environment(AppServices.self) private var services
-    @State private var showingInfo = false
 
     private var engine: ProfessionalAudioEngine { services.engine }
     private var isActive: Bool { engine.state.isActive }
@@ -13,7 +12,7 @@ struct RecorderDock: View {
     var body: some View {
         VStack(spacing: 0) {
             if isActive {
-                ActiveRecorderView(showingInfo: $showingInfo)
+                ActiveRecorderView()
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else {
                 idleButton
@@ -22,11 +21,6 @@ struct RecorderDock: View {
         }
         .frame(maxWidth: .infinity)
         .animation(.spring(response: 0.42, dampingFraction: 0.86), value: isActive)
-        .sheet(isPresented: $showingInfo) {
-            RecordingInfoSheet()
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-        }
     }
 
     private var idleButton: some View {
@@ -35,86 +29,39 @@ struct RecorderDock: View {
         }
         .padding(10)
         .glassSurface(in: Circle())
-        .contextMenu {
-            ForEach(RecordingMode.allCases) { mode in
-                Button {
-                    Task { await services.startRecording(mode: mode) }
-                } label: {
-                    Label {
-                        Text(mode.title)
-                    } icon: {
-                        Image(systemName: mode == .studioPure ? "waveform.badge.magnifyingglass" : "mic")
-                    }
-                }
-            }
-        }
         .padding(.bottom, 8)
         .padding(.top, 4)
     }
 }
 
-/// Recording in progress. The timer and waveform redraw at display rate from the engine's
-/// captured-frame clock and level monitor; the engine itself is never driven by this view.
+/// Recording in progress. Timer and waveform each redraw in their own `TimelineView` from the
+/// engine's captured-frame clock; the rest of the panel (and the screen behind it) redraws only
+/// when the recorder state changes. The engine itself is never driven by this view.
 private struct ActiveRecorderView: View {
-    @Binding var showingInfo: Bool
     @Environment(AppServices.self) private var services
 
     private var engine: ProfessionalAudioEngine { services.engine }
     private var isPaused: Bool { engine.state == .paused || engine.state == .interrupted }
 
     var body: some View {
-        VStack(spacing: 18) {
-            header
-            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: engine.state != .recording)) { _ in
-                live
-            }
+        VStack(spacing: 14) {
+            StatusBadge(state: engine.state)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            LiveTimerText(engine: engine, isPaused: isPaused)
+            LiveWaveformView(engine: engine, color: isPaused ? Color.secondary : Theme.record,
+                             isRunning: engine.state == .recording)
+                .frame(height: 56)
+            ProblemNotice(engine: engine)
             controls
         }
         .padding(.horizontal, 22)
-        .padding(.top, 18)
+        .padding(.top, 16)
         .padding(.bottom, 12)
         // A content panel, not a control: an opaque material keeps the timer legible over any list.
-        // Liquid Glass stays on the round controls inside it.
         .background(.thickMaterial, in: RoundedRectangle(cornerRadius: Theme.dockCorner, style: .continuous))
         .shadow(color: .black.opacity(0.12), radius: 18, y: 6)
         .padding(.horizontal, 10)
         .padding(.bottom, 4)
-    }
-
-    private var header: some View {
-        HStack(spacing: 8) {
-            StatusBadge(state: engine.state)
-            Spacer()
-            Button {
-                showingInfo = true
-            } label: {
-                Image(systemName: "info.circle")
-                    .font(.title3)
-                    .frame(width: 44, height: 44)
-            }
-            .foregroundStyle(.secondary)
-            .accessibilityLabel(Text("Recording details"))
-        }
-        .frame(height: 32)
-    }
-
-    private var live: some View {
-        let seconds = engine.displaySeconds()
-        let snapshot = engine.monitor.snapshot()
-        return VStack(spacing: 14) {
-            Text(seconds.preciseClockString)
-                .font(.system(size: 50, weight: .light).monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .foregroundStyle(isPaused ? Color.secondary : Color.primary)
-                .environment(\.layoutDirection, .leftToRight)
-                .accessibilityLabel(Text("Recorded \(seconds.clockString)"))
-            LiveWaveformView(peaks: snapshot.waveform, color: isPaused ? Color.secondary : Theme.record)
-                .frame(height: 64)
-            if services.preferences.showsTechnicalDetails {
-                LevelMetersView(snapshot: snapshot)
-            }
-        }
     }
 
     private var controls: some View {
@@ -133,7 +80,73 @@ private struct ActiveRecorderView: View {
                 isPaused ? engine.resume() : engine.pause()
             }
             .disabled(engine.state == .preparing || engine.state == .finalizing)
+            .sensoryFeedback(.selection, trigger: isPaused)
         }
+    }
+}
+
+/// 00:00.00 under an hour, 01:00:00.00 from one hour. From captured frames, pauses excluded; between
+/// input callbacks it may advance at most one buffer (see `CaptureClock`). Fixed-width digits, no
+/// transition, so nothing moves but the digits. Redraws at display rate (up to 120 Hz) only while
+/// recording; on return from the background it is correct on the first frame because it is
+/// computed, not counted.
+private struct LiveTimerText: View {
+    var engine: ProfessionalAudioEngine
+    var isPaused: Bool
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: nil, paused: engine.state != .recording)) { _ in
+            let seconds = engine.displaySeconds()
+            Text(verbatim: seconds.preciseClockString)
+                .font(.system(size: 56, weight: .light).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .foregroundStyle(isPaused ? Color.secondary : Color.primary)
+                .environment(\.layoutDirection, .leftToRight)
+                .contentTransition(.identity)
+                .accessibilityLabel(Text("Recorded \(seconds.clockString)"))
+        }
+    }
+}
+
+/// A brief warning, only when something real went wrong: the input clipped in the last few seconds,
+/// or audio was lost. Gaps are never hidden.
+private struct ProblemNotice: View {
+    var engine: ProfessionalAudioEngine
+    @State private var tracker = ClipTracker()
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+            let clipping = tracker.recentlyClipped(count: engine.monitor.snapshot().clipCount, now: context.date)
+            let dropped = engine.droppedFrames
+            if dropped > 0 || clipping {
+                Label(message(dropped: dropped, clipping: clipping), systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Theme.record)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func message(dropped: Int, clipping: Bool) -> LocalizedStringKey {
+        dropped > 0 ? "Some audio could not be recorded. The gap is marked." : "Input too loud"
+    }
+}
+
+/// Remembers when the clip counter last changed.
+private final class ClipTracker {
+    private var lastCount = 0
+    private var lastClip: Date?
+
+    func recentlyClipped(count: Int, now: Date) -> Bool {
+        if count < lastCount { lastCount = 0; lastClip = nil } // new recording
+        if count > lastCount {
+            lastCount = count
+            lastClip = now
+        }
+        guard let lastClip else { return false }
+        return now.timeIntervalSince(lastClip) < 3
     }
 }
 
@@ -166,6 +179,8 @@ private struct StatusBadge: View {
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(state == .recording ? Theme.record : .secondary)
         .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(height: 22)
     }
 }
 

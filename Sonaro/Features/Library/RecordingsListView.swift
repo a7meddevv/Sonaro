@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Recordings of one collection (All, Favorites, a folder, Recently Deleted).
-/// Selection exists only while editing, so a tap on a row always opens the recording.
+/// Recordings of one collection. With `.all` this is the home screen: the list, search, and one tap
+/// to folders and settings. Selection exists only while editing, so a tap on a row always opens
+/// the recording.
 struct RecordingsListView: View {
     let scope: LibraryScope
 
@@ -18,10 +19,12 @@ struct RecordingsListView: View {
     @State private var deletingFolder: RecordingFolder?
     @State private var folderName = ""
     @State private var moveTargets = Set<UUID>()
+    @State private var showingSettings = false
 
     private var library: RecordingLibrary { services.library }
     private var isEditing: Bool { editMode.isEditing }
     private var inRecentlyDeleted: Bool { scope == .recentlyDeleted }
+    private var isHome: Bool { scope == .all }
 
     private var scoped: [RecordingSummary] {
         switch scope {
@@ -77,8 +80,7 @@ struct RecordingsListView: View {
 
     private func row(for recording: RecordingSummary) -> some View {
         NavigationLink(value: Route.recording(recording.id)) {
-            RecordingRow(recording: recording, folderName: folderLabel(for: recording),
-                         erasureDate: library.erasureDate(of: recording))
+            RecordingRow(recording: recording, erasureDate: library.erasureDate(of: recording))
         }
         .swipeActions(edge: .leading) { leadingActions(for: recording) }
         .swipeActions(edge: .trailing) { trailingActions(for: recording) }
@@ -89,9 +91,11 @@ struct RecordingsListView: View {
         list
             .overlay { emptyState }
             .navigationTitle(title)
-            .searchable(text: $search, placement: .navigationBarDrawer, prompt: Text("Search titles, tags and folders"))
+            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: isHome ? .always : .automatic),
+                        prompt: Text("Search"))
             .refreshable { await services.refreshLibrary() }
             .toolbar { toolbarContent }
+            .sheet(isPresented: $showingSettings) { SettingsView() }
             .onChange(of: scope) { selection.removeAll() }
     }
 
@@ -118,7 +122,7 @@ struct RecordingsListView: View {
 
     private var title: Text {
         switch scope {
-        case .all: Text("All Recordings")
+        case .all: Text("Recordings")
         case .favorites: Text("Favorites")
         case .folder: Text(folder?.name ?? "")
         case .recentlyDeleted: Text("Recently Deleted")
@@ -127,6 +131,24 @@ struct RecordingsListView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
+        if isHome {
+            ToolbarItem(placement: .topBarLeading) {
+                NavigationLink(value: Route.library) {
+                    Image(systemName: "folder")
+                }
+                .accessibilityLabel(Text("Folders"))
+                .accessibilityIdentifier("library")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingSettings = true
+                } label: {
+                    Image(systemName: "gearshape")
+                }
+                .accessibilityLabel(Text("Settings"))
+                .accessibilityIdentifier("settings")
+            }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             if !scoped.isEmpty {
                 Button {
@@ -242,7 +264,18 @@ struct RecordingsListView: View {
                 favoriteLabel(recording.info.isFavorite)
             }
             .tint(Theme.favorite)
+            Button {
+                beginRename(recording)
+            } label: {
+                Label("Rename", systemImage: "pencil")
+            }
+            .tint(.indigo)
         }
+    }
+
+    private func beginRename(_ recording: RecordingSummary) {
+        renameText = recording.title
+        renaming = recording.id
     }
 
     @ViewBuilder
@@ -277,10 +310,9 @@ struct RecordingsListView: View {
             }
         } else {
             Button {
-                renameText = recording.title
-                renaming = recording.id
+                beginRename(recording)
             } label: {
-                Label("Rename…", systemImage: "pencil")
+                Label("Rename", systemImage: "pencil")
             }
             Button {
                 library.setFavorite([recording.id], !recording.info.isFavorite)
@@ -313,7 +345,7 @@ struct RecordingsListView: View {
                 ContentUnavailableView {
                     Label("No Recordings", systemImage: "waveform")
                 } description: {
-                    Text("Tap the record button to start. Recordings are encrypted and never leave this iPhone.")
+                    Text("Tap the record button to start.")
                 }
             case .favorites:
                 ContentUnavailableView {
@@ -338,12 +370,6 @@ struct RecordingsListView: View {
     }
 
     // MARK: - Helpers
-
-    /// The folder is shown on rows only where it is not obvious from the screen.
-    private func folderLabel(for recording: RecordingSummary) -> String? {
-        guard scope == .all || scope == .favorites else { return nil }
-        return library.folder(recording.info.folderID)?.name
-    }
 
     private var erasureTitle: Text {
         let count = pendingErasure?.count ?? 0

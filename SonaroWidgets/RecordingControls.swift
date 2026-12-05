@@ -2,17 +2,26 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// Control Center / Lock Screen / Action Button control. A stateless button: the recording state is
-/// shown by the system recording indicator and the Live Activity, never guessed here.
+/// Control Center / Lock Screen / Action Button control. A toggle whose value is the recorder state
+/// the app last published, so it shows on only once recording has really started.
 struct RecordControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "com.sonaro.recorder.control.record") {
-            ControlWidgetButton(action: ToggleRecordingIntent()) {
-                Label("Record / Stop", systemImage: "record.circle")
+        StaticControlConfiguration(kind: SharedRecorderState.controlKind, provider: RecorderControlValue()) { isRecording in
+            ControlWidgetToggle("Record", isOn: isRecording, action: SetRecordingIntent()) { isOn in
+                Label(isOn ? "Recording" : "Off", systemImage: isOn ? "stop.circle.fill" : "record.circle")
             }
+            .tint(WidgetStyle.red)
         }
-        .displayName("Record / Stop")
+        .displayName("Record")
         .description("Starts a recording, or stops and saves the current one.")
+    }
+}
+
+struct RecorderControlValue: ControlValueProvider {
+    var previewValue: Bool { false }
+
+    func currentValue() async throws -> Bool {
+        SharedRecorderState.read().isActive
     }
 }
 

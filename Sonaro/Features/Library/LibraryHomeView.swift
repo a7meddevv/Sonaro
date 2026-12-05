@@ -1,45 +1,26 @@
 import SwiftUI
 
-/// Library root: the fixed collections, then the user's folders. Searching here looks through
-/// every recording that is not in Recently Deleted.
+/// Favorites, Recently Deleted and the user's folders. One tap from the recordings list.
 struct LibraryHomeView: View {
     @Environment(AppServices.self) private var services
-    @State private var search = ""
-    @State private var showingSettings = false
     @State private var creatingFolder = false
     @State private var renamingFolder: RecordingFolder?
     @State private var deletingFolder: RecordingFolder?
     @State private var folderName = ""
 
     private var library: RecordingLibrary { services.library }
-    private var query: String { search.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
-        content
-            .navigationTitle("Library")
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search recordings"))
+        collections
+            .navigationTitle("Folders")
             .refreshable { await services.refreshLibrary() }
-            .toolbar { toolbar }
-            .sheet(isPresented: $showingSettings) { SettingsView() }
             .modifier(FolderDialogs(creating: $creatingFolder, renaming: $renamingFolder,
                                     deleting: $deletingFolder, name: $folderName))
-            .libraryStatusAlerts(library)
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if query.isEmpty {
-            collections
-        } else {
-            SearchResultsList(query: query)
-        }
     }
 
     private var collections: some View {
         List {
             Section {
-                collectionLink(.all, title: "All Recordings", symbol: "waveform", tint: Theme.record,
-                               count: library.active.count)
                 collectionLink(.favorites, title: "Favorites", symbol: "star.fill", tint: Theme.favorite,
                                count: library.active.filter(\.info.isFavorite).count)
                 collectionLink(.recentlyDeleted, title: "Recently Deleted", symbol: "trash", tint: .secondary,
@@ -57,14 +38,6 @@ struct LibraryHomeView: View {
                 }
             } header: {
                 Text("Folders")
-            }
-            if services.lock.availability == .noPasscode && !DebugSeed.isActive {
-                Section {
-                    Label("This iPhone has no passcode. Set one in Settings so your recordings can be protected.",
-                          systemImage: "lock.open.trianglebadge.exclamationmark")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
             }
         }
         .listStyle(.insetGrouped)
@@ -119,56 +92,6 @@ struct LibraryHomeView: View {
                 deletingFolder = folder
             } label: {
                 Label("Delete Folder", systemImage: "trash")
-            }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Button {
-                services.lockNow()
-            } label: {
-                Image(systemName: "lock")
-            }
-            .accessibilityLabel(Text("Lock recordings"))
-            .accessibilityIdentifier("lock")
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            Button {
-                showingSettings = true
-            } label: {
-                Image(systemName: "gearshape")
-            }
-            .accessibilityLabel(Text("Settings"))
-            .accessibilityIdentifier("settings")
-        }
-    }
-}
-
-/// Recordings matching a search, across the library (Recently Deleted excluded).
-struct SearchResultsList: View {
-    var query: String
-    @Environment(AppServices.self) private var services
-
-    private var results: [RecordingSummary] {
-        let library = services.library
-        return library.active.filter { $0.matches(query, folderName: library.folder($0.info.folderID)?.name) }
-    }
-
-    var body: some View {
-        List {
-            ForEach(results) { recording in
-                NavigationLink(value: Route.recording(recording.id)) {
-                    RecordingRow(recording: recording,
-                                 folderName: services.library.folder(recording.info.folderID)?.name)
-                }
-            }
-        }
-        .listStyle(.plain)
-        .overlay {
-            if results.isEmpty {
-                ContentUnavailableView.search(text: query)
             }
         }
     }

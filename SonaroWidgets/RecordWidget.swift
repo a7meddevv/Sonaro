@@ -2,17 +2,25 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// Widgets never show recordings, names or state they cannot verify. The live state of a recording
-/// is shown by the Live Activity, which the app updates from the real engine.
-struct StaticEntry: TimelineEntry {
+/// Widgets show only the recorder state the app last published (see `SharedRecorderState`):
+/// idle, recording, paused. Never names, waveforms or anything about saved recordings.
+struct RecorderEntry: TimelineEntry {
     let date: Date
+    let state: SharedRecorderState
 }
 
-struct StaticProvider: TimelineProvider {
-    func placeholder(in context: Context) -> StaticEntry { StaticEntry(date: .now) }
-    func getSnapshot(in context: Context, completion: @escaping (StaticEntry) -> Void) { completion(StaticEntry(date: .now)) }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<StaticEntry>) -> Void) {
-        completion(Timeline(entries: [StaticEntry(date: .now)], policy: .never))
+struct RecorderProvider: TimelineProvider {
+    func placeholder(in context: Context) -> RecorderEntry {
+        RecorderEntry(date: .now, state: SharedRecorderState())
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (RecorderEntry) -> Void) {
+        completion(RecorderEntry(date: .now, state: context.isPreview ? SharedRecorderState() : SharedRecorderState.read()))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<RecorderEntry>) -> Void) {
+        // The app reloads the timeline on every state change; nothing to schedule.
+        completion(Timeline(entries: [RecorderEntry(date: .now, state: SharedRecorderState.read())], policy: .never))
     }
 }
 
@@ -20,31 +28,25 @@ struct StaticProvider: TimelineProvider {
 
 struct RecordWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "com.sonaro.recorder.widget.record", provider: StaticProvider()) { _ in
-            RecordWidgetView()
+        StaticConfiguration(kind: SharedRecorderState.widgetKind, provider: RecorderProvider()) { entry in
+            RecordWidgetView(state: entry.state)
         }
         .configurationDisplayName("Record")
-        .description("Start an encrypted recording with one tap.")
+        .description("Start and stop recordings.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 
 struct RecordWidgetView: View {
+    var state: SharedRecorderState
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
         Group {
-            if family == .systemMedium {
-                HStack(spacing: 16) {
-                    recordButton
-                    VStack(spacing: 8) {
-                        WidgetPillButton(title: "Studio Pure", systemImage: "waveform.badge.magnifyingglass",
-                                         intent: StartRecordingIntent(mode: .studioPure))
-                        WidgetPillButton(title: "Add Marker", systemImage: "flag.fill", intent: AddMarkerIntent())
-                    }
-                }
+            if state.isActive {
+                activeView
             } else {
-                recordButton
+                StartButton(state: state)
             }
         }
         .containerBackground(for: .widget) {
@@ -52,64 +54,167 @@ struct RecordWidgetView: View {
         }
     }
 
-    private var recordButton: some View {
-        Button(intent: StartRecordingIntent()) {
-            VStack(spacing: 10) {
-                ZStack {
-                    Circle().strokeBorder(.primary.opacity(0.85), lineWidth: 3)
-                    Circle().fill(WidgetStyle.red).padding(7)
+    @ViewBuilder
+    private var activeView: some View {
+        if family == .systemMedium {
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 6) {
+                    WidgetPhaseLabel(phase: state.phase)
+                    WidgetDuration(state: state)
+                        .font(.system(size: 34, weight: .light).monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                 }
-                .frame(width: 66, height: 66)
-                VStack(spacing: 2) {
-                    Text("Record")
-                        .font(.subheadline.weight(.semibold))
-                    Label("Encrypted", systemImage: "lock.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .labelStyle(.titleAndIcon)
+                Spacer(minLength: 0)
+                if state.phase == .recording || state.phase == .paused || state.phase == .interrupted {
+                    PauseResumeButton(phase: state.phase, size: 52)
+                    WidgetIntentButton(intent: StopRecordingIntent(), systemImage: "stop.fill",
+                                       label: "Stop and save recording", size: 52, tint: WidgetStyle.red)
+                }
+            }
+            .padding(.horizontal, 4)
+        } else {
+            VStack(spacing: 10) {
+                WidgetPhaseLabel(phase: state.phase)
+                WidgetDuration(state: state)
+                    .font(.system(size: 26, weight: .light).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if state.phase != .saving && state.phase != .starting {
+                    WidgetIntentButton(intent: StopRecordingIntent(), systemImage: "stop.fill",
+                                       label: "Stop and save recording", size: 50, tint: WidgetStyle.red)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Start recording"))
     }
 }
 
-/// Secondary action in the medium widget.
-private struct WidgetPillButton<Intent: AppIntent>: View {
-    var title: LocalizedStringKey
-    var systemImage: String
+/// Starts a recording. Runs the intent in the background when iOS allows it; otherwise (microphone
+/// not yet allowed, or Live Activities off) opens Sonaro, which starts recording at once.
+private struct StartButton: View {
+    var state: SharedRecorderState
+
+    var body: some View {
+        if state.canRecordInBackground {
+            Button(intent: StartRecordingIntent()) { face }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Start recording"))
+        } else {
+            // The whole widget is the button (Link is ignored in small widgets).
+            face
+                .widgetURL(URL(string: "sonaro://record"))
+                .accessibilityLabel(Text("Start recording"))
+        }
+    }
+
+    private var face: some View {
+        VStack(spacing: 10) {
+            ZStack {
+                Circle().strokeBorder(.primary.opacity(0.85), lineWidth: 3)
+                Circle().fill(WidgetStyle.red).padding(7)
+            }
+            .frame(width: 66, height: 66)
+            Text("Record")
+                .font(.subheadline.weight(.semibold))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+    }
+}
+
+struct WidgetPhaseLabel: View {
+    var phase: SharedRecorderState.Phase
+
+    var body: some View {
+        HStack(spacing: 6) {
+            switch phase {
+            case .recording:
+                Circle().fill(WidgetStyle.red).frame(width: 8, height: 8)
+                Text("Recording")
+            case .paused, .interrupted:
+                Image(systemName: "pause.fill")
+                Text("Paused")
+            case .saving:
+                Text("Saving…")
+            case .starting:
+                Text("Starting…")
+            case .idle:
+                EmptyView()
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(phase == .recording ? WidgetStyle.red : .secondary)
+        .lineLimit(1)
+    }
+}
+
+/// Whole seconds only: widgets never show hundredths. While recording, the system timer counts
+/// without waking the app.
+struct WidgetDuration: View {
+    var state: SharedRecorderState
+
+    var body: some View {
+        Group {
+            if state.phase == .recording, let start = state.timerStart {
+                Text(start, style: .timer)
+            } else {
+                Text(Duration.seconds(state.elapsed).formatted(.time(pattern: state.elapsed >= 3600 ? .hourMinuteSecond : .minuteSecond)))
+            }
+        }
+        .multilineTextAlignment(.center)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+struct PauseResumeButton: View {
+    var phase: SharedRecorderState.Phase
+    var size: CGFloat
+
+    var body: some View {
+        if phase == .recording {
+            WidgetIntentButton(intent: PauseRecordingIntent(), systemImage: "pause.fill", label: "Pause recording", size: size)
+        } else {
+            WidgetIntentButton(intent: ResumeRecordingIntent(), systemImage: "play.fill", label: "Resume recording", size: size)
+        }
+    }
+}
+
+struct WidgetIntentButton<Intent: AppIntent>: View {
     var intent: Intent
+    var systemImage: String
+    var label: LocalizedStringKey
+    var size: CGFloat
+    var tint: Color?
 
     var body: some View {
         Button(intent: intent) {
-            HStack(spacing: 8) {
-                Image(systemName: systemImage)
-                    .font(.subheadline.weight(.semibold))
-                    .frame(width: 20)
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            Image(systemName: systemImage)
+                .font(.system(size: size * 0.38, weight: .semibold))
+                .foregroundStyle(tint == nil ? Color.primary : Color.white)
+                .frame(width: size, height: size)
+                .background {
+                    if let tint {
+                        Circle().fill(tint)
+                    } else {
+                        Circle().fill(.fill.secondary)
+                    }
+                }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
     }
 }
 
 // MARK: - Lock Screen
 
-/// Lock-screen accessories open the app (they cannot run audio intents); the app starts recording
-/// immediately without waiting for Face ID, because recording reveals no stored data.
+/// Lock Screen accessories open Sonaro, which starts recording at once (recording reveals no stored
+/// data, so it never waits for Face ID). For one tap without opening the app, the Record control
+/// can be placed on the Lock Screen instead.
 struct LockScreenRecordWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "com.sonaro.recorder.widget.lockscreen", provider: StaticProvider()) { _ in
-            LockScreenRecordView()
+        StaticConfiguration(kind: SharedRecorderState.lockScreenKind, provider: RecorderProvider()) { entry in
+            LockScreenRecordView(state: entry.state)
         }
         .configurationDisplayName("Record")
         .description("Open Sonaro and start recording.")
@@ -118,13 +223,16 @@ struct LockScreenRecordWidget: Widget {
 }
 
 struct LockScreenRecordView: View {
+    var state: SharedRecorderState
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
         content
-            .widgetURL(URL(string: "sonaro://record"))
+            .widgetURL(URL(string: state.isActive ? "sonaro://" : "sonaro://record"))
             .containerBackground(for: .widget) { Color.clear }
     }
+
+    private var symbol: String { state.isActive ? "waveform" : "record.circle" }
 
     @ViewBuilder
     private var content: some View {
@@ -132,25 +240,45 @@ struct LockScreenRecordView: View {
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
-                Image(systemName: "record.circle")
-                    .font(.system(size: 28, weight: .medium))
+                if state.phase == .recording, let start = state.timerStart {
+                    VStack(spacing: 0) {
+                        Image(systemName: "record.circle").font(.system(size: 14, weight: .semibold))
+                        Text(start, style: .timer)
+                            .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                            .multilineTextAlignment(.center)
+                            .minimumScaleFactor(0.6)
+                    }
                     .widgetAccentable()
+                } else {
+                    Image(systemName: symbol)
+                        .font(.system(size: 28, weight: .medium))
+                        .widgetAccentable()
+                }
             }
-            .accessibilityLabel(Text("Start recording"))
+            .accessibilityLabel(state.isActive ? Text("Recording") : Text("Start recording"))
         case .accessoryRectangular:
             HStack(spacing: 10) {
-                Image(systemName: "record.circle")
+                Image(systemName: symbol)
                     .font(.system(size: 30, weight: .medium))
                     .widgetAccentable()
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Record").font(.headline)
-                    Text("Encrypted on this iPhone").font(.caption)
-                        .foregroundStyle(.secondary)
+                    if state.isActive {
+                        Text(state.phase == .recording ? "Recording" : "Paused").font(.headline)
+                        WidgetDuration(state: state)
+                            .font(.body.monospacedDigit())
+                            .multilineTextAlignment(.leading)
+                    } else {
+                        Text("Record").font(.headline)
+                    }
                 }
                 Spacer(minLength: 0)
             }
         default:
-            Label("Record", systemImage: "record.circle")
+            if state.phase == .recording, let start = state.timerStart {
+                Text(start, style: .timer)
+            } else {
+                Label("Record", systemImage: "record.circle")
+            }
         }
     }
 }

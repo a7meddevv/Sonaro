@@ -48,15 +48,12 @@ final class ScreenTourTests: XCTestCase {
     // MARK: - Tour
 
     @MainActor private func tour(prefix: String, language: String, dark: Bool) {
-        var app = launch(language: language, extra: [dark ? "-SonaroUITestDark" : "-SonaroUITestLight"])
+        let appearance = dark ? "-SonaroUITestDark" : "-SonaroUITestLight"
+        var app = launch(language: language, extra: [appearance])
         sleep(2)
-        snap(app, "\(prefix)-01-all-recordings")
+        snap(app, "\(prefix)-01-home")
 
-        // Back to the library root.
-        back(app)
-        snap(app, "\(prefix)-02-library")
-
-        // Search.
+        // Search (always visible on the home screen).
         let search = app.searchFields.firstMatch
         if search.waitForExistence(timeout: 3) {
             search.tap()
@@ -65,9 +62,8 @@ final class ScreenTourTests: XCTestCase {
             snap(app, "\(prefix)-03-search")
             // Leaving search differs between iOS versions; start again from a fresh launch.
             app.terminate()
-            app = launch(language: language, extra: [dark ? "-SonaroUITestDark" : "-SonaroUITestLight"])
+            app = launch(language: language, extra: [appearance])
             sleep(2)
-            back(app)
         }
 
         // Settings.
@@ -76,13 +72,20 @@ final class ScreenTourTests: XCTestCase {
             settings.tap()
             sleep(1)
             snap(app, "\(prefix)-04-settings")
-            app.swipeUp()
-            snap(app, "\(prefix)-05-settings-bottom")
+            let advanced = app.descendants(matching: .any)["advanced"].firstMatch
+            if advanced.waitForExistence(timeout: 2) {
+                advanced.tap()
+                sleep(1)
+                snap(app, "\(prefix)-05-settings-advanced")
+                back(app)
+            }
             app.buttons["done"].firstMatch.tap()
             sleep(1)
         }
 
-        // Collections: favourites, a folder, recently deleted.
+        // Folders and collections.
+        open(app, "library")
+        snap(app, "\(prefix)-02-folders")
         open(app, "scope-favorites")
         snap(app, "\(prefix)-06-favorites")
         back(app)
@@ -92,25 +95,37 @@ final class ScreenTourTests: XCTestCase {
         open(app, "scope-deleted")
         snap(app, "\(prefix)-08-recently-deleted")
         back(app)
+        back(app)
 
         // Player.
-        open(app, "scope-all")
         app.cells.firstMatch.tap()
         sleep(3)
         snap(app, "\(prefix)-09-player")
         app.swipeUp()
         sleep(1)
         snap(app, "\(prefix)-10-player-bottom")
+        app.swipeDown()
 
-        // Edit sheet.
+        // Inline rename (cancelled).
+        let title = app.descendants(matching: .any)["title"].firstMatch
+        if title.waitForExistence(timeout: 3) {
+            title.tap()
+            sleep(1)
+            snap(app, "\(prefix)-11-rename")
+            let cancel = app.toolbars.buttons.element(boundBy: 0)
+            if cancel.exists { cancel.tap() }
+            sleep(1)
+        }
+
+        // Actions menu and edit sheet.
         app.buttons["more"].firstMatch.tap()
         sleep(1)
-        snap(app, "\(prefix)-11-menu")
+        snap(app, "\(prefix)-12-menu")
         let edit = app.buttons["edit-details"].firstMatch
         if edit.waitForExistence(timeout: 3) {
             edit.tap()
             sleep(1)
-            snap(app, "\(prefix)-12-edit")
+            snap(app, "\(prefix)-13-edit")
             app.buttons["cancel"].firstMatch.tap()
             sleep(1)
         }
@@ -120,15 +135,110 @@ final class ScreenTourTests: XCTestCase {
         if record.waitForExistence(timeout: 3) {
             record.tap()
             sleep(3)
-            snap(app, "\(prefix)-13-recording")
+            snap(app, "\(prefix)-14-recording")
+            let pause = app.buttons["Pause recording"]
+            if pause.exists {
+                pause.tap()
+                sleep(1)
+                snap(app, "\(prefix)-15-recording-paused")
+            }
             let stop = app.buttons["Stop and save recording"]
             if stop.exists { stop.tap() }
             sleep(2)
-            snap(app, "\(prefix)-14-after-recording")
+            snap(app, "\(prefix)-16-after-recording")
         }
     }
 
+    // MARK: - Face ID, rename, large text
+
+    /// Face ID is off by default: the library opens without any lock screen or prompt.
+    @MainActor func testOpensWithoutAuthenticationByDefault() {
+        let app = launch(language: "en")
+        XCTAssertTrue(app.staticTexts["Weekly planning"].waitForExistence(timeout: 10), "library open at launch")
+        XCTAssertFalse(app.staticTexts["Sonaro is locked"].exists)
+        XCTAssertFalse(app.buttons["lock"].exists, "no manual lock button")
+    }
+
+    /// Turning Face ID on and off in Settings keeps the library open and readable.
+    @MainActor func testFaceIDToggle() {
+        let app = launch(language: "en")
+        XCTAssertTrue(app.staticTexts["Weekly planning"].waitForExistence(timeout: 10))
+        app.buttons["settings"].tap()
+        let toggle = app.switches["faceid-toggle"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "0", "off by default")
+        flip(toggle)
+        XCTAssertTrue(waitUntil(timeout: 10) { (toggle.value as? String) == "1" }, "turned on")
+        snap(app, "en-light-settings-faceid-on")
+        flip(toggle)
+        XCTAssertTrue(waitUntil(timeout: 10) { (toggle.value as? String) == "0" }, "turned off")
+        app.buttons["done"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Weekly planning"].waitForExistence(timeout: 5), "recordings still listed")
+        app.staticTexts["Weekly planning"].tap()
+        let play = app.buttons["Play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntil(timeout: 10) { play.isEnabled }, "old recording still opens after on/off")
+    }
+
+    /// Tap the title in the player: the whole name is selected, typing replaces it, Return saves.
+    @MainActor func testRenameInPlayer() {
+        let app = launch(language: "en")
+        let row = app.staticTexts["Weekly planning"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        let title = app.descendants(matching: .any)["title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        title.tap()
+        let field = app.textFields["title-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "inline field")
+        sleep(1)
+        field.typeText("Team sync\n")
+        XCTAssertTrue(app.descendants(matching: .any)["title"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any)["title"].firstMatch.label, "Team sync", "name replaced, not appended")
+        back(app)
+        XCTAssertTrue(app.staticTexts["Team sync"].waitForExistence(timeout: 5), "list updated")
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("team")
+        XCTAssertTrue(app.staticTexts["Team sync"].waitForExistence(timeout: 5), "search finds the new name")
+    }
+
+    /// Rename from the list's context menu, in Arabic.
+    @MainActor func testRenameFromListArabic() {
+        let app = launch(language: "ar")
+        let row = app.staticTexts["Interview with Sara"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.press(forDuration: 1.2)
+        let rename = app.buttons["إعادة تسمية"].firstMatch
+        XCTAssertTrue(rename.waitForExistence(timeout: 5), "Rename in the context menu")
+        rename.tap()
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40))
+        field.typeText("مقابلة سارة")
+        snap(app, "ar-light-rename-alert")
+        app.alerts.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["مقابلة سارة"].waitForExistence(timeout: 5), "Arabic name saved")
+    }
+
+    /// Largest accessibility text size: screenshots for overlap and truncation review.
+    @MainActor func testLargeText() {
+        let app = launch(language: "en", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
+        sleep(2)
+        snap(app, "en-large-01-home")
+        app.staticTexts["Weekly planning"].tap()
+        sleep(2)
+        snap(app, "en-large-09-player")
+    }
+
     // MARK: - Helpers
+
+    /// Taps the switch itself (a tap on a row's label does not toggle it).
+    @MainActor private func flip(_ toggle: XCUIElement) {
+        let inner = toggle.switches.firstMatch
+        if inner.exists { inner.tap() } else { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
+    }
 
     /// Taps a library row by identifier and waits for the pushed screen.
     @MainActor private func open(_ app: XCUIApplication, _ identifier: String) {
@@ -138,11 +248,11 @@ final class ScreenTourTests: XCTestCase {
         sleep(2)
     }
 
-    /// Back button of a pushed screen (never the library's lock button), then waits for the pop.
+    /// Back button of a pushed screen (never the home screen's folders button), then waits for the pop.
     @MainActor private func back(_ app: XCUIApplication) {
         let bar = app.navigationBars.firstMatch
         let button = bar.buttons.element(boundBy: 0)
-        if button.exists, button.identifier != "lock" { button.tap() }
+        if button.exists, button.identifier != "library", button.identifier != "settings" { button.tap() }
         sleep(2)
     }
 

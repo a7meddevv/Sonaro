@@ -18,17 +18,22 @@ final class PlaybackSource: @unchecked Sendable {
 
     enum SourceError: Error { case unsupportedFormat, noAudio }
 
+    let id: UUID
     let segments: [Segment]
     let duration: TimeInterval
     private let key: SymmetricKey
 
-    init(id: UUID, store: RecordingStore, privateKey: any KeyAgreementPrivateKey) throws {
+    convenience init(id: UUID, store: RecordingStore, privateKey: any KeyAgreementPrivateKey) throws {
+        try self.init(id: id, store: store, keys: RecordingKeys(privateKey))
+    }
+
+    init(id: UUID, store: RecordingStore, keys: RecordingKeys) throws {
         var segments: [Segment] = []
         var elapsed: TimeInterval = 0
         var key: SymmetricKey?
         for url in store.segmentURLs(id) {
             guard let reader = try? SegmentReader(url: url), reader.header.recordingID == id else { break }
-            if key == nil { key = try KeyWrapping.unwrap(reader.header.wrappedKey, recordingID: id, using: privateKey) }
+            if key == nil { key = try keys.key(for: id, wrapped: reader.header.wrappedKey) }
             let scan = try reader.scan()
             let channels = Int(reader.header.channelCount)
             let rate = reader.header.sampleRate
@@ -47,6 +52,7 @@ final class PlaybackSource: @unchecked Sendable {
             if scan.damage != nil { break } // later segments may exist, but the timeline stops at damage
         }
         guard let key, !segments.isEmpty else { throw SourceError.noAudio }
+        self.id = id
         self.key = key
         self.segments = segments
         self.duration = elapsed
@@ -123,6 +129,45 @@ final class PlaybackSource: @unchecked Sendable {
                 }
             }
         }
+        return peaks
+    }
+
+    // MARK: - Encrypted waveform cache
+
+    /// Bins kept for the player waveform: enough for any screen width, reduced when drawn.
+    static let overviewBins = 1_200
+    private static let overviewAAD = Data("Sonaro overview v1".utf8)
+
+    /// The waveform peaks saved next to the recording, sealed with the recording's own key
+    /// (AES-256-GCM, recording ID authenticated). Nil if missing, from another duration, or damaged.
+    func cachedOverview(store: RecordingStore) -> [Float]? {
+        guard let sealed = try? Data(contentsOf: store.overviewURL(id)),
+              let box = try? AES.GCM.SealedBox(combined: sealed),
+              let plain = try? AES.GCM.open(box, using: key, authenticating: Self.overviewAAD + id.bytes),
+              plain.count >= 12 else { return nil }
+        let storedDuration = plain.prefix(8).withUnsafeBytes { $0.loadUnaligned(as: Double.self) }
+        let count = Int(plain.dropFirst(8).prefix(4).withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) })
+        guard abs(storedDuration - duration) < 0.001, plain.count == 12 + count * 4 else { return nil }
+        return plain.dropFirst(12).withUnsafeBytes { raw in
+            (0..<count).map { raw.loadUnaligned(fromByteOffset: $0 * 4, as: Float.self) }
+        }
+    }
+
+    /// Saves the peaks encrypted; plaintext never touches the disk.
+    func storeOverview(_ peaks: [Float], store: RecordingStore) {
+        var plain = Data()
+        withUnsafeBytes(of: duration) { plain.append(contentsOf: $0) }
+        withUnsafeBytes(of: UInt32(peaks.count)) { plain.append(contentsOf: $0) }
+        peaks.withUnsafeBytes { plain.append(contentsOf: $0) }
+        guard let sealed = try? AES.GCM.seal(plain, using: key, authenticating: Self.overviewAAD + id.bytes).combined else { return }
+        try? sealed.write(to: store.overviewURL(id), options: [.atomic, .completeFileProtection])
+    }
+
+    /// Cached peaks, or computed from the audio (and then cached).
+    func loadOverview(store: RecordingStore, isCancelled: () -> Bool) throws -> [Float] {
+        if let cached = cachedOverview(store: store) { return cached }
+        let peaks = try overview(bins: Self.overviewBins, isCancelled: isCancelled)
+        storeOverview(peaks, store: store)
         return peaks
     }
 

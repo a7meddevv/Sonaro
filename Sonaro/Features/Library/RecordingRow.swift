@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// One recording in a list: title first, then when and how long. Everything else is secondary.
+/// One recording in a list: name, then date and duration. Nothing technical. A badge appears only
+/// for a real problem (a recovered or unreadable recording).
 struct RecordingRow: View {
     var recording: RecordingSummary
-    var folderName: String?
     var erasureDate: Date?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Text(recording.title)
                     .font(.body.weight(.semibold))
@@ -24,14 +24,13 @@ struct RecordingRow: View {
                 Spacer(minLength: 8)
                 Text(recording.duration.clockString)
                     .monospacedDigit()
+                    .environment(\.layoutDirection, .leftToRight)
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
-            if hasBadges {
-                badges
-            }
+            problem
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
     }
 
@@ -44,32 +43,19 @@ struct RecordingRow: View {
         }
     }
 
-    private var hasBadges: Bool {
-        folderName != nil || recording.integrity != .complete || !recording.info.tags.isEmpty
-    }
-
-    private var badges: some View {
-        HStack(spacing: 10) {
-            if let folderName {
-                Label(folderName, systemImage: "folder")
-            }
-            switch recording.integrity {
-            case .recovered:
-                Label("Recovered", systemImage: "bandage")
-            case .unreadable:
-                Label("Unreadable", systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(Theme.record)
-            case .complete:
-                EmptyView()
-            }
-            if !recording.info.tags.isEmpty {
-                Text(recording.info.tags.map { "#" + $0 }.joined(separator: " "))
-                    .foregroundStyle(.tint)
-            }
+    @ViewBuilder
+    private var problem: some View {
+        switch recording.integrity {
+        case .recovered:
+            Label("Recovered", systemImage: "bandage")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .unreadable:
+            Label("Unreadable", systemImage: "exclamationmark.triangle")
+                .font(.caption)
+                .foregroundStyle(Theme.record)
+        case .complete:
+            EmptyView()
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .labelStyle(.titleAndIcon)
-        .lineLimit(1)
     }
 }

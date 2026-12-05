@@ -33,6 +33,10 @@ final class CaptureWriter: @unchecked Sendable {
     private let durationMicros = Atomic<Int>(0)
     /// Duration of all segments before the current one (frames written / their sample rate).
     private let completedMicros = Atomic<Int>(0)
+    private let droppedTotal = Atomic<Int>(0)
+
+    /// Frames lost so far in this recording (each loss is also logged in the file as an event).
+    var droppedFrames: Int { droppedTotal.load(ordering: .relaxed) }
 
     /// Half a second per encrypted chunk: small loss window, modest per-chunk overhead.
     private static let chunkSeconds = 0.5
@@ -167,6 +171,7 @@ final class CaptureWriter: @unchecked Sendable {
         durationMicros.store(Int(seconds * 1_000_000), ordering: .relaxed)
 
         if let drops = ring.takeDrops() {
+            droppedTotal.add(drops.frames, ordering: .relaxed)
             write(RecordingEvent(kind: .droppedFrames, frame: UInt64(drops.atFrame), date: Date(),
                                  droppedFrames: UInt64(drops.frames)))
         }

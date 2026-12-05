@@ -50,6 +50,17 @@ final class ProfessionalAudioEngine {
         return writer.completedSegmentsSeconds + Double(frames) / format.sampleRate
     }
 
+    /// Frames lost in the current recording (shown as a brief warning; never hidden).
+    var droppedFrames: Int { writer?.droppedFrames ?? 0 }
+
+    /// Seconds the display may run ahead of the last delivered buffer (bounded, see `CaptureClock`).
+    func displayExtrapolation() -> TimeInterval {
+        guard state == .recording, let format = captureFormat else { return 0 }
+        return clock.extrapolation(sampleRate: format.sampleRate)
+    }
+
+    var captureSampleRate: Double { captureFormat?.sampleRate ?? 0 }
+
     /// Value for the on-screen timer: the captured duration, advanced smoothly between input
     /// callbacks while recording (bounded, see `CaptureClock`), never moving backwards.
     func displaySeconds() -> TimeInterval {

@@ -32,6 +32,11 @@ struct RecordingStore: Sendable {
         recordingDirectory(id).appendingPathComponent(String(format: "segment-%05u.%@", index, Self.segmentExtension))
     }
 
+    /// Encrypted waveform peaks for the player (see `PlaybackSource.cachedOverview`).
+    func overviewURL(_ id: UUID) -> URL {
+        recordingDirectory(id).appendingPathComponent("overview.snrw")
+    }
+
     func recordingIDs() -> [UUID] {
         let items = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
         return items.compactMap { UUID(uuidString: $0.lastPathComponent) }

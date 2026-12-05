@@ -17,7 +17,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يحمي Face ID الوصول إلى تسجيلاتك."
+            "value": "يحمي Face ID الوصول إلى تسجيلاتك عند تفعيله من الإعدادات."
           }
         }
       }
@@ -27,7 +27,17 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يستخدم Sonaro الميكروفون أثناء التسجيل فقط. تبقى التسجيلات مشفّرة على هذا الـ iPhone."
+            "value": "يستخدم Sonaro الميكروفون أثناء التسجيل فقط."
+          }
+        }
+      }
+    },
+    "Record": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيل"
           }
         }
       }

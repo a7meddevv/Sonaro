@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import LocalAuthentication
 import Observation
@@ -26,12 +27,14 @@ final class RecordingLibrary {
     private let store: RecordingStore
     private let keyStore: LibraryKeyStore
     private let indexStore: LibraryIndexStore
+    private let keyringStore: LibraryKeyringStore
     private let saveQueue = DispatchQueue(label: "com.sonaro.library-index", qos: .utility)
 
-    init(store: RecordingStore, keyStore: LibraryKeyStore, indexStore: LibraryIndexStore) {
+    init(store: RecordingStore, keyStore: LibraryKeyStore, indexStore: LibraryIndexStore, keyringStore: LibraryKeyringStore) {
         self.store = store
         self.keyStore = keyStore
         self.indexStore = indexStore
+        self.keyringStore = keyringStore
     }
 
     // MARK: - Views of the library
@@ -62,41 +65,59 @@ final class RecordingLibrary {
 
     // MARK: - Loading
 
-    private struct LoadResult: Sendable {
+    private struct LoadResult: @unchecked Sendable {
         var summaries: [RecordingSummary]
         var index: LibraryIndex
         var indexWasReset: Bool
         var existingIDs: Set<UUID>
+        var keys: RecordingKeys?
     }
 
-    func reload(context: LAContext, excluding active: UUID?) async {
+    /// Keys for opening recordings; in memory only while unlocked.
+    @ObservationIgnored private var keys: RecordingKeys?
+
+    /// `contextIsAuthenticated`: the context has passed Face ID / passcode, so keys that need user
+    /// presence may be used without another prompt.
+    func reload(context: LAContext, contextIsAuthenticated: Bool, excluding active: UUID?) async {
         isLoading = true
         defer { isLoading = false }
         let store = store
         let keyStore = keyStore
         let indexStore = indexStore
+        let keyringStore = keyringStore
         do {
             let result = try await Task.detached(priority: .userInitiated) { () throws -> LoadResult in
                 let ids = store.recordingIDs()
                 // A library that has never recorded or organised anything has no key yet.
                 guard !ids.isEmpty || indexStore.exists else {
-                    return LoadResult(summaries: [], index: LibraryIndex(), indexWasReset: false, existingIDs: [])
+                    return LoadResult(summaries: [], index: LibraryIndex(), indexWasReset: false, existingIDs: [], keys: nil)
                 }
-                let privateKey = try keyStore.privateKey(context: context)
+                let available = keyStore.availablePrivateKeys(context: context, contextIsAuthenticated: contextIsAuthenticated)
+                guard !available.isEmpty else { throw KeyStoreError.inconsistentKeyState }
+                let privateKeys = available.map { $0.1 }
+                var keyring = LibraryKeyring()
+                do {
+                    keyring = try keyringStore.load(privateKeys: privateKeys) ?? LibraryKeyring()
+                } catch is LibraryIndexError {
+                    // Never set the keyring aside: it may hold the only copy of recording keys.
+                    keyring = LibraryKeyring()
+                }
+                let keys = RecordingKeys(keyring: keyring, privateKeys: available.map { (slot: $0.0, key: $0.1) })
                 var index = LibraryIndex()
                 var reset = false
                 do {
-                    index = try indexStore.load(privateKey: privateKey) ?? LibraryIndex()
+                    index = try indexStore.load(privateKeys: privateKeys) ?? LibraryIndex()
                 } catch is LibraryIndexError {
                     indexStore.quarantine()
                     reset = true
                 }
-                let summaries = RecordingLoader.loadAll(store: store, privateKey: privateKey, excluding: active)
-                return LoadResult(summaries: summaries, index: index, indexWasReset: reset, existingIDs: Set(ids))
+                let summaries = RecordingLoader.loadAll(store: store, keys: keys, excluding: active)
+                return LoadResult(summaries: summaries, index: index, indexWasReset: reset, existingIDs: Set(ids), keys: keys)
             }.value
 
             summaries = result.summaries
             index = result.index
+            keys = result.keys
             indexLoaded = true
             if result.indexWasReset { indexWasReset = true }
 
@@ -117,10 +138,84 @@ final class RecordingLibrary {
 
     func playbackSource(for id: UUID, context: LAContext) async throws -> PlaybackSource {
         let store = store
-        let keyStore = keyStore
+        guard let keys else { throw KeyStoreError.inconsistentKeyState }
         return try await Task.detached(priority: .userInitiated) {
-            try PlaybackSource(id: id, store: store, privateKey: try keyStore.privateKey(context: context))
+            try PlaybackSource(id: id, store: store, keys: keys)
         }.value
+    }
+
+    /// Peaks for the player waveform: from the encrypted cache, or computed once from the audio.
+    func overview(for id: UUID) async throws -> [Float] {
+        let store = store
+        guard let keys else { throw KeyStoreError.inconsistentKeyState }
+        return try await Task.detached(priority: .utility) {
+            let source = try PlaybackSource(id: id, store: store, keys: keys)
+            return try source.loadOverview(store: store) { Task.isCancelled }
+        }.value
+    }
+
+    // MARK: - Library key
+
+    enum KeySwitchError: Error {
+        case notLoaded
+    }
+
+    /// Moves the library to the key in `target` (Face ID on: `.protected`, off: `.open`), or tidies up
+    /// the current one (`target` == active slot: folds keys of inactive slots into the keyring).
+    ///
+    /// Order (each step is safe to interrupt; the next launch finishes or repeats it):
+    /// 1. collect every recording key with all available private keys (and the old keyring);
+    /// 2. create the new key pair (unless tidying up);
+    /// 3. write keyring and index sealed to the new public key;
+    /// 4. make the new slot active;
+    /// 5. delete the old key pairs that were used in step 1 — they can open nothing that is not
+    ///    now in the keyring.
+    /// Runs on the index save queue, so no index save sealed to the old key can land after it.
+    /// The caller must make sure no recording is in progress.
+    func switchKey(to target: LibraryKeySlot, context: LAContext) async throws {
+        guard indexLoaded else { throw KeySwitchError.notLoaded }
+        let store = store
+        let keyStore = keyStore
+        let indexStore = indexStore
+        let keyringStore = keyringStore
+        let snapshot = index
+        let newKeys: RecordingKeys = try await withCheckedThrowingContinuation { continuation in
+            saveQueue.async {
+                do {
+                    let available = keyStore.availablePrivateKeys(context: context, contextIsAuthenticated: true)
+                    let privateKeys = available.map { $0.1 }
+                    // An unreadable keyring stops the switch: overwriting it could lose recording keys.
+                    let oldKeyring = try keyringStore.load(privateKeys: privateKeys)
+                    let oldKeys = RecordingKeys(keyring: oldKeyring ?? LibraryKeyring(),
+                                                privateKeys: available.map { (slot: $0.0, key: $0.1) })
+                    let collected = LibraryKeyCollector.collect(store: store, keys: oldKeys)
+                    // Keep keys the files cannot provide any more (never drop a key we hold).
+                    var keyring = collected.keyring
+                    for (id, raw) in oldKeyring?.keys ?? [:] where keyring.keys[id] == nil && collected.missing.contains(id) {
+                        keyring.keys[id] = raw
+                    }
+                    let active = keyStore.activeSlot()
+                    let publicKey: P256.KeyAgreement.PublicKey
+                    if target == active {
+                        publicKey = try keyStore.publicKey(target)
+                    } else {
+                        publicKey = try keyStore.create(target)
+                    }
+                    try keyringStore.save(keyring, publicKey: publicKey)
+                    try indexStore.save(snapshot, publicKey: publicKey)
+                    try keyStore.activate(target)
+                    // Every recording these keys could open is now in the keyring. Files none of them
+                    // could open stay unreadable either way.
+                    for (slot, _) in available where slot != target { keyStore.delete(slot) }
+                    let newPrivate = try keyStore.privateKey(target, context: context)
+                    continuation.resume(returning: RecordingKeys(keyring: keyring,
+                                                                 privateKeys: [(slot: target, key: newPrivate)]))
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+        keys = newKeys
     }
 
     // MARK: - Organisation
@@ -201,6 +296,7 @@ final class RecordingLibrary {
         summaries = []
         folders = []
         index = LibraryIndex()
+        keys = nil
         indexLoaded = false
     }
 

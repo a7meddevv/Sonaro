@@ -44,8 +44,21 @@ struct LibraryIndexStore: Sendable {
 
     /// Returns nil when no index has been saved yet.
     func load(privateKey: any KeyAgreementPrivateKey) throws -> LibraryIndex? {
+        try load(privateKeys: [privateKey])
+    }
+
+    /// Tries each key in turn (active first): after an interrupted change of library key the index
+    /// may still be sealed to the previous key.
+    func load(privateKeys: [any KeyAgreementPrivateKey]) throws -> LibraryIndex? {
         guard exists else { return nil }
-        return try Self.open(try Data(contentsOf: url), privateKey: privateKey)
+        let data = try Data(contentsOf: url)
+        // Other errors (a cancelled authentication) propagate at once: they are not damage.
+        var damage = LibraryIndexError.unreadable
+        for key in privateKeys {
+            do { return try Self.open(data, privateKey: key) }
+            catch let error as LibraryIndexError { damage = error }
+        }
+        throw damage
     }
 
     func save(_ index: LibraryIndex, publicKey: P256.KeyAgreement.PublicKey) throws {
@@ -63,53 +76,12 @@ struct LibraryIndexStore: Sendable {
     // MARK: - Format
 
     static func seal(_ index: LibraryIndex, to publicKey: P256.KeyAgreement.PublicKey) throws -> Data {
-        let key = SymmetricKey(size: .bits256)
-        let wrapped = try KeyWrapping.wrap(key, for: publicKey, recordingID: bindingID)
-        var header = ByteWriter()
-        header.append(raw: magic)
-        header.append(currentVersion)
-        header.appendBlob(wrapped.ephemeralPublicKey)
-        header.appendBlob(wrapped.sealedKey)
-
         // Dates use the default strategy (seconds since 2001 as stored by Date), which round-trips exactly.
-        let plaintext = try JSONEncoder().encode(index)
-        guard let combined = try AES.GCM.seal(plaintext, using: key, authenticating: header.data).combined else {
-            throw LibraryIndexError.malformed
-        }
-        return header.data + combined
+        try SealedLibraryFile.seal(index, magic: magic, version: currentVersion, bindingID: bindingID, to: publicKey)
     }
 
     static func open(_ data: Data, privateKey: any KeyAgreementPrivateKey) throws -> LibraryIndex {
-        var reader = ByteReader(data)
-        let wrapped: WrappedKey
-        do {
-            guard try reader.readRaw(magic.count) == magic else { throw LibraryIndexError.malformed }
-            let version = try reader.read(UInt16.self)
-            guard version == currentVersion else { throw LibraryIndexError.unsupportedVersion(version) }
-            wrapped = WrappedKey(ephemeralPublicKey: try reader.readBlob(), sealedKey: try reader.readBlob())
-        } catch let error as LibraryIndexError {
-            throw error
-        } catch {
-            throw LibraryIndexError.malformed
-        }
-        let headerLength = reader.offset
-        let bytes = Data(data)
-        let header = bytes.prefix(headerLength)
-        let body = bytes.dropFirst(headerLength)
-
-        // Key-agreement errors (for example a cancelled authentication) are not damage: rethrow them
-        // unchanged so the caller retries later instead of setting the file aside.
-        let key: SymmetricKey
-        do {
-            key = try KeyWrapping.unwrap(wrapped, recordingID: bindingID, using: privateKey)
-        } catch is KeyWrappingError {
-            throw LibraryIndexError.unreadable
-        }
-        do {
-            let plaintext = try AES.GCM.open(try AES.GCM.SealedBox(combined: body), using: key, authenticating: header)
-            return try JSONDecoder().decode(LibraryIndex.self, from: plaintext)
-        } catch {
-            throw LibraryIndexError.unreadable
-        }
+        try SealedLibraryFile.open(data, magic: magic, version: currentVersion, bindingID: bindingID,
+                                   privateKey: privateKey, as: LibraryIndex.self)
     }
 }

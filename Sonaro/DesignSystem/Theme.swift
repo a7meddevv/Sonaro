@@ -113,12 +113,33 @@ extension TimeInterval {
             : duration.formatted(.time(pattern: .minuteSecond))
     }
 
-    /// 00:00:00.00 — hours, minutes, seconds and hundredths, always the same width.
-    /// Hundredths are truncated, never rounded up, so the display never runs ahead of the audio.
+    /// Recording timer: 00:00.00 under an hour, 01:00:00.00 from one hour (hours never shown
+    /// before). Hundredths are truncated, never rounded up, so the display never runs ahead of the
+    /// audio. Built by hand (no formatter) because it is drawn at display rate. ASCII digits, always
+    /// left to right, so every digit has the same width with `monospacedDigit()`.
     var preciseClockString: String {
-        Duration.seconds(max(0, self)).formatted(
-            .time(pattern: .hourMinuteSecond(padHourToLength: 2, fractionalSecondsLength: 2,
-                                             roundFractionalSeconds: .towardZero)))
+        // The tiny bias keeps exact values such as 1.23 from truncating to 1.22 through binary rounding.
+        let centis = Int((max(0, self) * 100 + 1e-7).rounded(.towardZero))
+        let hundredths = centis % 100
+        let seconds = (centis / 100) % 60
+        let minutes = (centis / 6000) % 60
+        let hours = centis / 360_000
+        var text = ""
+        text.reserveCapacity(11)
+        if hours > 0 {
+            text += Self.twoDigits(hours)
+            text += ":"
+        }
+        text += Self.twoDigits(minutes)
+        text += ":"
+        text += Self.twoDigits(seconds)
+        text += "."
+        text += Self.twoDigits(hundredths)
+        return text
+    }
+
+    private static func twoDigits(_ value: Int) -> String {
+        value < 10 ? "0\(value)" : String(value)
     }
 }
 

@@ -118,7 +118,7 @@ struct RecordingDetailView: View {
                     Button {
                         showingEditor = true
                     } label: {
-                        Label("Edit Details", systemImage: "pencil")
+                        Label("Edit Details", systemImage: "slider.horizontal.3")
                     }
                     .accessibilityIdentifier("edit-details")
                     Divider()
@@ -152,11 +152,7 @@ struct RecordingDetailView: View {
         // The overview reads its own copy of the source: the player's readers belong to its queue.
         guard overview == nil else { return }
         do {
-            let source = try await services.library.playbackSource(for: recordingID, context: context)
-            let peaks = try await Task.detached(priority: .utility) {
-                try source.overview(bins: 160) { Task.isCancelled }
-            }.value
-            overview = peaks
+            overview = try await services.library.overview(for: recordingID)
         } catch {
             // The waveform is optional; playback does not depend on it.
         }
@@ -177,10 +173,7 @@ private struct PlayerHeader: View {
     var body: some View {
         VStack(spacing: 22) {
             VStack(spacing: 6) {
-                Text(recording.title)
-                    .font(.title2.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(3)
+                EditableTitle(recording: recording)
                 Text(recording.metadata.createdAt, format: .dateTime.weekday(.wide).day().month(.wide).year().hour().minute())
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -188,7 +181,7 @@ private struct PlayerHeader: View {
             }
             .frame(maxWidth: .infinity)
 
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !player.isPlaying)) { _ in
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !player.isPlaying)) { _ in
                 timeline
             }
 
@@ -228,9 +221,11 @@ private struct PlayerHeader: View {
                 }
             }
             HStack {
-                Text(current.clockString)
+                Text(verbatim: current.clockString)
+                    .accessibilityLabel(Text("Current time \(current.clockString)"))
                 Spacer()
-                Text(verbatim: "-" + max(0, duration - current).clockString)
+                Text(verbatim: duration.clockString)
+                    .accessibilityLabel(Text("Duration \(duration.clockString)"))
             }
             .font(.footnote.monospacedDigit())
             .foregroundStyle(.secondary)
@@ -299,8 +294,8 @@ private struct TechnicalRows: View {
     var body: some View {
         LabeledContent("Sample rate", value: AudioFormatText.sampleRate(recording.sampleRate))
         LabeledContent("Channels", value: AudioFormatText.channels(recording.channelCount))
-        LabeledContent("Format", value: String(localized: "32-bit float PCM · encrypted"))
-        LabeledContent("Encryption", value: "AES-256-GCM")
+        LabeledContent("Format", value: String(localized: "Linear PCM, 32-bit float"))
+        LabeledContent("Encryption") { Text(verbatim: "AES-256-GCM") }
         LabeledContent("Input", value: recording.metadata.inputName)
         LabeledContent("Mode", value: String(localized: recording.metadata.mode.title))
         LabeledContent("Segments", value: recording.segmentCount.formatted())
@@ -364,5 +359,80 @@ private struct EventRow: View {
         case .mediaServicesReset: Text("Audio system restarted")
         case .writeFailure: Text("Write failure")
         }
+    }
+}
+
+/// The recording's name. Tap to rename in place: the keyboard opens with the whole name selected;
+/// Return or Done saves, Cancel restores it. Saving changes only the encrypted library index (the
+/// audio is not re-encrypted, the recording keeps its ID). An empty name is not saved.
+private struct EditableTitle: View {
+    var recording: RecordingSummary
+
+    @Environment(AppServices.self) private var services
+    @State private var isEditing = false
+    @State private var text = ""
+    @State private var selection: TextSelection?
+    @FocusState private var focused: Bool
+    @State private var cancelled = false
+
+    var body: some View {
+        Group {
+            if isEditing {
+                TextField("Name", text: $text, selection: $selection)
+                    .font(.title2.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .submitLabel(.done)
+                    .focused($focused)
+                    .onSubmit(save)
+                    .onAppear { focused = true }
+                    .onChange(of: focused) { _, isFocused in
+                        if !isFocused && isEditing { cancelled ? finish() : save() }
+                    }
+                    .toolbar {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            Button("Cancel") {
+                                cancelled = true
+                                focused = false
+                            }
+                            Spacer()
+                            Button("Done", action: save)
+                                .fontWeight(.semibold)
+                        }
+                    }
+                    .accessibilityIdentifier("title-field")
+            } else {
+                Button(action: begin) {
+                    Text(recording.title)
+                        .font(.title2.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(3)
+                        .foregroundStyle(.primary)
+                }
+                .buttonStyle(.plain)
+                .disabled(recording.isDeleted)
+                .accessibilityHint(Text("Double-tap to rename"))
+                .accessibilityIdentifier("title")
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func begin() {
+        text = recording.title
+        selection = TextSelection(range: text.startIndex..<text.endIndex)
+        cancelled = false
+        isEditing = true
+    }
+
+    private func save() {
+        guard isEditing else { return }
+        services.library.rename(recording.id, to: text)
+        finish()
+    }
+
+    private func finish() {
+        isEditing = false
+        focused = false
+        cancelled = false
     }
 }
