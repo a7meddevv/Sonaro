@@ -15,6 +15,16 @@ enum DebugSeed {
     static let startsLocked = false
     #endif
 
+    /// The Simulator in CI has no passcode or biometrics to satisfy the lock policy. Only a Debug
+    /// Simulator build launched by the UI tests skips authentication; device and Release builds never do.
+    static var skipsAuthentication: Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        isActive
+        #else
+        false
+        #endif
+    }
+
     static func prepare(store: RecordingStore, keyStore: LibraryKeyStore, indexStore: LibraryIndexStore) {
         #if DEBUG
         guard isActive else { return }

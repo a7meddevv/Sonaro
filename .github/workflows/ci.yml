@@ -103,6 +103,8 @@ jobs:
                       base = name.split("_")[0] if name else src
                       os.rename(src, base + os.path.splitext(src)[1])
           EOF
+          # Keep screenshots and failure descriptions; drop videos and hierarchy snapshots.
+          find . -maxdepth 1 -type f ! -name '*.png' ! -name '*.txt' -delete
           git init -q
           git checkout -q -b ci-screenshots
           git config user.name "github-actions"
@@ -120,5 +122,5 @@ jobs:
           path: |
             xcodebuild.log
             TestResults.xcresult
-            shots
+            shots/*.png
           retention-days: 7

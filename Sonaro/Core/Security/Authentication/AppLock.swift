@@ -46,7 +46,7 @@ final class AppLock {
 
         let ctx = LAContext()
         ctx.touchIDAuthenticationAllowableReuseDuration = 10
-        if availability == .noPasscode {
+        if availability == .noPasscode || DebugSeed.skipsAuthentication {
             // Nothing to authenticate against; the library key was created without user presence.
             context = ctx
             isUnlocked = true
