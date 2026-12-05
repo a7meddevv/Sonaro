@@ -9,7 +9,7 @@ TestFlight: builds 1.0 (1) and 1.0 (2) uploaded with cloud-managed signing to Ap
 |---|---|---|
 | M0 | XcodeGen project, CI, signing, TestFlight upload | Empty app installs on owner's iPhone |
 | M1 | Engine, encrypted container, key store, app lock, list/record/play UI, recovery detection | 1 h locked-screen recording on device decrypts bit-exact |
-| M2 | SQLite metadata: rename, folders, tags, favourites, Recently Deleted, search | |
+| M2 | Encrypted library index: rename, folders, tags, favourites, Recently Deleted, search | |
 | M3 | App Intents, AudioRecordingIntent + Live Activity, Control Center, Action Button, widgets | |
 | M4 | Editor (non-destructive), export (CAF/WAV/ALAC/FLAC), import | |
 | M5 | Enhancement DSP, analysis | |
@@ -34,7 +34,9 @@ TestFlight: builds 1.0 (1) and 1.0 (2) uploaded with cloud-managed signing to Ap
 | Crash recovery (partial recordings listed honestly) | Simulator-tested | 18 | no automatic repair needed: valid chunks are playable |
 | Streaming decrypting playback, seek, speed | CI-built | 18 | decode path Simulator-tested; audio output needs a device; stops when app locks |
 | Lock-screen / Now Playing controls | Planned | | |
-| Rename, folders, tags, favourites, Recently Deleted | Planned (M2) | | metadata is immutable inside the container until SQLite lands |
+| Rename, folders, tags, favourites | Implemented | 18 | encrypted library index (not SQLite: no plaintext metadata on disk) |
+| Recently Deleted (30 days, restore, delete permanently) | Implemented | 18 | erasing files discards the wrapped key |
+| Search (title, tags, folder, input) | Implemented | 18 | in memory only, while unlocked |
 | Export / import | Planned (M4) | | MP3 dropped, RF64 later |
 | App Intents (start/stop/toggle/pause/resume/marker/status/duration/open) | CI-built | 18 | control intents run in the app process (AudioRecordingIntent / LiveActivityIntent) |
 | App Shortcuts (Siri, Spotlight, Shortcuts app) — EN + AR phrases | CI-built | 18 | |

@@ -53,11 +53,26 @@ All integers little-endian unless noted. Indices start at 0 and must be strictly
 A segment without a final chunk is *partial* (crash or forced stop); a recording is *complete*
 only if its last segment's final chunk says `recordingComplete = true`.
 
+## Library index (`Library/index.snri`, version 1)
+Titles, folders, tags, favourites and Recently Deleted dates are kept in one encrypted file instead of
+SQLite, because SQLite would put plaintext metadata on disk (invariant 3).
+`"SNRI" | version u16 | blob(ephemeral P-256 public key) | blob(sealed index key) | AES-256-GCM(JSON)`.
+- Every save draws a new random 256-bit index key and wraps it to the library public key with the same
+  ECDH + HKDF + AES-GCM scheme as recording keys, bound to a fixed index UUID (never a recording ID).
+- The whole header is associated data, so any change to it or to the body fails authentication.
+- Reading needs the Secure Enclave private key, so it happens only after Face ID / passcode. Writing
+  happens only while unlocked; the file uses complete protection and is excluded from backups.
+- An index that fails authentication is moved aside (`index-unreadable-<time>.snri`), never overwritten
+  or deleted, and the user is told. A cancelled authentication is not treated as damage.
+- Recording files are never rewritten for organisation. Recently Deleted erases a recording's files
+  (and with them its wrapped key) 30 days after deletion, or at once on "Delete Permanently".
+- In memory the decrypted index is dropped when the app locks.
+
 ## File protection
 - Recording directory and active segment: `completeUnlessOpen` (new files can be created and open
   files written while locked).
 - After finalize: upgraded to `complete`; if the device is locked at that moment, retried on next unlock.
 
 ## Not yet done (tracked in ROADMAP)
-OWASP MASVS review, app-switcher/screenshot tests on device, passphrase backup design, SQLite
+OWASP MASVS review, app-switcher/screenshot tests on device, passphrase backup design,
 field encryption, extension audit, security review report.

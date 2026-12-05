@@ -1,124 +1,439 @@
 import SwiftUI
 
+/// Which part of the library the list shows. Chosen from the title menu.
+enum LibraryScope: Hashable {
+    case all
+    case favorites
+    case folder(UUID)
+    case recentlyDeleted
+}
+
 struct RecordingsListView: View {
     @Environment(AppServices.self) private var services
+    @State private var scope = LibraryScope.all
     @State private var search = ""
     @State private var selection = Set<UUID>()
-    @State private var pendingDeletion: Set<UUID>?
+    @State private var pendingErasure: Set<UUID>?
+    @State private var renaming: UUID?
+    @State private var renameText = ""
+    @State private var creatingFolder = false
+    @State private var folderMoveTargets = Set<UUID>()
+    @State private var folderName = ""
+    @State private var renamingFolder = false
+    @State private var confirmingFolderDeletion = false
     @Environment(\.editMode) private var editMode
 
     private var library: RecordingLibrary { services.library }
+    private var isEditing: Bool { editMode?.wrappedValue.isEditing == true }
+    private var inRecentlyDeleted: Bool { scope == .recentlyDeleted }
+
+    private var scoped: [RecordingSummary] {
+        switch scope {
+        case .all: library.active
+        case .favorites: library.active.filter(\.info.isFavorite)
+        case .folder(let id): library.active.filter { $0.info.folderID == id }
+        case .recentlyDeleted: library.recentlyDeleted
+        }
+    }
 
     private var filtered: [RecordingSummary] {
         let query = search.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return library.recordings }
-        return library.recordings.filter { $0.metadata.name.localizedStandardContains(query) }
+        guard !query.isEmpty else { return scoped }
+        return scoped.filter { $0.matches(query, folderName: library.folder($0.info.folderID)?.name) }
+    }
+
+    private var currentFolder: RecordingFolder? {
+        if case .folder(let id) = scope { return library.folder(id) }
+        return nil
     }
 
     var body: some View {
         List(selection: $selection) {
-            if services.lock.availability == .noPasscode {
-                Section {
-                    Label("This iPhone has no passcode. Set one in Settings so your recordings can be protected.",
-                          systemImage: "lock.open.trianglebadge.exclamationmark")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            notices
             ForEach(filtered) { recording in
                 NavigationLink(value: recording.id) {
-                    RecordingRow(recording: recording)
+                    RecordingRow(recording: recording,
+                                 folderName: scope == .all ? library.folder(recording.info.folderID)?.name : nil,
+                                 erasureDate: library.erasureDate(of: recording))
                 }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button(role: .destructive) {
-                        pendingDeletion = [recording.id]
-                    } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
-                }
-                .contextMenu {
-                    Button(role: .destructive) {
-                        pendingDeletion = [recording.id]
-                    } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
-                }
+                .swipeActions(edge: .leading) { leadingActions(for: recording) }
+                .swipeActions(edge: .trailing) { trailingActions(for: recording) }
+                .contextMenu { contextActions(for: recording) }
             }
         }
         .listStyle(.plain)
-        .overlay {
-            if library.recordings.isEmpty && !library.isLoading {
+        .overlay { emptyState }
+        .navigationTitle(scopeTitle)
+        .toolbarTitleMenu { titleMenu }
+        .searchable(text: $search, prompt: Text("Search titles, tags and folders"))
+        .refreshable { await services.refreshLibrary() }
+        .toolbar { toolbarContent }
+        .navigationDestination(for: UUID.self) { id in
+            if let recording = library.recording(id) {
+                RecordingDetailView(recording: recording)
+            }
+        }
+        .onChange(of: library.folders) {
+            if case .folder = scope, currentFolder == nil { scope = .all }
+        }
+        .onChange(of: scope) {
+            selection.removeAll()
+            editMode?.wrappedValue = .inactive
+        }
+        .confirmationDialog(erasureTitle, isPresented: isPresented($pendingErasure), titleVisibility: .visible) {
+            Button("Delete Permanently", role: .destructive) {
+                if let ids = pendingErasure { erase(ids) }
+                pendingErasure = nil
+            }
+        } message: {
+            Text("The audio and its encryption key are erased. This cannot be undone.")
+        }
+        .alert("Rename Recording", isPresented: isPresented($renaming)) {
+            TextField("Name", text: $renameText)
+            Button("Save") {
+                if let id = renaming { library.rename(id, to: renameText) }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("New Folder", isPresented: $creatingFolder) {
+            TextField("Name", text: $folderName)
+            Button("Create") {
+                if let folder = library.createFolder(named: folderName), !folderMoveTargets.isEmpty {
+                    library.move(folderMoveTargets, to: folder.id)
+                }
+                folderMoveTargets = []
+            }
+            Button("Cancel", role: .cancel) { folderMoveTargets = [] }
+        }
+        .alert("Rename Folder", isPresented: $renamingFolder) {
+            TextField("Name", text: $folderName)
+            Button("Save") {
+                if let folder = currentFolder { library.renameFolder(folder.id, to: folderName) }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog("Delete this folder?", isPresented: $confirmingFolderDeletion, titleVisibility: .visible) {
+            Button("Delete Folder", role: .destructive) {
+                if let folder = currentFolder {
+                    scope = .all
+                    library.deleteFolder(folder.id)
+                }
+            }
+        } message: {
+            Text("Recordings in it stay in your library.")
+        }
+        .alert("Your library organisation could not be read", isPresented: Binding(get: { library.indexWasReset },
+                                                                                   set: { library.indexWasReset = $0 })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Titles, folders and tags were reset. Your recordings are not affected. The unreadable file was kept.")
+        }
+        .alert("Changes could not be saved", isPresented: Binding(get: { library.saveFailed },
+                                                                 set: { library.saveFailed = $0 })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your last change to titles, folders or tags may be lost when the app closes.")
+        }
+    }
+
+    // MARK: - Title and menus
+
+    private var scopeTitle: Text {
+        switch scope {
+        case .all: Text("Recordings")
+        case .favorites: Text("Favorites")
+        case .folder: Text(currentFolder?.name ?? "")
+        case .recentlyDeleted: Text("Recently Deleted")
+        }
+    }
+
+    @ViewBuilder
+    private var titleMenu: some View {
+        Picker("Show", selection: $scope) {
+            Label("All Recordings", systemImage: "waveform").tag(LibraryScope.all)
+            Label("Favorites", systemImage: "star").tag(LibraryScope.favorites)
+            ForEach(library.folders) { folder in
+                Label(folder.name, systemImage: "folder").tag(LibraryScope.folder(folder.id))
+            }
+            Label("Recently Deleted", systemImage: "trash").tag(LibraryScope.recentlyDeleted)
+        }
+        Section {
+            Button {
+                folderName = ""
+                creatingFolder = true
+            } label: {
+                Label("New Folder…", systemImage: "folder.badge.plus")
+            }
+            if let folder = currentFolder {
+                Button {
+                    folderName = folder.name
+                    renamingFolder = true
+                } label: {
+                    Label("Rename Folder…", systemImage: "pencil")
+                }
+                Button(role: .destructive) {
+                    confirmingFolderDeletion = true
+                } label: {
+                    Label("Delete Folder", systemImage: "folder.badge.minus")
+                }
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button {
+                services.lockNow()
+            } label: {
+                Image(systemName: "lock")
+            }
+            .accessibilityLabel(Text("Lock recordings"))
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            if !scoped.isEmpty { EditButton() }
+        }
+        ToolbarItemGroup(placement: .bottomBar) {
+            if isEditing, !selection.isEmpty {
+                if inRecentlyDeleted {
+                    Button("Restore \(selection.count)") {
+                        library.restore(selection)
+                        selection.removeAll()
+                    }
+                    Spacer()
+                    Button("Delete \(selection.count)", role: .destructive) {
+                        pendingErasure = selection
+                    }
+                } else {
+                    moveMenu(for: selection)
+                    Spacer()
+                    Button("Delete \(selection.count)", role: .destructive) {
+                        moveToRecentlyDeleted(selection)
+                    }
+                }
+            } else if inRecentlyDeleted, !scoped.isEmpty, !isEditing {
+                Spacer()
+                Button("Delete All", role: .destructive) {
+                    pendingErasure = Set(scoped.map(\.id))
+                }
+            }
+        }
+    }
+
+    private func moveMenu(for ids: Set<UUID>) -> some View {
+        Menu {
+            Button {
+                library.move(ids, to: nil)
+                selection.subtract(ids)
+            } label: {
+                Label("No Folder", systemImage: "tray")
+            }
+            ForEach(library.folders) { folder in
+                Button {
+                    library.move(ids, to: folder.id)
+                    selection.subtract(ids)
+                } label: {
+                    Label(folder.name, systemImage: "folder")
+                }
+            }
+            Divider()
+            Button {
+                folderMoveTargets = ids
+                folderName = ""
+                creatingFolder = true
+            } label: {
+                Label("New Folder…", systemImage: "folder.badge.plus")
+            }
+        } label: {
+            Label("Move to Folder", systemImage: "folder")
+        }
+    }
+
+    // MARK: - Row actions
+
+    @ViewBuilder
+    private func leadingActions(for recording: RecordingSummary) -> some View {
+        if recording.isDeleted {
+            Button {
+                library.restore([recording.id])
+            } label: {
+                Label("Restore", systemImage: "arrow.uturn.backward")
+            }
+            .tint(.blue)
+        } else {
+            Button {
+                library.setFavorite([recording.id], !recording.info.isFavorite)
+            } label: {
+                recording.info.isFavorite
+                    ? Label("Unfavorite", systemImage: "star.slash")
+                    : Label("Favorite", systemImage: "star")
+            }
+            .tint(.yellow)
+        }
+    }
+
+    @ViewBuilder
+    private func trailingActions(for recording: RecordingSummary) -> some View {
+        if recording.isDeleted {
+            Button(role: .destructive) {
+                pendingErasure = [recording.id]
+            } label: {
+                Label("Delete Permanently", systemImage: "trash")
+            }
+        } else {
+            Button(role: .destructive) {
+                moveToRecentlyDeleted([recording.id])
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func contextActions(for recording: RecordingSummary) -> some View {
+        if recording.isDeleted {
+            Button {
+                library.restore([recording.id])
+            } label: {
+                Label("Restore", systemImage: "arrow.uturn.backward")
+            }
+            Button(role: .destructive) {
+                pendingErasure = [recording.id]
+            } label: {
+                Label("Delete Permanently", systemImage: "trash")
+            }
+        } else {
+            Button {
+                renameText = recording.title
+                renaming = recording.id
+            } label: {
+                Label("Rename…", systemImage: "pencil")
+            }
+            Button {
+                library.setFavorite([recording.id], !recording.info.isFavorite)
+            } label: {
+                recording.info.isFavorite
+                    ? Label("Unfavorite", systemImage: "star.slash")
+                    : Label("Favorite", systemImage: "star")
+            }
+            moveMenu(for: [recording.id])
+            Button(role: .destructive) {
+                moveToRecentlyDeleted([recording.id])
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+    }
+
+    // MARK: - Empty states and notices
+
+    @ViewBuilder
+    private var notices: some View {
+        if services.lock.availability == .noPasscode {
+            Section {
+                Label("This iPhone has no passcode. Set one in Settings so your recordings can be protected.",
+                      systemImage: "lock.open.trianglebadge.exclamationmark")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        if inRecentlyDeleted, !scoped.isEmpty {
+            Section {
+                Text("Recordings are erased 30 days after you delete them. Until then you can restore them.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var emptyState: some View {
+        if !search.isEmpty && filtered.isEmpty {
+            ContentUnavailableView.search(text: search)
+        } else if scoped.isEmpty && !library.isLoading {
+            switch scope {
+            case .all:
                 ContentUnavailableView {
                     Label("No Recordings", systemImage: "waveform")
                 } description: {
                     Text("Tap the record button to start. Recordings are encrypted and never leave this iPhone.")
                 }
-            } else if !search.isEmpty && filtered.isEmpty {
-                ContentUnavailableView.search(text: search)
-            }
-        }
-        .navigationTitle("Recordings")
-        .searchable(text: $search, prompt: Text("Search recordings"))
-        .refreshable { await services.refreshLibrary() }
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    services.lockNow()
-                } label: {
-                    Image(systemName: "lock")
+            case .favorites:
+                ContentUnavailableView {
+                    Label("No Favorites", systemImage: "star")
+                } description: {
+                    Text("Swipe a recording or use its menu to mark it as a favorite.")
                 }
-                .accessibilityLabel(Text("Lock recordings"))
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                if !library.recordings.isEmpty { EditButton() }
-            }
-            ToolbarItem(placement: .bottomBar) {
-                if editMode?.wrappedValue.isEditing == true, !selection.isEmpty {
-                    Button(role: .destructive) {
-                        pendingDeletion = selection
-                    } label: {
-                        Text("Delete \(selection.count)")
-                    }
+            case .folder:
+                ContentUnavailableView {
+                    Label("Empty Folder", systemImage: "folder")
+                } description: {
+                    Text("Move recordings here from their menu.")
+                }
+            case .recentlyDeleted:
+                ContentUnavailableView {
+                    Label("No Recently Deleted Recordings", systemImage: "trash")
+                } description: {
+                    Text("Deleted recordings stay here for 30 days.")
                 }
             }
-        }
-        .navigationDestination(for: UUID.self) { id in
-            if let recording = library.recordings.first(where: { $0.id == id }) {
-                RecordingDetailView(recording: recording)
-            }
-        }
-        .confirmationDialog(deletionTitle, isPresented: Binding(get: { pendingDeletion != nil },
-                                                               set: { if !$0 { pendingDeletion = nil } }),
-                            titleVisibility: .visible) {
-            Button("Delete Permanently", role: .destructive) {
-                if let ids = pendingDeletion {
-                    if ids.contains(where: { $0 == services.player.loadedID }) { services.player.unload() }
-                    library.delete(ids)
-                    selection.subtract(ids)
-                }
-                pendingDeletion = nil
-            }
-        } message: {
-            Text("The audio and its encryption key are erased. This cannot be undone.")
         }
     }
 
-    private var deletionTitle: Text {
-        (pendingDeletion?.count ?? 0) > 1 ? Text("Delete \(pendingDeletion?.count ?? 0) recordings?") : Text("Delete recording?")
+    // MARK: - Helpers
+
+    private var erasureTitle: Text {
+        let count = pendingErasure?.count ?? 0
+        return count > 1 ? Text("Delete \(count) recordings?") : Text("Delete recording?")
+    }
+
+    private func moveToRecentlyDeleted(_ ids: Set<UUID>) {
+        if let loaded = services.player.loadedID, ids.contains(loaded) { services.player.unload() }
+        library.moveToRecentlyDeleted(ids)
+        selection.subtract(ids)
+    }
+
+    private func erase(_ ids: Set<UUID>) {
+        if let loaded = services.player.loadedID, ids.contains(loaded) { services.player.unload() }
+        library.deletePermanently(ids)
+        selection.subtract(ids)
+    }
+
+    private func isPresented<T>(_ value: Binding<T?>) -> Binding<Bool> {
+        Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
     }
 }
 
 struct RecordingRow: View {
     var recording: RecordingSummary
+    var folderName: String?
+    var erasureDate: Date?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(recording.metadata.name)
-                    .font(.body.weight(.medium))
-                    .lineLimit(2)
                 HStack(spacing: 6) {
-                    Text(recording.metadata.createdAt, format: .dateTime.day().month(.abbreviated).year().hour().minute())
+                    if recording.info.isFavorite {
+                        Image(systemName: "star.fill")
+                            .font(.caption)
+                            .foregroundStyle(.yellow)
+                            .accessibilityLabel(Text("Favorite"))
+                    }
+                    Text(recording.title)
+                        .font(.body.weight(.medium))
+                        .lineLimit(2)
+                }
+                HStack(spacing: 6) {
+                    if let erasureDate {
+                        Text("Erased \(erasureDate, format: .relative(presentation: .named))")
+                    } else {
+                        Text(recording.metadata.createdAt, format: .dateTime.day().month(.abbreviated).year().hour().minute())
+                    }
+                    if let folderName {
+                        Label(folderName, systemImage: "folder")
+                            .labelStyle(.titleAndIcon)
+                            .lineLimit(1)
+                    }
                     switch recording.integrity {
                     case .recovered:
                         Label("Recovered", systemImage: "bandage")
@@ -132,6 +447,12 @@ struct RecordingRow: View {
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+                if !recording.info.tags.isEmpty {
+                    Text(recording.info.tags.map { "#" + $0 }.joined(separator: " "))
+                        .font(.caption)
+                        .foregroundStyle(.tint)
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 12)
             Text(recording.duration.clockString)

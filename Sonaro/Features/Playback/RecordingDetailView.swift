@@ -11,6 +11,8 @@ struct RecordingDetailView: View {
     private var player: EncryptedAudioPlayer { services.player }
     private var isLoaded: Bool { player.loadedID == recording.id }
     private var recordingActive: Bool { services.engine.state.isActive }
+    /// The latest organisation (title, folder, tags…) of this recording.
+    private var live: RecordingSummary { services.library.recording(recording.id) ?? recording }
 
     var body: some View {
         List {
@@ -28,6 +30,8 @@ struct RecordingDetailView: View {
                         .font(.footnote)
                 }
             }
+
+            organisation
 
             if !recording.events.isEmpty {
                 Section("Timeline") {
@@ -49,8 +53,23 @@ struct RecordingDetailView: View {
                 }
             }
         }
-        .navigationTitle(recording.metadata.name)
+        .navigationTitle(Binding(get: { live.title },
+                                 set: { services.library.rename(recording.id, to: $0) }))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarRole(.editor)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if !live.isDeleted {
+                    Button {
+                        services.library.setFavorite([recording.id], !live.info.isFavorite)
+                    } label: {
+                        Image(systemName: live.info.isFavorite ? "star.fill" : "star")
+                    }
+                    .tint(live.info.isFavorite ? .yellow : nil)
+                    .accessibilityLabel(live.info.isFavorite ? Text("Unfavorite") : Text("Favorite"))
+                }
+            }
+        }
         .task(id: recording.id) { await load() }
         .alert("Playback could not start.", isPresented: $loadError) {
             Button("OK", role: .cancel) {}
@@ -134,6 +153,38 @@ struct RecordingDetailView: View {
         }
     }
 
+    // MARK: - Organisation
+
+    @ViewBuilder
+    private var organisation: some View {
+        if live.isDeleted {
+            Section {
+                if let date = services.library.erasureDate(of: live) {
+                    Text("In Recently Deleted. It will be erased on \(date, format: .dateTime.day().month().year()).")
+                        .font(.footnote)
+                }
+                Button {
+                    services.library.restore([recording.id])
+                } label: {
+                    Label("Restore", systemImage: "arrow.uturn.backward")
+                }
+            }
+        } else {
+            Section("Organize") {
+                Picker(selection: Binding(get: { live.info.folderID },
+                                          set: { services.library.move([recording.id], to: $0) })) {
+                    Text("No Folder").tag(UUID?.none)
+                    ForEach(services.library.folders) { folder in
+                        Text(folder.name).tag(Optional(folder.id))
+                    }
+                } label: {
+                    Label("Folder", systemImage: "folder")
+                }
+                TagEditor(tags: live.info.tags) { services.library.setTags(recording.id, $0) }
+            }
+        }
+    }
+
     private func load() async {
         guard !isLoaded, recording.integrity != .unreadable, let context = services.lock.context else { return }
         do {
@@ -159,6 +210,47 @@ struct RecordingDetailView: View {
         LabeledContent("Created", value: recording.metadata.createdAt.formatted(date: .long, time: .standard))
         if let note = recording.damageNote {
             LabeledContent("Integrity note", value: note)
+        }
+    }
+}
+
+/// Tags as removable chips plus a field to add one.
+private struct TagEditor: View {
+    var tags: [String]
+    var onChange: ([String]) -> Void
+    @State private var newTag = ""
+
+    var body: some View {
+        if !tags.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(tags, id: \.self) { tag in
+                        Button {
+                            onChange(tags.filter { $0 != tag })
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text("#" + tag)
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .font(.subheadline)
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel(Text("Remove tag \(tag)"))
+                    }
+                }
+            }
+        }
+        HStack {
+            Image(systemName: "number")
+                .foregroundStyle(.secondary)
+            TextField("Add tag", text: $newTag)
+                .submitLabel(.done)
+                .autocorrectionDisabled()
+                .onSubmit {
+                    onChange(tags + [newTag])
+                    newTag = ""
+                }
         }
     }
 }

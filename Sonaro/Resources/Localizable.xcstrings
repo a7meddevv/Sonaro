@@ -41,12 +41,32 @@
         }
       }
     },
+    "Add tag": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة وسم"
+          }
+        }
+      }
+    },
     "Adds a marker at the current moment of the active recording.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "يضيف علامة عند اللحظة الحالية من التسجيل الجاري."
+          }
+        }
+      }
+    },
+    "All Recordings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل التسجيلات"
           }
         }
       }
@@ -101,6 +121,26 @@
         }
       }
     },
+    "Cancel": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إلغاء"
+          }
+        }
+      }
+    },
+    "Changes could not be saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر حفظ التغييرات"
+          }
+        }
+      }
+    },
     "Channels": {
       "localizations": {
         "ar": {
@@ -117,6 +157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "تم اكتشاف تشبّع في الصوت — أبعِد الميكروفون أو اخفض مستوى المصدر."
+          }
+        }
+      }
+    },
+    "Create": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إنشاء"
           }
         }
       }
@@ -161,6 +211,26 @@
         }
       }
     },
+    "Delete All": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف الكل"
+          }
+        }
+      }
+    },
+    "Delete Folder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف المجلد"
+          }
+        }
+      }
+    },
     "Delete Permanently": {
       "localizations": {
         "ar": {
@@ -181,12 +251,82 @@
         }
       }
     },
+    "Delete this folder?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف هذا المجلد؟"
+          }
+        }
+      }
+    },
+    "Deleted recordings stay here for 30 days.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبقى التسجيلات المحذوفة هنا 30 يوماً."
+          }
+        }
+      }
+    },
+    "Empty Folder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجلد فارغ"
+          }
+        }
+      }
+    },
     "Encryption": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "التشفير"
+          }
+        }
+      }
+    },
+    "Erased %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُمحى %@"
+          }
+        }
+      }
+    },
+    "Favorite": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة إلى المفضلة"
+          }
+        }
+      }
+    },
+    "Favorites": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المفضلة"
+          }
+        }
+      }
+    },
+    "Folder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجلد"
           }
         }
       }
@@ -247,6 +387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "إخفاء التفاصيل التقنية"
+          }
+        }
+      }
+    },
+    "In Recently Deleted. It will be erased on %@.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في المحذوفة مؤخراً. سيُمحى في %@."
           }
         }
       }
@@ -401,6 +551,86 @@
         }
       }
     },
+    "Move recordings here from their menu.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انقل التسجيلات إلى هنا من قائمتها."
+          }
+        }
+      }
+    },
+    "Move to Folder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نقل إلى مجلد"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاسم"
+          }
+        }
+      }
+    },
+    "New Folder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجلد جديد"
+          }
+        }
+      }
+    },
+    "New Folder…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجلد جديد…"
+          }
+        }
+      }
+    },
+    "No Favorites": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد تسجيلات مفضلة"
+          }
+        }
+      }
+    },
+    "No Folder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بلا مجلد"
+          }
+        }
+      }
+    },
+    "No Recently Deleted Recordings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد تسجيلات محذوفة مؤخراً"
+          }
+        }
+      }
+    },
     "No Recordings": {
       "localizations": {
         "ar": {
@@ -477,6 +707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "افتح Sonaro مرة واحدة للسماح بالوصول إلى الميكروفون، ثم حاول مجدداً."
+          }
+        }
+      }
+    },
+    "Organize": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التنظيم"
           }
         }
       }
@@ -591,6 +831,16 @@
         }
       }
     },
+    "Recently Deleted": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المحذوفة مؤخراً"
+          }
+        }
+      }
+    },
     "Record": {
       "localizations": {
         "ar": {
@@ -691,6 +941,16 @@
         }
       }
     },
+    "Recordings are erased 30 days after you delete them. Until then you can restore them.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُمحى التسجيلات بعد 30 يوماً من حذفها، ويمكنك استعادتها قبل ذلك."
+          }
+        }
+      }
+    },
     "Recordings are locked": {
       "localizations": {
         "ar": {
@@ -701,12 +961,92 @@
         }
       }
     },
+    "Recordings in it stay in your library.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبقى التسجيلات التي فيه في مكتبتك."
+          }
+        }
+      }
+    },
     "Recovered": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "مُستعاد"
+          }
+        }
+      }
+    },
+    "Remove tag %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إزالة الوسم %@"
+          }
+        }
+      }
+    },
+    "Rename Folder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تسمية المجلد"
+          }
+        }
+      }
+    },
+    "Rename Folder…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تسمية المجلد…"
+          }
+        }
+      }
+    },
+    "Rename Recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تسمية التسجيل"
+          }
+        }
+      }
+    },
+    "Rename…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تسمية…"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعادة"
+          }
+        }
+      }
+    },
+    "Restore %lld": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعادة %lld"
           }
         }
       }
@@ -771,6 +1111,16 @@
         }
       }
     },
+    "Save": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ"
+          }
+        }
+      }
+    },
     "Saving…": {
       "localizations": {
         "ar": {
@@ -791,12 +1141,32 @@
         }
       }
     },
+    "Search titles, tags and folders": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابحث في العناوين والوسوم والمجلدات"
+          }
+        }
+      }
+    },
     "Segments": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "الأجزاء"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض"
           }
         }
       }
@@ -941,6 +1311,16 @@
         }
       }
     },
+    "Swipe a recording or use its menu to mark it as a favorite.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسحب التسجيل أو استخدم قائمته لإضافته إلى المفضلة."
+          }
+        }
+      }
+    },
     "Tap the record button to start. Recordings are encrypted and never leave this iPhone.": {
       "localizations": {
         "ar": {
@@ -1041,6 +1421,26 @@
         }
       }
     },
+    "Titles, folders and tags were reset. Your recordings are not affected. The unreadable file was kept.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُعيد ضبط العناوين والمجلدات والوسوم. لم تتأثر تسجيلاتك، واحتُفظ بالملف غير المقروء."
+          }
+        }
+      }
+    },
+    "Unfavorite": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إزالة من المفضلة"
+          }
+        }
+      }
+    },
     "Unlock": {
       "localizations": {
         "ar": {
@@ -1087,6 +1487,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "فشل الكتابة"
+          }
+        }
+      }
+    },
+    "Your last change to titles, folders or tags may be lost when the app closes.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قد يضيع آخر تغيير على العناوين أو المجلدات أو الوسوم عند إغلاق التطبيق."
+          }
+        }
+      }
+    },
+    "Your library organisation could not be read": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت قراءة تنظيم مكتبتك"
           }
         }
       }

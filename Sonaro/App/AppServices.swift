@@ -18,8 +18,10 @@ final class AppServices {
 
     private init() {
         let store: RecordingStore
+        let indexStore: LibraryIndexStore
         do {
             store = try RecordingStore.live()
+            indexStore = try LibraryIndexStore.live()
         } catch {
             // Application Support is part of the app sandbox; failing to create it means the
             // device cannot store anything, and continuing would risk losing recordings.
@@ -28,7 +30,7 @@ final class AppServices {
         let keyStore = LibraryKeyStore()
         self.keyStore = keyStore
         engine = ProfessionalAudioEngine(store: store, keyStore: keyStore)
-        library = RecordingLibrary(store: store, keyStore: keyStore)
+        library = RecordingLibrary(store: store, keyStore: keyStore, indexStore: indexStore)
         player = EncryptedAudioPlayer()
         lock = AppLock()
         engine.onRecordingSaved = { [weak self] _ in

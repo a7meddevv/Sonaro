@@ -92,4 +92,65 @@ struct RecordingSummary: Identifiable, Equatable, Sendable {
     var events: [TimelineEvent]
     /// Description of structural damage found while scanning, if any.
     var damageNote: String?
+    /// Organisation from the encrypted library index (title, folder, tags, favourite, deleted).
+    var info = RecordingUserInfo()
+}
+
+// MARK: - Library organisation (stored only inside the encrypted library index)
+
+/// What the user changed about a recording. The audio files are never rewritten for this.
+struct RecordingUserInfo: Codable, Equatable, Sendable {
+    /// Replaces the name stored in the recording; nil keeps the original.
+    var title: String?
+    var folderID: UUID?
+    var tags: [String] = []
+    var isFavorite = false
+    /// Set when moved to Recently Deleted; the recording is erased 30 days later.
+    var deletedAt: Date?
+}
+
+struct RecordingFolder: Codable, Equatable, Identifiable, Sendable {
+    var id = UUID()
+    var name: String
+    var createdAt = Date()
+}
+
+struct LibraryIndex: Codable, Equatable, Sendable {
+    var entries: [UUID: RecordingUserInfo] = [:]
+    var folders: [RecordingFolder] = []
+
+    /// How long a recording stays in Recently Deleted before it is erased.
+    static let retention: TimeInterval = 30 * 24 * 60 * 60
+
+    /// Recordings in Recently Deleted whose retention period has ended.
+    func expired(now: Date = Date()) -> [UUID] {
+        entries.compactMap { id, info in
+            guard let deleted = info.deletedAt, now.timeIntervalSince(deleted) >= Self.retention else { return nil }
+            return id
+        }
+    }
+
+    /// Trims, de-duplicates (case-insensitively) and drops empty tags, keeping the user's order.
+    static func normalizedTags(_ tags: [String]) -> [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for tag in tags {
+            let trimmed = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, seen.insert(trimmed.lowercased()).inserted else { continue }
+            result.append(trimmed)
+        }
+        return result
+    }
+}
+
+extension RecordingSummary {
+    /// The name shown everywhere: the user's title if set, otherwise the one stored in the recording.
+    var title: String { info.title ?? metadata.name }
+    var isDeleted: Bool { info.deletedAt != nil }
+
+    /// Case- and diacritic-insensitive match on title, tags, folder name and input name.
+    func matches(_ query: String, folderName: String?) -> Bool {
+        let fields = [title, metadata.inputName] + info.tags + [folderName].compactMap { $0 }
+        return fields.contains { $0.localizedStandardContains(query) }
+    }
 }

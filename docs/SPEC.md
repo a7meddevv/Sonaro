@@ -61,7 +61,8 @@ and reading needs Face ID / passcode. Files: `completeUnlessOpen` while recordin
 - Recording can be started/stopped from the lock overlay without revealing the library.
 
 ## Later phases (see ROADMAP)
-SQLite metadata (rename, folders, tags, favourites, Recently Deleted), editor, enhancement,
+Library organisation (rename, folders, tags, favourites, Recently Deleted; encrypted index, see
+SECURITY.md), editor, enhancement,
 export/import, App Intents, Control Center, Live Activity / Dynamic Island, widgets, Action Button,
 local backup with passphrase (HKDF is not a password KDF — use a vetted memory-hard KDF or PBKDF2
 with high iterations; decide in Phase 8), on-device AI.
