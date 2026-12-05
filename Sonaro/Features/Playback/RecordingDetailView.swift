@@ -278,6 +278,9 @@ private struct PlayerHeader: View {
         } label: {
             Text(verbatim: player.rate.formatted(.number.precision(.fractionLength(0...2))) + "×")
                 .font(.subheadline.weight(.semibold).monospacedDigit())
+                .lineLimit(1)
+                .fixedSize()
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1) // never wraps "1×" onto two lines
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(.fill.tertiary, in: Capsule())
