@@ -2,7 +2,7 @@
 
 Status words: Planned · Implemented · CI-built · Simulator-tested · Device-tested · Not supported.
 "Implemented" means code exists but has not compiled yet. Last CI: run #4 (M3) — app + widget extension built, 20/20 unit tests passed on the iOS Simulator.
-TestFlight: run #1 archived with cloud-managed signing and uploaded build 1.0 (1) to App Store Connect app "Sonaro Recorder" (internal group only; nothing submitted for review). Not yet installed on a device.
+TestFlight: builds 1.0 (1) and 1.0 (2) uploaded with cloud-managed signing to App Store Connect app "Sonaro Recorder"; build 1 is available to the internal group (owner only). Nothing submitted for review. Not yet installed on a device.
 
 ## Milestones
 | # | Scope | Exit criterion |
