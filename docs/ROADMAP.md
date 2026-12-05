@@ -1,8 +1,8 @@
 # Roadmap & Feature Matrix
 
 Status words: Planned · Implemented · CI-built · Simulator-tested · Device-tested · Not supported.
-"Implemented" means code exists but has not compiled yet. Last CI: run #17 (same results as #16) — app + widget extension built; 37/37 unit tests and 7/7 UI tests passed on the iOS 26 Simulator (screen tour in EN/AR, light/dark; open-and-play regression).
-TestFlight: builds 1.0 (1)–(3) available to the internal group; 1.0 (4) (playback fix + redesign, commit a1852aa) uploaded and processing, internal group only. Nothing submitted for review. **Playback fix awaits the owner's device test** (checklist in PLAYBACK-BUG.md).
+"Implemented" means code exists but has not compiled yet. Last CI: run #27 (d6f8056) — app + widget extension built; 56/56 unit tests (incl. Face ID key modes, migration, widget intents, timer, waveform, per-frame cost) and 11/11 UI tests passed on the iOS 26 Simulator (tour EN/AR light/dark, large text, Face ID toggle, rename in player and list). Per-frame cost on the CI Simulator (a Mac, not an iPhone): live waveform 30 µs, level snapshot 25 µs, player waveform 80 µs, timer text 0.3 µs.
+TestFlight: 1.0 (5) (widget fix, optional Face ID, new timer/waveforms/home, rename) uploaded to the internal group only. Nothing submitted for review. **Widget fix awaits the owner's device test** (checklist in WIDGET-BUG.md); playback fix still awaits device confirmation (PLAYBACK-BUG.md).
 
 ## Milestones
 | # | Scope | Exit criterion |
