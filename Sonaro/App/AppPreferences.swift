@@ -41,4 +41,14 @@ enum LibraryScope: Hashable {
     case favorites
     case folder(UUID)
     case recentlyDeleted
+
+    /// Stable name for UI tests.
+    var testName: String {
+        switch self {
+        case .all: "all"
+        case .favorites: "favorites"
+        case .folder: "folder"
+        case .recentlyDeleted: "deleted"
+        }
+    }
 }

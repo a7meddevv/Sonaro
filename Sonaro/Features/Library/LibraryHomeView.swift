@@ -83,6 +83,7 @@ struct LibraryHomeView: View {
                 }
             }
         }
+        .accessibilityIdentifier("scope-\(scope.testName)")
     }
 
     private func folderLink(_ folder: RecordingFolder) -> some View {
@@ -93,6 +94,7 @@ struct LibraryHomeView: View {
                 Label(folder.name, systemImage: "folder")
             }
         }
+        .accessibilityIdentifier("folder-\(folder.name)")
         .swipeActions {
             Button(role: .destructive) {
                 deletingFolder = folder
@@ -130,6 +132,7 @@ struct LibraryHomeView: View {
                 Image(systemName: "lock")
             }
             .accessibilityLabel(Text("Lock recordings"))
+            .accessibilityIdentifier("lock")
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button {

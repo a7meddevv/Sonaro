@@ -53,8 +53,7 @@ final class ScreenTourTests: XCTestCase {
         snap(app, "\(prefix)-01-all-recordings")
 
         // Back to the library root.
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        sleep(1)
+        back(app)
         snap(app, "\(prefix)-02-library")
 
         // Search.
@@ -67,8 +66,8 @@ final class ScreenTourTests: XCTestCase {
             // Leaving search differs between iOS versions; start again from a fresh launch.
             app.terminate()
             app = launch(language: language, extra: [dark ? "-SonaroUITestDark" : "-SonaroUITestLight"])
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            sleep(1)
+            sleep(2)
+            back(app)
         }
 
         // Settings.
@@ -84,22 +83,18 @@ final class ScreenTourTests: XCTestCase {
         }
 
         // Collections: favourites, a folder, recently deleted.
-        app.cells.element(boundBy: 1).tap()
-        sleep(1)
+        open(app, "scope-favorites")
         snap(app, "\(prefix)-06-favorites")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.cells.element(boundBy: 3).tap()
-        sleep(1)
+        back(app)
+        open(app, "folder-Interviews")
         snap(app, "\(prefix)-07-folder")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.cells.element(boundBy: 2).tap()
-        sleep(1)
+        back(app)
+        open(app, "scope-deleted")
         snap(app, "\(prefix)-08-recently-deleted")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back(app)
 
         // Player.
-        app.cells.element(boundBy: 0).tap()
-        sleep(1)
+        open(app, "scope-all")
         app.cells.firstMatch.tap()
         sleep(3)
         snap(app, "\(prefix)-09-player")
@@ -134,6 +129,22 @@ final class ScreenTourTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// Taps a library row by identifier and waits for the pushed screen.
+    @MainActor private func open(_ app: XCUIApplication, _ identifier: String) {
+        let row = app.descendants(matching: .any)[identifier].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "row \(identifier)")
+        row.tap()
+        sleep(2)
+    }
+
+    /// Back button of a pushed screen (never the library's lock button), then waits for the pop.
+    @MainActor private func back(_ app: XCUIApplication) {
+        let bar = app.navigationBars.firstMatch
+        let button = bar.buttons.element(boundBy: 0)
+        if button.exists, button.identifier != "lock" { button.tap() }
+        sleep(2)
+    }
 
     @MainActor private func launch(language: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
