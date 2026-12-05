@@ -1,7 +1,7 @@
 # Roadmap & Feature Matrix
 
 Status words: Planned · Implemented · CI-built · Simulator-tested · Device-tested · Not supported.
-"Implemented" means code exists but has not compiled yet. Last CI: run #2 — build passed, 20/20 unit tests passed on the iOS Simulator.
+"Implemented" means code exists but has not compiled yet. Last CI: run #4 (M3) — app + widget extension built, 20/20 unit tests passed on the iOS Simulator.
 
 ## Milestones
 | # | Scope | Exit criterion |
@@ -35,13 +35,13 @@ Status words: Planned · Implemented · CI-built · Simulator-tested · Device-t
 | Lock-screen / Now Playing controls | Planned | | |
 | Rename, folders, tags, favourites, Recently Deleted | Planned (M2) | | metadata is immutable inside the container until SQLite lands |
 | Export / import | Planned (M4) | | MP3 dropped, RF64 later |
-| App Intents (start/stop/toggle/pause/resume/marker/status/duration/open) | Implemented | 18 | control intents run in the app process (AudioRecordingIntent / LiveActivityIntent) |
-| App Shortcuts (Siri, Spotlight, Shortcuts app) — EN + AR phrases | Implemented | 18 | |
-| Action Button / Back Tap | Implemented | 18 | via the control or any App Shortcut; user assigns it in iOS Settings |
-| Control Center controls (Record/Stop, Marker) | Implemented | 18 | stateless buttons; real state shown by Live Activity |
-| Live Activity + Dynamic Island (timer, pause/resume, marker, stop) | Implemented | 18 | local updates only, no push; no fake waveform |
-| Home Screen widgets (small: record; medium: record/marker/stop) | Implemented | 18 | interactive |
-| Lock Screen widgets (circular/rectangular/inline) | Implemented | 18 | open the app with sonaro://record (accessories cannot run audio intents) |
+| App Intents (start/stop/toggle/pause/resume/marker/status/duration/open) | CI-built | 18 | control intents run in the app process (AudioRecordingIntent / LiveActivityIntent) |
+| App Shortcuts (Siri, Spotlight, Shortcuts app) — EN + AR phrases | CI-built | 18 | |
+| Action Button / Back Tap | CI-built | 18 | via the control or any App Shortcut; user assigns it in iOS Settings |
+| Control Center controls (Record/Stop, Marker) | CI-built | 18 | stateless buttons; real state shown by Live Activity |
+| Live Activity + Dynamic Island (timer, pause/resume, marker, stop) | CI-built | 18 | local updates only, no push; no fake waveform |
+| Home Screen widgets (small: record; medium: record/marker/stop) | CI-built | 18 | interactive |
+| Lock Screen widgets (circular/rectangular/inline) | CI-built | 18 | open the app with sonaro://record (accessories cannot run audio intents) |
 | Widget/control state toggle (shows recording on/off) | Planned | | needs an App Group with non-secret state |
 | Home Screen Quick Actions | Planned | | |
 | Transcription / AI | Planned (M6) | | |
