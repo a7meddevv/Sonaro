@@ -47,93 +47,129 @@ struct RecordingsListView: View {
         return nil
     }
 
+    // The screen is built in layers so each expression stays small enough for the type checker.
     var body: some View {
+        withFolderDialogs
+            .alert("Your library organisation could not be read", isPresented: indexResetBinding) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Titles, folders and tags were reset. Your recordings are not affected. The unreadable file was kept.")
+            }
+            .alert("Changes could not be saved", isPresented: saveFailedBinding) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Your last change to titles, folders or tags may be lost when the app closes.")
+            }
+    }
+
+    private var libraryList: some View {
         List(selection: $selection) {
             notices
             ForEach(filtered) { recording in
-                NavigationLink(value: recording.id) {
-                    RecordingRow(recording: recording,
-                                 folderName: scope == .all ? library.folder(recording.info.folderID)?.name : nil,
-                                 erasureDate: library.erasureDate(of: recording))
-                }
-                .swipeActions(edge: .leading) { leadingActions(for: recording) }
-                .swipeActions(edge: .trailing) { trailingActions(for: recording) }
-                .contextMenu { contextActions(for: recording) }
+                row(for: recording)
             }
         }
         .listStyle(.plain)
-        .overlay { emptyState }
-        .navigationTitle(scopeTitle)
-        .toolbarTitleMenu { titleMenu }
-        .searchable(text: $search, prompt: Text("Search titles, tags and folders"))
-        .refreshable { await services.refreshLibrary() }
-        .toolbar { toolbarContent }
-        .navigationDestination(for: UUID.self) { id in
-            if let recording = library.recording(id) {
-                RecordingDetailView(recording: recording)
-            }
+    }
+
+    private func row(for recording: RecordingSummary) -> some View {
+        NavigationLink(value: recording.id) {
+            RecordingRow(recording: recording, folderName: folderLabel(for: recording),
+                         erasureDate: library.erasureDate(of: recording))
         }
-        .onChange(of: library.folders) {
-            if case .folder = scope, currentFolder == nil { scope = .all }
-        }
-        .onChange(of: scope) {
-            selection.removeAll()
-            editMode?.wrappedValue = .inactive
-        }
-        .confirmationDialog(erasureTitle, isPresented: isPresented($pendingErasure), titleVisibility: .visible) {
-            Button("Delete Permanently", role: .destructive) {
-                if let ids = pendingErasure { erase(ids) }
-                pendingErasure = nil
-            }
-        } message: {
-            Text("The audio and its encryption key are erased. This cannot be undone.")
-        }
-        .alert("Rename Recording", isPresented: isPresented($renaming)) {
-            TextField("Name", text: $renameText)
-            Button("Save") {
-                if let id = renaming { library.rename(id, to: renameText) }
-            }
-            Button("Cancel", role: .cancel) {}
-        }
-        .alert("New Folder", isPresented: $creatingFolder) {
-            TextField("Name", text: $folderName)
-            Button("Create") {
-                if let folder = library.createFolder(named: folderName), !folderMoveTargets.isEmpty {
-                    library.move(folderMoveTargets, to: folder.id)
-                }
-                folderMoveTargets = []
-            }
-            Button("Cancel", role: .cancel) { folderMoveTargets = [] }
-        }
-        .alert("Rename Folder", isPresented: $renamingFolder) {
-            TextField("Name", text: $folderName)
-            Button("Save") {
-                if let folder = currentFolder { library.renameFolder(folder.id, to: folderName) }
-            }
-            Button("Cancel", role: .cancel) {}
-        }
-        .confirmationDialog("Delete this folder?", isPresented: $confirmingFolderDeletion, titleVisibility: .visible) {
-            Button("Delete Folder", role: .destructive) {
-                if let folder = currentFolder {
-                    scope = .all
-                    library.deleteFolder(folder.id)
+        .swipeActions(edge: .leading) { leadingActions(for: recording) }
+        .swipeActions(edge: .trailing) { trailingActions(for: recording) }
+        .contextMenu { contextActions(for: recording) }
+    }
+
+    /// The folder is shown on rows only in the All view; inside a folder it would be redundant.
+    private func folderLabel(for recording: RecordingSummary) -> String? {
+        guard scope == .all else { return nil }
+        return library.folder(recording.info.folderID)?.name
+    }
+
+    private var navigationChrome: some View {
+        libraryList
+            .overlay { emptyState }
+            .navigationTitle(scopeTitle)
+            .toolbarTitleMenu { titleMenu }
+            .searchable(text: $search, prompt: Text("Search titles, tags and folders"))
+            .refreshable { await services.refreshLibrary() }
+            .toolbar { toolbarContent }
+            .navigationDestination(for: UUID.self) { id in
+                if let recording = library.recording(id) {
+                    RecordingDetailView(recording: recording)
                 }
             }
-        } message: {
-            Text("Recordings in it stay in your library.")
+            .onChange(of: library.folders) {
+                if case .folder = scope, currentFolder == nil { scope = .all }
+            }
+            .onChange(of: scope) {
+                selection.removeAll()
+                editMode?.wrappedValue = .inactive
+            }
+    }
+
+    private var withRecordingDialogs: some View {
+        navigationChrome
+            .confirmationDialog(erasureTitle, isPresented: isPresented($pendingErasure), titleVisibility: .visible) {
+                Button("Delete Permanently", role: .destructive) {
+                    if let ids = pendingErasure { erase(ids) }
+                    pendingErasure = nil
+                }
+            } message: {
+                Text("The audio and its encryption key are erased. This cannot be undone.")
+            }
+            .alert("Rename Recording", isPresented: isPresented($renaming)) {
+                TextField("Name", text: $renameText)
+                Button("Save") {
+                    if let id = renaming { library.rename(id, to: renameText) }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+    }
+
+    private var withFolderDialogs: some View {
+        withRecordingDialogs
+            .alert("New Folder", isPresented: $creatingFolder) {
+                TextField("Name", text: $folderName)
+                Button("Create") { createFolder() }
+                Button("Cancel", role: .cancel) { folderMoveTargets = [] }
+            }
+            .alert("Rename Folder", isPresented: $renamingFolder) {
+                TextField("Name", text: $folderName)
+                Button("Save") {
+                    if let folder = currentFolder { library.renameFolder(folder.id, to: folderName) }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+            .confirmationDialog("Delete this folder?", isPresented: $confirmingFolderDeletion, titleVisibility: .visible) {
+                Button("Delete Folder", role: .destructive) { deleteCurrentFolder() }
+            } message: {
+                Text("Recordings in it stay in your library.")
+            }
+    }
+
+    private var indexResetBinding: Binding<Bool> {
+        Binding(get: { library.indexWasReset }, set: { library.indexWasReset = $0 })
+    }
+
+    private var saveFailedBinding: Binding<Bool> {
+        Binding(get: { library.saveFailed }, set: { library.saveFailed = $0 })
+    }
+
+    private func createFolder() {
+        if let folder = library.createFolder(named: folderName), !folderMoveTargets.isEmpty {
+            library.move(folderMoveTargets, to: folder.id)
+            selection.subtract(folderMoveTargets)
         }
-        .alert("Your library organisation could not be read", isPresented: Binding(get: { library.indexWasReset },
-                                                                                   set: { library.indexWasReset = $0 })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Titles, folders and tags were reset. Your recordings are not affected. The unreadable file was kept.")
-        }
-        .alert("Changes could not be saved", isPresented: Binding(get: { library.saveFailed },
-                                                                 set: { library.saveFailed = $0 })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Your last change to titles, folders or tags may be lost when the app closes.")
-        }
+        folderMoveTargets = []
+    }
+
+    private func deleteCurrentFolder() {
+        guard let folder = currentFolder else { return }
+        scope = .all
+        library.deleteFolder(folder.id)
     }
 
     // MARK: - Title and menus
