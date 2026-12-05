@@ -1,7 +1,7 @@
 # Roadmap & Feature Matrix
 
 Status words: Planned · Implemented · CI-built · Simulator-tested · Device-tested · Not supported.
-"Implemented" means code exists; it has **not** been compiled until CI says so.
+"Implemented" means code exists but has not compiled yet. Last CI: run #2 — build passed, 20/20 unit tests passed on the iOS Simulator.
 
 ## Milestones
 | # | Scope | Exit criterion |
@@ -19,19 +19,19 @@ Status words: Planned · Implemented · CI-built · Simulator-tested · Device-t
 ## Feature matrix
 | Feature | Status | iOS | Notes |
 |---|---|---|---|
-| Float32 PCM capture at native rate/channels | Implemented | 18 | |
-| Built-in true stereo | Implemented | 18 | depends on device data sources |
-| Studio Pure (measurement mode) | Implemented | 18 | may use one mic on some models |
+| Float32 PCM capture at native rate/channels | CI-built | 18 | |
+| Built-in true stereo | CI-built | 18 | depends on device data sources |
+| Studio Pure (measurement mode) | CI-built | 18 | may use one mic on some models |
 | Other recording presets | Planned | | |
-| Chunked AES-256-GCM container | Implemented | 18 | unit tests written |
-| Secure Enclave key wrapping | Implemented | 18 | device-only feature |
-| App lock (Face ID / passcode) + app-switcher cover | Implemented | 18 | lock on background only (policy options later) |
-| Background / locked recording | Implemented | 18 | needs device test |
-| Interruptions, route change → new segment, media reset | Implemented | 18 | needs device test |
-| Dropped-frame detection & logging | Implemented | 18 | |
-| Markers during recording | Implemented | 18 | |
-| Crash recovery (partial recordings listed honestly) | Implemented | 18 | no automatic repair needed: valid chunks are playable |
-| Streaming decrypting playback, seek, speed | Implemented | 18 | stops when app locks |
+| Chunked AES-256-GCM container | Simulator-tested | 18 | bit-exact round trip, tamper/reorder/truncation/cross-recording tests pass |
+| Secure Enclave key wrapping | CI-built | 18 | wrapping scheme Simulator-tested with a software key; Secure Enclave itself needs a device |
+| App lock (Face ID / passcode) + app-switcher cover | CI-built | 18 | lock on background only (policy options later) |
+| Background / locked recording | CI-built | 18 | needs device test |
+| Interruptions, route change → new segment, media reset | CI-built | 18 | needs device test |
+| Dropped-frame detection & logging | Simulator-tested | 18 | ring-buffer overflow test |
+| Markers during recording | CI-built | 18 | |
+| Crash recovery (partial recordings listed honestly) | Simulator-tested | 18 | no automatic repair needed: valid chunks are playable |
+| Streaming decrypting playback, seek, speed | CI-built | 18 | decode path Simulator-tested; audio output needs a device; stops when app locks |
 | Lock-screen / Now Playing controls | Planned | | |
 | Rename, folders, tags, favourites, Recently Deleted | Planned (M2) | | metadata is immutable inside the container until SQLite lands |
 | Export / import | Planned (M4) | | MP3 dropped, RF64 later |
