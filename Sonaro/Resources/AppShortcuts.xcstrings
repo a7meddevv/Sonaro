@@ -1,0 +1,151 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "Start a recording in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "ابدأ تسجيلاً في ${applicationName}",
+              "سجّل في ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Record with ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "سجّل باستخدام ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Start ${mode} recording in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "ابدأ تسجيل ${mode} في ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Stop recording in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "أوقف التسجيل في ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Save the ${applicationName} recording": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "احفظ تسجيل ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Toggle recording in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "بدّل التسجيل في ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Add a marker in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "أضف علامة في ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Mark this moment in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "علّم هذه اللحظة في ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Pause recording in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "أوقف التسجيل مؤقتاً في ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Resume recording in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "استأنف التسجيل في ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Is ${applicationName} recording": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "هل ${applicationName} يسجّل"
+            ]
+          }
+        }
+      }
+    },
+    "Open my recordings in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "افتح تسجيلاتي في ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

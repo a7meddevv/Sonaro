@@ -25,9 +25,16 @@ targets:
     platform: iOS
     sources:
       - path: Sonaro
+    dependencies:
+      - target: SonaroWidgets
+        embed: true
     info:
       path: Sonaro/Resources/Info.plist
       properties:
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.sonaro.recorder
+            CFBundleURLSchemes: [sonaro]
         CFBundleDisplayName: Sonaro
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, ar]
@@ -48,6 +55,29 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: NO
+
+  SonaroWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SonaroWidgets
+      # Intents and the Live Activity model are shared with the app; their perform() runs in the app.
+      - path: Sonaro/Integrations/Shared
+    info:
+      path: SonaroWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Sonaro
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, ar]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sonaro.recorder.widgets
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET_EXTENSION"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
 
   SonaroTests:
     type: bundle.unit-test

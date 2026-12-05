@@ -21,12 +21,32 @@
         }
       }
     },
+    "Add Marker": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة علامة"
+          }
+        }
+      }
+    },
     "Add marker": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "إضافة علامة"
+          }
+        }
+      }
+    },
+    "Adds a marker at the current moment of the active recording.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يضيف علامة عند اللحظة الحالية من التسجيل الجاري."
           }
         }
       }
@@ -67,6 +87,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "أفضل صيغة يوفرها الميكروفون الحالي. موصى به."
+          }
+        }
+      }
+    },
+    "Busy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مشغول"
           }
         }
       }
@@ -191,6 +221,26 @@
         }
       }
     },
+    "Get Recording Duration": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معرفة مدة التسجيل"
+          }
+        }
+      }
+    },
+    "Get Recording Status": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معرفة حالة التسجيل"
+          }
+        }
+      }
+    },
     "Hide technical details": {
       "localizations": {
         "ar": {
@@ -237,6 +287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "أوقفه النظام مؤقتاً"
+          }
+        }
+      }
+    },
+    "Interrupted · %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوقف بسبب مقاطعة · %@"
           }
         }
       }
@@ -381,12 +441,42 @@
         }
       }
     },
+    "Not recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد تسجيل"
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "حسناً"
+          }
+        }
+      }
+    },
+    "Open Recordings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح التسجيلات"
+          }
+        }
+      }
+    },
+    "Open Sonaro once to allow microphone access, then try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح Sonaro مرة واحدة للسماح بالوصول إلى الميكروفون، ثم حاول مجدداً."
           }
         }
       }
@@ -411,6 +501,16 @@
         }
       }
     },
+    "Pause Recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف التسجيل مؤقتاً"
+          }
+        }
+      }
+    },
     "Pause recording": {
       "localizations": {
         "ar": {
@@ -427,6 +527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "متوقف مؤقتاً"
+          }
+        }
+      }
+    },
+    "Paused · %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوقف مؤقتاً · %@"
           }
         }
       }
@@ -481,6 +591,16 @@
         }
       }
     },
+    "Record": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيل"
+          }
+        }
+      }
+    },
     "Recorded %@": {
       "localizations": {
         "ar": {
@@ -511,6 +631,26 @@
         }
       }
     },
+    "Recording Mode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضع التسجيل"
+          }
+        }
+      }
+    },
+    "Recording Status": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالة التسجيل"
+          }
+        }
+      }
+    },
     "Recording problem": {
       "localizations": {
         "ar": {
@@ -527,6 +667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "توقف التسجيل لتعذّر الكتابة (قد تكون مساحة التخزين ممتلئة). كل ما سُجّل قبل هذه اللحظة محفوظ."
+          }
+        }
+      }
+    },
+    "Recording · %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يسجّل · %@"
           }
         }
       }
@@ -561,6 +711,26 @@
         }
       }
     },
+    "Resume": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استئناف"
+          }
+        }
+      }
+    },
+    "Resume Recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استئناف التسجيل"
+          }
+        }
+      }
+    },
     "Resume recording": {
       "localizations": {
         "ar": {
@@ -577,6 +747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "استُؤنف"
+          }
+        }
+      }
+    },
+    "Returns the length of the active recording in seconds (0 when not recording).": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعيد مدة التسجيل الجاري بالثواني (0 عند عدم التسجيل)."
           }
         }
       }
@@ -641,6 +821,36 @@
         }
       }
     },
+    "Start Recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدء التسجيل"
+          }
+        }
+      }
+    },
+    "Start or Stop": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدء أو إيقاف"
+          }
+        }
+      }
+    },
+    "Start or Stop Recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدء التسجيل أو إيقافه"
+          }
+        }
+      }
+    },
     "Start recording": {
       "localizations": {
         "ar": {
@@ -661,6 +871,26 @@
         }
       }
     },
+    "Starts a new encrypted recording using the best quality the microphone provides.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يبدأ تسجيلاً مشفّراً جديداً بأفضل جودة يوفرها الميكروفون."
+          }
+        }
+      }
+    },
+    "Starts a recording, or stops and saves the current one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يبدأ تسجيلاً، أو يوقف التسجيل الحالي ويحفظه."
+          }
+        }
+      }
+    },
     "Stereo": {
       "localizations": {
         "ar": {
@@ -671,12 +901,32 @@
         }
       }
     },
+    "Stop Recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف التسجيل"
+          }
+        }
+      }
+    },
     "Stop and save recording": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "إيقاف التسجيل وحفظه"
+          }
+        }
+      }
+    },
+    "Stops and saves the current recording.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يوقف التسجيل الحالي ويحفظه."
           }
         }
       }
@@ -707,6 +957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "التفاصيل التقنية"
+          }
+        }
+      }
+    },
+    "Tells whether Sonaro is recording and for how long. Never reveals recording names or content.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يخبرك إن كان Sonaro يسجّل ومنذ متى، دون كشف أسماء التسجيلات أو محتواها أبداً."
           }
         }
       }

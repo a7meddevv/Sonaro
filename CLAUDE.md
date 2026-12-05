@@ -50,11 +50,19 @@ Sonaro/Core/Security       container format, key wrapping, key store, app lock
 Sonaro/Core/Storage        recording directories, library loading
 Sonaro/Features            SwiftUI screens
 Sonaro/DesignSystem        colors, shared components
+Sonaro/Integrations        App Intents, Live Activity; Shared/ is compiled into the widget too
+SonaroWidgets              widget extension: widgets, controls, Live Activity UI
 SonaroTests                Swift Testing unit tests
 docs/                      spec, security, roadmap, build guide
 ```
 
 ## Working rules
+
+- Every system surface (widget, control, shortcut, Live Activity) calls `RecordingCommands` → the one
+  engine. Never create an engine, keys or library access inside the extension; shared intent
+  `perform()` bodies are compiled out under `WIDGET_EXTENSION`.
+- Intents that reveal recordings (open/play a recording, names, transcripts) must require the app
+  lock — never expose them to widgets, controls or the lock screen.
 
 - Update `docs/ROADMAP.md` feature matrix when a feature changes status. Use the exact status
   words: Planned / Implemented / CI-built / Simulator-tested / Device-tested / Not supported.

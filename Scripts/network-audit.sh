@@ -4,9 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PATTERN='URLSession|URLRequest|NSURLConnection|import Network\b|NWConnection|NWPathMonitor|import WebKit|WKWebView|SFSafariViewController|CFSocket|CFStream|import MultipeerConnectivity|CloudKit|NSUbiquitous|ubiquityIdentityToken|registerForRemoteNotifications|import Firebase|Crashlytics|Sentry|import AdSupport|ASIdentifierManager|Data\(contentsOf: *URL\(string'
+PATTERN='URLSession|URLRequest|NSURLConnection|import Network\b|NWConnection|NWPathMonitor|import WebKit|WKWebView|SFSafariViewController|CFSocket|CFStream|import MultipeerConnectivity|CloudKit|NSUbiquitous|ubiquityIdentityToken|registerForRemoteNotifications|pushTokenUpdates|pushType: *.token|import Firebase|Crashlytics|Sentry|import AdSupport|ASIdentifierManager|Data\(contentsOf: *URL\(string'
 
-if grep -rEn "$PATTERN" Sonaro --include='*.swift'; then
+if grep -rEn "$PATTERN" Sonaro SonaroWidgets --include='*.swift'; then
   echo "::error::Network-capable API referenced in app sources (zero-network policy)."
   exit 1
 fi

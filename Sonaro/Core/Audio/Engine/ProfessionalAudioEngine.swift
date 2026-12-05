@@ -18,6 +18,8 @@ final class ProfessionalAudioEngine {
 
     let monitor = LevelMonitor()
     @ObservationIgnored var onRecordingSaved: ((UUID) -> Void)?
+    /// Called after every state transition (Live Activity, future widget state). Never UI-specific.
+    @ObservationIgnored var onStateChange: ((RecorderState) -> Void)?
     @ObservationIgnored private var engine = AVAudioEngine()
     @ObservationIgnored private var writer: CaptureWriter?
     @ObservationIgnored private var tapInstalled = false
@@ -317,6 +319,7 @@ final class ProfessionalAudioEngine {
     private func transition(to next: RecorderState) -> Bool {
         guard state.canTransition(to: next) else { return false }
         state = next
+        onStateChange?(next)
         return true
     }
 

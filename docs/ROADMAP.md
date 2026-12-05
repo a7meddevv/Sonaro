@@ -35,6 +35,14 @@ Status words: Planned · Implemented · CI-built · Simulator-tested · Device-t
 | Lock-screen / Now Playing controls | Planned | | |
 | Rename, folders, tags, favourites, Recently Deleted | Planned (M2) | | metadata is immutable inside the container until SQLite lands |
 | Export / import | Planned (M4) | | MP3 dropped, RF64 later |
-| Widgets, Controls, Intents, Live Activity | Planned (M3) | | |
+| App Intents (start/stop/toggle/pause/resume/marker/status/duration/open) | Implemented | 18 | control intents run in the app process (AudioRecordingIntent / LiveActivityIntent) |
+| App Shortcuts (Siri, Spotlight, Shortcuts app) — EN + AR phrases | Implemented | 18 | |
+| Action Button / Back Tap | Implemented | 18 | via the control or any App Shortcut; user assigns it in iOS Settings |
+| Control Center controls (Record/Stop, Marker) | Implemented | 18 | stateless buttons; real state shown by Live Activity |
+| Live Activity + Dynamic Island (timer, pause/resume, marker, stop) | Implemented | 18 | local updates only, no push; no fake waveform |
+| Home Screen widgets (small: record; medium: record/marker/stop) | Implemented | 18 | interactive |
+| Lock Screen widgets (circular/rectangular/inline) | Implemented | 18 | open the app with sonaro://record (accessories cannot run audio intents) |
+| Widget/control state toggle (shows recording on/off) | Planned | | needs an App Group with non-secret state |
+| Home Screen Quick Actions | Planned | | |
 | Transcription / AI | Planned (M6) | | |
 | Phone-call recording | Not supported | | iOS restriction |

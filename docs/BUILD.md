@@ -18,7 +18,7 @@ Nothing compiles locally. GitHub Actions builds, tests and uploads.
 ## 2. One-time: App Store Connect (only you can do this)
 1. **Bundle ID**: developer.apple.com → Certificates, IDs & Profiles → Identifiers → `+` →
    App IDs → explicit `com.sonaro.recorder` (or your own; then change `PRODUCT_BUNDLE_IDENTIFIER`
-   in `project.yml`). No extra capabilities are needed yet.
+   in `project.yml`). No extra capabilities are needed yet. The widget extension uses `com.sonaro.recorder.widgets`; cloud-managed signing registers it automatically on the first TestFlight run.
 2. **App record**: appstoreconnect.apple.com → My Apps → `+` → New App → choose that bundle ID.
 3. **API key**: App Store Connect → Users and Access → Integrations → App Store Connect API →
    Team Keys → `+`, role **Admin** (needed for cloud-managed signing). Download the `.p8` once.

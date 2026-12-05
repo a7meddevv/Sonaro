@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct SonaroApp: App {
-    @State private var services = AppServices()
+    @State private var services = AppServices.shared
 
     var body: some Scene {
         WindowGroup {
@@ -59,6 +59,12 @@ struct RootView: View {
             default:
                 break
             }
+        }
+        .onOpenURL { url in
+            // sonaro://record — from lock-screen widgets (which open the app rather than run intents).
+            // Starting a recording reveals nothing, so it does not wait for authentication.
+            guard url.scheme == "sonaro", url.host() == "record", !services.engine.state.isActive else { return }
+            Task { await services.startRecording() }
         }
         .task {
             await services.unlock()

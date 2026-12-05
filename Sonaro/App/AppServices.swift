@@ -5,13 +5,18 @@ import Observation
 @MainActor
 @Observable
 final class AppServices {
+    /// One instance per process, created on first use — by the SwiftUI scene or by an App Intent
+    /// that launched the app in the background (Control Center, Action Button, Shortcuts…).
+    static let shared = AppServices()
+
     let engine: ProfessionalAudioEngine
+    @ObservationIgnored private let liveActivity = LiveActivityController()
     let library: RecordingLibrary
     let player: EncryptedAudioPlayer
     let lock: AppLock
     let keyStore: LibraryKeyStore
 
-    init() {
+    private init() {
         let store: RecordingStore
         do {
             store = try RecordingStore.live()
@@ -28,6 +33,10 @@ final class AppServices {
         lock = AppLock()
         engine.onRecordingSaved = { [weak self] _ in
             Task { await self?.refreshLibrary() }
+        }
+        engine.onStateChange = { [weak self] state in
+            guard let self else { return }
+            self.liveActivity.engineDidChange(state: state, recordedSeconds: self.engine.recordedSeconds)
         }
     }
 
