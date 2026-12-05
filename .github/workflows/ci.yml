@@ -78,6 +78,7 @@ jobs:
             exit 1
           fi
           grep -E 'Test run with|passed|Executed' xcodebuild.log | tail -20
+          echo "::group::Per-frame cost (Simulator)"; grep -E 'PERF ' xcodebuild.log | sort -u || true; echo "::endgroup::"
 
       - name: Export screenshots
         if: always()
