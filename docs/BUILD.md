@@ -20,6 +20,7 @@ Nothing compiles locally. GitHub Actions builds, tests and uploads.
    App IDs → explicit `com.sonaro.recorder` (or your own; then change `PRODUCT_BUNDLE_IDENTIFIER`
    in `project.yml`). No extra capabilities are needed yet. The widget extension uses `com.sonaro.recorder.widgets`; cloud-managed signing registers it automatically on the first TestFlight run.
 2. **App record**: appstoreconnect.apple.com → My Apps → `+` → New App → choose that bundle ID.
+   (Done: store name "Sonaro Recorder" because "Sonaro" is taken; the home-screen name stays Sonaro.)
 3. **API key**: App Store Connect → Users and Access → Integrations → App Store Connect API →
    Team Keys → `+`, role **Admin** (needed for cloud-managed signing). Download the `.p8` once.
    Note the **Key ID** and **Issuer ID**.
@@ -42,6 +43,7 @@ Never paste these values into a chat or commit them.
 
 ## 4. TestFlight build
 Actions → **TestFlight** → Run workflow. It archives with cloud-managed signing and uploads.
+Each run uses the Actions run number as the build number (version from `MARKETING_VERSION`).
 After processing (~10–30 min) the build appears in App Store Connect → TestFlight. Add yourself
 as an internal tester and install via the TestFlight app. This does **not** publish anything publicly.
 
