@@ -1,0 +1,349 @@
+import AVFoundation
+import CryptoKit
+import Observation
+
+/// The single recording engine of the app. Independent of any view: screens, widgets and intents
+/// only send commands. Capture runs on the audio tap thread, encryption/disk on the writer queue,
+/// control on the main actor.
+@MainActor
+@Observable
+final class ProfessionalAudioEngine {
+    private(set) var state: RecorderState = .idle
+    private(set) var activeRecordingID: UUID?
+    private(set) var input: InputDescription?
+    private(set) var captureFormat: CaptureWriter.Format?
+    private(set) var markerCount = 0
+    private(set) var segmentCount = 0
+    var mode: RecordingMode = .maximumQuality
+
+    let monitor = LevelMonitor()
+    @ObservationIgnored var onRecordingSaved: ((UUID) -> Void)?
+    @ObservationIgnored private var engine = AVAudioEngine()
+    @ObservationIgnored private var writer: CaptureWriter?
+    @ObservationIgnored private var tapInstalled = false
+    @ObservationIgnored private var resumeAfterInterruption = false
+    @ObservationIgnored private var sessionObservers: [NSObjectProtocol] = []
+    @ObservationIgnored private var engineObserver: NSObjectProtocol?
+    private let store: RecordingStore
+    private let keyStore: LibraryKeyStore
+
+    init(store: RecordingStore, keyStore: LibraryKeyStore) {
+        self.store = store
+        self.keyStore = keyStore
+        observeSession()
+        observeEngine()
+    }
+
+    /// Duration derived from frames actually written to disk (not a UI timer).
+    var recordedSeconds: TimeInterval { writer?.recordedSeconds ?? 0 }
+
+    // MARK: - Commands (safe to call repeatedly from any UI surface)
+
+    func toggle() async {
+        if state.isActive { await stop() } else { await start() }
+    }
+
+    func start(mode requestedMode: RecordingMode? = nil) async {
+        guard transition(to: .preparing) else { return }
+        if let requestedMode { mode = requestedMode }
+        do {
+            guard await Self.requestPermission() else { throw EngineFailure.microphonePermissionDenied }
+
+            let description: InputDescription
+            do { description = try AudioSessionConfigurator.activateForRecording(mode: mode) }
+            catch { throw EngineFailure.audioSession(String(describing: error)) }
+
+            let publicKey: P256.KeyAgreement.PublicKey
+            do { publicKey = try keyStore.publicKey() }
+            catch { throw EngineFailure.keyUnavailable(String(describing: error)) }
+
+            let hardwareFormat = engine.inputNode.outputFormat(forBus: 0)
+            guard hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
+                throw EngineFailure.noInputAvailable
+            }
+            let format = CaptureWriter.Format(sampleRate: hardwareFormat.sampleRate,
+                                              channelCount: Int(hardwareFormat.channelCount))
+            let id = UUID()
+            let now = Date()
+            let metadata = RecordingMetadata(createdAt: now, name: Self.defaultName(for: now), mode: mode,
+                                             inputName: description.portName, inputPortType: description.portType)
+            let newWriter: CaptureWriter
+            do {
+                newWriter = try CaptureWriter(recordingID: id, store: store, publicKey: publicKey,
+                                              format: format, metadata: metadata)
+            } catch {
+                try? store.delete(id)
+                throw EngineFailure.storage(String(describing: error))
+            }
+            newWriter.onFailure = { [weak self] error in
+                Task { @MainActor in self?.handleWriteFailure(error) }
+            }
+
+            monitor.reset()
+            installTap(format: hardwareFormat, ring: newWriter.currentRing)
+            engine.prepare()
+            do {
+                try engine.start()
+            } catch {
+                removeTap()
+                await Self.finish(newWriter)
+                try? store.delete(id) // nothing was captured
+                throw EngineFailure.audioEngine(String(describing: error))
+            }
+            newWriter.start()
+
+            writer = newWriter
+            activeRecordingID = id
+            input = description
+            captureFormat = format
+            markerCount = 0
+            segmentCount = 1
+            transition(to: .recording)
+        } catch let failure as EngineFailure {
+            AudioSessionConfigurator.deactivate()
+            transition(to: .failed(failure))
+        } catch {
+            AudioSessionConfigurator.deactivate()
+            transition(to: .failed(.audioEngine(String(describing: error))))
+        }
+    }
+
+    func pause() {
+        guard state == .recording, transition(to: .paused) else { return }
+        engine.pause()
+        writer?.record(.paused)
+    }
+
+    func resume() {
+        guard state == .paused || state == .interrupted else { return }
+        do {
+            try AVAudioSession.sharedInstance().setActive(true)
+            if !tapInstalled { reconfigureInput(reason: .routeChanged) }
+            guard tapInstalled else { return } // still no input; stay paused/interrupted
+            engine.prepare()
+            try engine.start()
+        } catch {
+            return // remain in the current state; the user can retry or stop (audio so far is safe)
+        }
+        writer?.record(.resumed)
+        transition(to: .recording)
+    }
+
+    func stop() async {
+        guard state == .recording || state == .paused || state == .interrupted,
+              transition(to: .finalizing) else { return }
+        engine.stop()
+        removeTap()
+        let id = activeRecordingID
+        if let writer { await Self.finish(writer) }
+        clearActiveRecording()
+        AudioSessionConfigurator.deactivate()
+        transition(to: .idle)
+        if let id {
+            store.upgradeProtection(id)
+            onRecordingSaved?(id)
+        }
+    }
+
+    func addMarker() {
+        guard state == .recording || state == .paused else { return }
+        writer?.record(.marker)
+        markerCount += 1
+    }
+
+    func acknowledgeFailure() {
+        if case .failed = state { transition(to: .idle) }
+    }
+
+    // MARK: - Tap
+
+    private func installTap(format: AVAudioFormat, ring: SampleRingBuffer) {
+        removeTap()
+        engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: format,
+                                    block: Self.makeTapBlock(ring: ring, monitor: monitor))
+        tapInstalled = true
+    }
+
+    private func removeTap() {
+        if tapInstalled { engine.inputNode.removeTap(onBus: 0) }
+        tapInstalled = false
+    }
+
+    /// Built outside the main actor so the block carries no actor isolation onto the audio thread.
+    /// It only copies samples and updates meters: no allocation, disk, crypto or UI work.
+    nonisolated private static func makeTapBlock(ring: SampleRingBuffer, monitor: LevelMonitor) -> AVAudioNodeTapBlock {
+        { buffer, _ in
+            let frames = Int(buffer.frameLength)
+            guard frames > 0, let data = buffer.floatChannelData else { return }
+            let channels = Int(buffer.format.channelCount)
+            guard channels == ring.channelCount else {
+                ring.reportDrop(frames: frames) // never silently lose audio
+                return
+            }
+            if buffer.format.isInterleaved {
+                ring.write(interleaved: data[0], frames: frames)
+            } else {
+                ring.write(channels: data, frames: frames)
+                monitor.process(channels: data, channelCount: channels, frames: frames)
+            }
+        }
+    }
+
+    // MARK: - System events
+
+    private func observeSession() {
+        let center = NotificationCenter.default
+        let session = AVAudioSession.sharedInstance()
+        sessionObservers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: session,
+                                                   queue: .main) { [weak self] note in
+            let info = note.userInfo
+            MainActor.assumeIsolated { self?.handleInterruption(info) }
+        })
+        sessionObservers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification,
+                                                   object: session, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.handleMediaServicesReset() }
+        })
+        sessionObservers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification, object: session,
+                                                   queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.state.isActive else { return }
+                self.input = AudioSessionConfigurator.describe()
+            }
+        })
+    }
+
+    private func observeEngine() {
+        if let engineObserver { NotificationCenter.default.removeObserver(engineObserver) }
+        engineObserver = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange,
+                                                                object: engine, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.handleConfigurationChange() }
+        }
+    }
+
+    private func handleInterruption(_ info: [AnyHashable: Any]?) {
+        guard let raw = info?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        switch type {
+        case .began:
+            guard state == .recording || state == .paused else { return }
+            resumeAfterInterruption = state == .recording
+            writer?.record(.interruptionBegan)
+            transition(to: .interrupted)
+        case .ended:
+            guard state == .interrupted else { return }
+            writer?.record(.interruptionEnded)
+            let options = AVAudioSession.InterruptionOptions(rawValue: info?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+            if options.contains(.shouldResume), resumeAfterInterruption { resume() }
+        @unknown default:
+            break
+        }
+    }
+
+    /// The input format or route changed (mic plugged/unplugged, sample rate change). The engine has
+    /// stopped. Continue in a new segment if the format differs; log the change either way.
+    private func handleConfigurationChange() {
+        guard writer != nil, state == .recording || state == .paused || state == .interrupted else { return }
+        reconfigureInput(reason: .routeChanged)
+        if state == .recording {
+            do {
+                guard tapInstalled else { throw EngineFailure.noInputAvailable }
+                engine.prepare()
+                try engine.start()
+            } catch {
+                transition(to: .interrupted)
+            }
+        }
+    }
+
+    private func handleMediaServicesReset() {
+        engine = AVAudioEngine()
+        tapInstalled = false
+        observeEngine()
+        guard writer != nil, state == .recording || state == .paused || state == .interrupted else { return }
+        let wasRecording = state == .recording
+        do {
+            input = try AudioSessionConfigurator.activateForRecording(mode: mode)
+        } catch {
+            if wasRecording { transition(to: .interrupted) }
+            return
+        }
+        reconfigureInput(reason: .mediaServicesReset)
+        if wasRecording {
+            do {
+                guard tapInstalled else { throw EngineFailure.noInputAvailable }
+                engine.prepare()
+                try engine.start()
+            } catch {
+                transition(to: .interrupted)
+            }
+        }
+    }
+
+    private func reconfigureInput(reason: RecordingEvent.Kind) {
+        guard let writer else { return }
+        removeTap()
+        let hardwareFormat = engine.inputNode.outputFormat(forBus: 0)
+        let description = AudioSessionConfigurator.describe()
+        input = description
+        guard hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
+            writer.record(reason, detail: String(localized: "No input available"))
+            return
+        }
+        let format = CaptureWriter.Format(sampleRate: hardwareFormat.sampleRate,
+                                          channelCount: Int(hardwareFormat.channelCount))
+        if format != captureFormat { segmentCount += 1 }
+        let ring = writer.rollSegment(to: format, reason: reason, detail: description.portName)
+        captureFormat = format
+        installTap(format: hardwareFormat, ring: ring)
+    }
+
+    private func handleWriteFailure(_ error: Error) {
+        guard state.isActive, let writer else { return }
+        engine.stop()
+        removeTap()
+        let id = activeRecordingID
+        transition(to: .failed(.storage(String(describing: error))))
+        Task {
+            await Self.finish(writer)
+            clearActiveRecording()
+            AudioSessionConfigurator.deactivate()
+            if let id { onRecordingSaved?(id) }
+        }
+    }
+
+    // MARK: - Helpers
+
+    @discardableResult
+    private func transition(to next: RecorderState) -> Bool {
+        guard state.canTransition(to: next) else { return false }
+        state = next
+        return true
+    }
+
+    private func clearActiveRecording() {
+        writer = nil
+        activeRecordingID = nil
+        captureFormat = nil
+        resumeAfterInterruption = false
+    }
+
+    private static func finish(_ writer: CaptureWriter) async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            writer.finish { continuation.resume() }
+        }
+    }
+
+    private static func requestPermission() async -> Bool {
+        switch AVAudioApplication.shared.recordPermission {
+        case .granted: return true
+        case .denied: return false
+        case .undetermined: return await AVAudioApplication.requestRecordPermission()
+        @unknown default: return false
+        }
+    }
+
+    static func defaultName(for date: Date) -> String {
+        let stamp = date.formatted(date: .abbreviated, time: .shortened)
+        return String(localized: "Recording \(stamp)")
+    }
+}

@@ -1,0 +1,63 @@
+# Sonaro — Project Rules for Claude
+
+Sonaro (temporary name) is a native iOS audio recorder: maximum real audio quality,
+encryption from the first byte, zero network, simple premium UI.
+Full requirements: `docs/SPEC.md`. Security design: `docs/SECURITY.md`. Status: `docs/ROADMAP.md`.
+
+## Non-negotiable invariants (never weaken, even if asked casually — ask the owner explicitly first)
+
+1. **Audio quality**: originals are uncompressed Linear PCM, 32-bit float, at the sample rate and
+   channel count the input actually delivers. No upsampling, no fake stereo, no automatic DSP,
+   no automatic quality reduction (storage, battery, thermal — never). Effects are post-capture,
+   optional, non-destructive.
+2. **Zero network**: no URLSession, sockets, WebKit, analytics, crash reporters, CloudKit, iCloud,
+   push, remote config, model downloads. Applies to the app and every extension.
+   `Scripts/network-audit.sh` must stay green.
+3. **Encryption at rest from the first byte**: audio is written only through `SegmentWriter`
+   (AES-256-GCM chunks). Never write plaintext audio, metadata, waveform or transcript to disk —
+   not even temporarily. No custom crypto primitives; only CryptoKit/Security.
+4. **Keys**: per-recording random key, wrapped to the library public key (P-256 ECDH + HKDF +
+   AES-GCM). The library private key lives in the Secure Enclave with user-presence. Keys never go
+   to UserDefaults, files, logs, SQLite, widgets or app groups.
+5. **Honesty**: never show fake waveforms/levels, never hide gaps or dropped frames, never claim a
+   test ran that did not, never claim recording survives Force Quit or reboot.
+6. **Capture path**: the input tap only copies into `SampleRingBuffer` and updates meters.
+   No disk I/O, crypto, locks with waiting, logging, or UI calls there.
+7. **Engine independence**: `ProfessionalAudioEngine` never depends on SwiftUI views or screen
+   lifecycle. Closing a screen must never stop a recording.
+8. **No private APIs, no Apple-restriction workarounds** (no silent audio, no VoIP tricks).
+9. **Minimal dependencies**: Apple frameworks only unless the owner approves a reviewed package.
+10. **No user-facing string without localization** (English + Arabic in `Localizable.xcstrings`).
+
+## Build environment
+
+- Developer machine is **Windows** — Swift/Xcode cannot run locally. Every build and test runs on
+  GitHub Actions macOS (`.github/workflows/ci.yml`). Keep changes small and push often so compile
+  errors surface early.
+- The Xcode project is **generated** by XcodeGen from `project.yml`. Never commit or hand-edit
+  `Sonaro.xcodeproj`. Add files by putting them under `Sonaro/` or `SonaroTests/`.
+- Deployment target iOS 18.0. Features newer than that need `#available` checks
+  (Liquid Glass additionally needs `#if compiler(>=6.2)`).
+- Simulator success is **not** evidence that microphone capture, background recording, Secure
+  Enclave or file protection work. Those need a real iPhone via TestFlight.
+
+## Layout
+
+```
+Sonaro/App                 composition root, app entry
+Sonaro/Core/Audio          engine, session, ring buffer, writer, monitor, playback
+Sonaro/Core/Security       container format, key wrapping, key store, app lock
+Sonaro/Core/Storage        recording directories, library loading
+Sonaro/Features            SwiftUI screens
+Sonaro/DesignSystem        colors, shared components
+SonaroTests                Swift Testing unit tests
+docs/                      spec, security, roadmap, build guide
+```
+
+## Working rules
+
+- Update `docs/ROADMAP.md` feature matrix when a feature changes status. Use the exact status
+  words: Planned / Implemented / CI-built / Simulator-tested / Device-tested / Not supported.
+- Any change to the container format bumps `SegmentHeader.currentVersion` and keeps a reader for
+  older versions.
+- Never commit secrets (signing keys, `.p8`, team passwords). CI reads them from GitHub Secrets.

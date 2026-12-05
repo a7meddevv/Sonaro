@@ -1,0 +1,37 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonaro"
+          }
+        }
+      },
+      "shouldTranslate": false
+    },
+    "NSFaceIDUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحمي Face ID الوصول إلى تسجيلاتك."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم Sonaro الميكروفون أثناء التسجيل فقط. تبقى التسجيلات مشفّرة على هذا الـ iPhone."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

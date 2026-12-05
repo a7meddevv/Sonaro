@@ -1,0 +1,836 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld channels": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld قنوات"
+          }
+        }
+      }
+    },
+    "32-bit float PCM · encrypted": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCM عائم 32 بت · مشفّر"
+          }
+        }
+      }
+    },
+    "Add marker": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة علامة"
+          }
+        }
+      }
+    },
+    "Audio system restarted": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُعيد تشغيل نظام الصوت"
+          }
+        }
+      }
+    },
+    "Authentication failed. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر التحقق من هويتك. حاول مرة أخرى."
+          }
+        }
+      }
+    },
+    "Back 15 seconds": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رجوع 15 ثانية"
+          }
+        }
+      }
+    },
+    "Best available format from the current microphone. Recommended.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أفضل صيغة يوفرها الميكروفون الحالي. موصى به."
+          }
+        }
+      }
+    },
+    "Channels": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "القنوات"
+          }
+        }
+      }
+    },
+    "Clipping detected — move the mic away or lower the source.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم اكتشاف تشبّع في الصوت — أبعِد الميكروفون أو اخفض مستوى المصدر."
+          }
+        }
+      }
+    },
+    "Created": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تاريخ الإنشاء"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف"
+          }
+        }
+      }
+    },
+    "Delete %lld": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف (%lld)"
+          }
+        }
+      }
+    },
+    "Delete %lld recordings?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف %lld من التسجيلات؟"
+          }
+        }
+      }
+    },
+    "Delete Permanently": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف نهائي"
+          }
+        }
+      }
+    },
+    "Delete recording?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف التسجيل؟"
+          }
+        }
+      }
+    },
+    "Encryption": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التشفير"
+          }
+        }
+      }
+    },
+    "Format": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصيغة"
+          }
+        }
+      }
+    },
+    "Forward 15 seconds": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تقديم 15 ثانية"
+          }
+        }
+      }
+    },
+    "Gap: %llu frames lost": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فجوة: فُقد %llu إطاراً صوتياً"
+          }
+        }
+      }
+    },
+    "Hide technical details": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إخفاء التفاصيل التقنية"
+          }
+        }
+      }
+    },
+    "Input": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مصدر الإدخال"
+          }
+        }
+      }
+    },
+    "Input changed: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغيّر مصدر الإدخال: %@"
+          }
+        }
+      }
+    },
+    "Integrity note": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملاحظة السلامة"
+          }
+        }
+      }
+    },
+    "Interrupted by the system": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أوقفه النظام مؤقتاً"
+          }
+        }
+      }
+    },
+    "Interrupted — audio so far is saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوقف بسبب مقاطعة — الصوت المسجَّل محفوظ"
+          }
+        }
+      }
+    },
+    "Interruption ended": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتهت المقاطعة"
+          }
+        }
+      }
+    },
+    "Lock recordings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل التسجيلات"
+          }
+        }
+      }
+    },
+    "Marker": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "علامة"
+          }
+        }
+      }
+    },
+    "Markers": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العلامات"
+          }
+        }
+      }
+    },
+    "Maximum Quality": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أعلى جودة"
+          }
+        }
+      }
+    },
+    "Microphone access is off. Turn it on in Settings › Privacy & Security › Microphone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوصول إلى الميكروفون متوقف. فعّله من الإعدادات › الخصوصية والأمن › الميكروفون."
+          }
+        }
+      }
+    },
+    "Minimal system processing. Some iPhones use a single microphone in this mode.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أقل معالجة ممكنة من النظام. بعض أجهزة iPhone تستخدم ميكروفوناً واحداً في هذا الوضع."
+          }
+        }
+      }
+    },
+    "Mode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوضع"
+          }
+        }
+      }
+    },
+    "Mono": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أحادي"
+          }
+        }
+      }
+    },
+    "No Recordings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد تسجيلات"
+          }
+        }
+      }
+    },
+    "No input": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد مصدر إدخال"
+          }
+        }
+      }
+    },
+    "No input available": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يتوفر مصدر إدخال"
+          }
+        }
+      }
+    },
+    "No microphone is available right now.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يتوفر ميكروفون حالياً."
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حسناً"
+          }
+        }
+      }
+    },
+    "Part of this recording failed its integrity check. Playback stopped there.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جزء من هذا التسجيل لم يجتز فحص السلامة، فتوقف التشغيل عنده."
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف مؤقت"
+          }
+        }
+      }
+    },
+    "Pause recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف التسجيل مؤقتاً"
+          }
+        }
+      }
+    },
+    "Paused": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوقف مؤقتاً"
+          }
+        }
+      }
+    },
+    "Play": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تشغيل"
+          }
+        }
+      }
+    },
+    "Playback could not start.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر بدء التشغيل."
+          }
+        }
+      }
+    },
+    "Playback is paused while a recording is in progress.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التشغيل غير متاح أثناء وجود تسجيل جارٍ."
+          }
+        }
+      }
+    },
+    "Playback position": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موضع التشغيل"
+          }
+        }
+      }
+    },
+    "Playback speed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سرعة التشغيل"
+          }
+        }
+      }
+    },
+    "Recorded %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المدة المسجّلة %@"
+          }
+        }
+      }
+    },
+    "Recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يسجّل"
+          }
+        }
+      }
+    },
+    "Recording %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيل %@"
+          }
+        }
+      }
+    },
+    "Recording problem": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مشكلة في التسجيل"
+          }
+        }
+      }
+    },
+    "Recording stopped because the recording could not be written (storage may be full). Everything recorded before this point is saved.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقف التسجيل لتعذّر الكتابة (قد تكون مساحة التخزين ممتلئة). كل ما سُجّل قبل هذه اللحظة محفوظ."
+          }
+        }
+      }
+    },
+    "Recordings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التسجيلات"
+          }
+        }
+      }
+    },
+    "Recordings are locked": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التسجيلات مقفلة"
+          }
+        }
+      }
+    },
+    "Recovered": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مُستعاد"
+          }
+        }
+      }
+    },
+    "Resume recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استئناف التسجيل"
+          }
+        }
+      }
+    },
+    "Resumed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استُؤنف"
+          }
+        }
+      }
+    },
+    "Sample rate": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معدل العينات"
+          }
+        }
+      }
+    },
+    "Saving…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ الحفظ…"
+          }
+        }
+      }
+    },
+    "Search recordings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البحث في التسجيلات"
+          }
+        }
+      }
+    },
+    "Segments": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأجزاء"
+          }
+        }
+      }
+    },
+    "Show technical details": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض التفاصيل التقنية"
+          }
+        }
+      }
+    },
+    "Size": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحجم"
+          }
+        }
+      }
+    },
+    "Start recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدء التسجيل"
+          }
+        }
+      }
+    },
+    "Starting…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ البدء…"
+          }
+        }
+      }
+    },
+    "Stereo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ستيريو"
+          }
+        }
+      }
+    },
+    "Stop and save recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف التسجيل وحفظه"
+          }
+        }
+      }
+    },
+    "Studio Pure": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استوديو نقي"
+          }
+        }
+      }
+    },
+    "Tap the record button to start. Recordings are encrypted and never leave this iPhone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط زر التسجيل للبدء. التسجيلات مشفّرة ولا تغادر هذا الـ iPhone أبداً."
+          }
+        }
+      }
+    },
+    "Technical details": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التفاصيل التقنية"
+          }
+        }
+      }
+    },
+    "The audio and its encryption key are erased. This cannot be undone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيُمحى الصوت ومفتاح تشفيره. لا يمكن التراجع عن ذلك."
+          }
+        }
+      }
+    },
+    "The audio system could not start recording. Nothing was recorded.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر على نظام الصوت بدء التسجيل. لم يُسجَّل أي شيء."
+          }
+        }
+      }
+    },
+    "The encryption key could not be prepared. Nothing was recorded.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر تجهيز مفتاح التشفير. لم يُسجَّل أي شيء."
+          }
+        }
+      }
+    },
+    "This iPhone has no passcode. Set one in Settings so your recordings can be protected.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز دخول لهذا الـ iPhone. عيّن رمزاً من الإعدادات لتتمكن من حماية تسجيلاتك."
+          }
+        }
+      }
+    },
+    "This recording could not be read.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت قراءة هذا التسجيل."
+          }
+        }
+      }
+    },
+    "This recording was recovered after the app or iPhone stopped unexpectedly. Audio up to the last saved moment is intact.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استُعيد هذا التسجيل بعد توقف التطبيق أو الـ iPhone بشكل مفاجئ. الصوت سليم حتى آخر لحظة تم حفظها."
+          }
+        }
+      }
+    },
+    "Timeline": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخط الزمني"
+          }
+        }
+      }
+    },
+    "Unlock": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح القفل"
+          }
+        }
+      }
+    },
+    "Unlock your recordings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح قفل تسجيلاتك"
+          }
+        }
+      }
+    },
+    "Unreadable": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير قابل للقراءة"
+          }
+        }
+      }
+    },
+    "Unreadable recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيل غير قابل للقراءة"
+          }
+        }
+      }
+    },
+    "Write failure": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فشل الكتابة"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

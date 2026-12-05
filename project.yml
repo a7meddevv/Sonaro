@@ -1,0 +1,75 @@
+name: Sonaro
+options:
+  bundleIdPrefix: com.sonaro
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: targeted
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  Sonaro:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sonaro
+    info:
+      path: Sonaro/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Sonaro
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, ar]
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [audio]
+        UIRequiresFullScreen: true
+        ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: "Sonaro uses the microphone only while you are recording. Recordings stay encrypted on this iPhone."
+        NSFaceIDUsageDescription: "Face ID protects access to your recordings."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sonaro.recorder
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+
+  SonaroTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SonaroTests
+    dependencies:
+      - target: Sonaro
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sonaro.recorder.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Sonaro:
+    build:
+      targets:
+        Sonaro: all
+        SonaroTests: [test]
+    test:
+      config: Debug
+      targets:
+        - SonaroTests
+    archive:
+      config: Release
