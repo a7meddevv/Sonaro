@@ -15,28 +15,32 @@ struct RecordingLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     PhaseLabel(phase: context.state.phase)
-                        .padding(.leading, 4)
+                        .padding(.leading, 6)
+                        .padding(.top, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     DurationText(state: context.state)
-                        .font(.title3.monospacedDigit().weight(.semibold))
-                        .padding(.trailing, 4)
+                        .font(.title2.monospacedDigit().weight(.semibold))
+                        .padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    ActivityControls(phase: context.state.phase)
-                        .padding(.top, 4)
+                    ActivityControls(phase: context.state.phase, size: 46)
+                        .padding(.top, 6)
                 }
             } compactLeading: {
+                // A static symbol: an animated waveform here would look like a level meter it is not.
                 Image(systemName: context.state.phase == .recording ? "mic.fill" : "pause.fill")
-                    .foregroundStyle(WidgetStyle.red)
+                    .foregroundStyle(context.state.phase == .recording ? WidgetStyle.red : .secondary)
             } compactTrailing: {
                 DurationText(state: context.state)
                     .monospacedDigit()
-                    .frame(maxWidth: 52)
+                    .frame(maxWidth: 56)
+                    .foregroundStyle(context.state.phase == .recording ? WidgetStyle.red : .secondary)
             } minimal: {
-                Image(systemName: "mic.fill")
+                Image(systemName: context.state.phase == .recording ? "mic.fill" : "pause.fill")
                     .foregroundStyle(WidgetStyle.red)
             }
+            .keylineTint(WidgetStyle.red)
         }
     }
 }
@@ -45,16 +49,19 @@ private struct LockScreenActivityView: View {
     var state: RecordingActivityAttributes.ContentState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
                 PhaseLabel(phase: state.phase)
-                Spacer()
                 DurationText(state: state)
-                    .font(.title2.monospacedDigit().weight(.semibold))
+                    .font(.system(size: 34, weight: .light).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
-            ActivityControls(phase: state.phase)
+            Spacer(minLength: 0)
+            ActivityControls(phase: state.phase, size: 44)
         }
-        .padding(16)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
     }
 }
 
@@ -65,7 +72,7 @@ private struct PhaseLabel: View {
         HStack(spacing: 6) {
             switch phase {
             case .recording:
-                Circle().fill(WidgetStyle.red).frame(width: 9, height: 9)
+                Circle().fill(WidgetStyle.red).frame(width: 8, height: 8)
                 Text("Recording")
             case .paused:
                 Image(systemName: "pause.fill")
@@ -80,48 +87,72 @@ private struct PhaseLabel: View {
         }
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(phase == .recording ? WidgetStyle.red : .secondary)
+        .lineLimit(1)
     }
 }
 
+/// Recorded duration. The system timer cannot show hundredths; the app shows those.
 private struct DurationText: View {
     var state: RecordingActivityAttributes.ContentState
 
     var body: some View {
-        if state.phase == .recording {
-            Text(state.timerStart, style: .timer)
-                .multilineTextAlignment(.trailing)
-        } else {
-            Text(Duration.seconds(state.elapsed).formatted(.time(pattern: state.elapsed >= 3600 ? .hourMinuteSecond : .minuteSecond)))
+        Group {
+            if state.phase == .recording {
+                Text(state.timerStart, style: .timer)
+            } else {
+                Text(Duration.seconds(state.elapsed).formatted(.time(pattern: state.elapsed >= 3600 ? .hourMinuteSecond : .minuteSecond)))
+            }
         }
+        .multilineTextAlignment(.leading)
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
 
+/// Round controls: pause or resume, marker, and stop & save.
 private struct ActivityControls: View {
     var phase: RecordingActivityAttributes.ContentState.Phase
+    var size: CGFloat
 
     var body: some View {
         if phase != .saving {
             HStack(spacing: 10) {
                 if phase == .recording {
-                    Button(intent: PauseRecordingIntent()) {
-                        Label("Pause", systemImage: "pause.fill").frame(maxWidth: .infinity, minHeight: 36)
-                    }
+                    RoundIntentButton(intent: PauseRecordingIntent(), systemImage: "pause.fill",
+                                      label: "Pause", size: size)
                 } else {
-                    Button(intent: ResumeRecordingIntent()) {
-                        Label("Resume", systemImage: "play.fill").frame(maxWidth: .infinity, minHeight: 36)
+                    RoundIntentButton(intent: ResumeRecordingIntent(), systemImage: "play.fill",
+                                      label: "Resume", size: size)
+                }
+                RoundIntentButton(intent: AddMarkerIntent(), systemImage: "flag.fill", label: "Marker", size: size)
+                RoundIntentButton(intent: StopRecordingIntent(), systemImage: "stop.fill", label: "Stop",
+                                  size: size, tint: WidgetStyle.red)
+            }
+        }
+    }
+}
+
+private struct RoundIntentButton<Intent: AppIntent>: View {
+    var intent: Intent
+    var systemImage: String
+    var label: LocalizedStringKey
+    var size: CGFloat
+    var tint: Color?
+
+    var body: some View {
+        Button(intent: intent) {
+            Image(systemName: systemImage)
+                .font(.system(size: size * 0.38, weight: .semibold))
+                .foregroundStyle(tint == nil ? Color.primary : Color.white)
+                .frame(width: size, height: size)
+                .background {
+                    if let tint {
+                        Circle().fill(tint)
+                    } else {
+                        Circle().fill(.fill.secondary)
                     }
                 }
-                Button(intent: AddMarkerIntent()) {
-                    Label("Marker", systemImage: "flag.fill").frame(maxWidth: .infinity, minHeight: 36)
-                }
-                Button(intent: StopRecordingIntent()) {
-                    Label("Stop", systemImage: "stop.fill").frame(maxWidth: .infinity, minHeight: 36)
-                }
-                .tint(WidgetStyle.red)
-            }
-            .buttonStyle(.bordered)
-            .font(.footnote.weight(.semibold))
-            .labelStyle(.titleAndIcon)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
     }
 }

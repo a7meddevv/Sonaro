@@ -27,18 +27,6 @@
         }
       }
     },
-    "Start ${mode} recording in ${applicationName}": {
-      "localizations": {
-        "ar": {
-          "stringSet": {
-            "state": "translated",
-            "values": [
-              "ابدأ تسجيل ${mode} في ${applicationName}"
-            ]
-          }
-        }
-      }
-    },
     "Stop recording in ${applicationName}": {
       "localizations": {
         "ar": {

@@ -1,0 +1,161 @@
+import XCTest
+
+/// Walks every main screen with the synthetic Debug library (`-SonaroUITestSeed`) and keeps a
+/// screenshot of each, in light, dark and Arabic (right-to-left). CI publishes them for review.
+/// Also checks that a saved recording opens and plays.
+final class ScreenTourTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = true
+    }
+
+    @MainActor func testTourEnglishLight() { tour(prefix: "en-light", language: "en", dark: false) }
+    @MainActor func testTourEnglishDark() { tour(prefix: "en-dark", language: "en", dark: true) }
+    @MainActor func testTourArabicLight() { tour(prefix: "ar-light", language: "ar", dark: false) }
+    @MainActor func testTourArabicDark() { tour(prefix: "ar-dark", language: "ar", dark: true) }
+
+    @MainActor func testLockScreen() {
+        XCUIDevice.shared.appearance = .light
+        let app = launch(language: "en", extra: ["-SonaroUITestLocked"])
+        sleep(1)
+        snap(app, "en-light-00-lock")
+        app.terminate()
+        let arabic = launch(language: "ar", extra: ["-SonaroUITestLocked"])
+        sleep(1)
+        snap(arabic, "ar-light-00-lock")
+    }
+
+    /// Opens a recording and plays it: the regression for "recordings cannot be opened or played".
+    @MainActor func testOpenAndPlayRecording() {
+        XCUIDevice.shared.appearance = .light
+        let app = launch(language: "en")
+        let row = app.staticTexts["Weekly planning"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "seeded recording is listed")
+        row.tap()
+        let play = app.buttons["Play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "player opened")
+        XCTAssertTrue(waitUntil(timeout: 10) { play.isEnabled }, "recording loaded for playback")
+        play.tap()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5), "playback started")
+        sleep(2)
+        snap(app, "en-light-play-running")
+        XCTAssertFalse(app.staticTexts["Playback could not start."].exists)
+        app.buttons["Forward 15 seconds"].tap()
+        app.buttons["Back 15 seconds"].tap()
+        app.buttons["Pause"].tap()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5), "playback paused")
+        app.buttons["Play"].tap()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5), "playback resumed")
+    }
+
+    // MARK: - Tour
+
+    @MainActor private func tour(prefix: String, language: String, dark: Bool) {
+        XCUIDevice.shared.appearance = dark ? .dark : .light
+        let app = launch(language: language)
+        sleep(2)
+        snap(app, "\(prefix)-01-all-recordings")
+
+        // Back to the library root.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        sleep(1)
+        snap(app, "\(prefix)-02-library")
+
+        // Search.
+        let search = app.searchFields.firstMatch
+        if search.waitForExistence(timeout: 3) {
+            search.tap()
+            search.typeText("guitar")
+            sleep(1)
+            snap(app, "\(prefix)-03-search")
+            app.buttons[language == "ar" ? "إلغاء" : "Cancel"].firstMatch.tap()
+        }
+
+        // Settings.
+        let settings = app.buttons["settings"]
+        if settings.waitForExistence(timeout: 3) {
+            settings.tap()
+            sleep(1)
+            snap(app, "\(prefix)-04-settings")
+            app.swipeUp()
+            snap(app, "\(prefix)-05-settings-bottom")
+            app.buttons["done"].firstMatch.tap()
+            sleep(1)
+        }
+
+        // Collections: favourites, a folder, recently deleted.
+        app.cells.element(boundBy: 1).tap()
+        sleep(1)
+        snap(app, "\(prefix)-06-favorites")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.cells.element(boundBy: 3).tap()
+        sleep(1)
+        snap(app, "\(prefix)-07-folder")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.cells.element(boundBy: 2).tap()
+        sleep(1)
+        snap(app, "\(prefix)-08-recently-deleted")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // Player.
+        app.cells.element(boundBy: 0).tap()
+        sleep(1)
+        app.cells.firstMatch.tap()
+        sleep(3)
+        snap(app, "\(prefix)-09-player")
+        app.swipeUp()
+        sleep(1)
+        snap(app, "\(prefix)-10-player-bottom")
+
+        // Edit sheet.
+        app.buttons["more"].firstMatch.tap()
+        sleep(1)
+        snap(app, "\(prefix)-11-menu")
+        let edit = app.buttons["edit-details"].firstMatch
+        if edit.waitForExistence(timeout: 3) {
+            edit.tap()
+            sleep(1)
+            snap(app, "\(prefix)-12-edit")
+            app.buttons["cancel"].firstMatch.tap()
+            sleep(1)
+        }
+
+        // Recording (only when the Simulator offers an input).
+        let record = app.buttons["Start recording"]
+        if record.waitForExistence(timeout: 3) {
+            record.tap()
+            sleep(3)
+            snap(app, "\(prefix)-13-recording")
+            let stop = app.buttons["Stop and save recording"]
+            if stop.exists { stop.tap() }
+            sleep(2)
+            snap(app, "\(prefix)-14-after-recording")
+        }
+    }
+
+    // MARK: - Helpers
+
+    @MainActor private func launch(language: String, extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-SonaroUITestSeed",
+                               "-AppleLanguages", "(\(language))",
+                               "-AppleLocale", language == "ar" ? "ar_SA" : "en_US"] + extra
+        app.launch()
+        return app
+    }
+
+    @MainActor private func snap(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        return condition()
+    }
+}

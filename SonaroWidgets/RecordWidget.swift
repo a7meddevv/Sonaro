@@ -35,20 +35,13 @@ struct RecordWidgetView: View {
     var body: some View {
         Group {
             if family == .systemMedium {
-                HStack(spacing: 14) {
+                HStack(spacing: 16) {
                     recordButton
-                    VStack(spacing: 10) {
-                        Button(intent: AddMarkerIntent()) {
-                            Label("Marker", systemImage: "flag.fill")
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                        }
-                        Button(intent: StopRecordingIntent()) {
-                            Label("Stop & Save", systemImage: "stop.fill")
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                        }
+                    VStack(spacing: 8) {
+                        WidgetPillButton(title: "Studio Pure", systemImage: "waveform.badge.magnifyingglass",
+                                         intent: StartRecordingIntent(mode: .studioPure))
+                        WidgetPillButton(title: "Add Marker", systemImage: "flag.fill", intent: AddMarkerIntent())
                     }
-                    .buttonStyle(.bordered)
-                    .font(.subheadline.weight(.semibold))
                 }
             } else {
                 recordButton
@@ -66,14 +59,46 @@ struct RecordWidgetView: View {
                     Circle().strokeBorder(.primary.opacity(0.85), lineWidth: 3)
                     Circle().fill(WidgetStyle.red).padding(7)
                 }
-                .frame(width: 64, height: 64)
-                Text("Record")
-                    .font(.subheadline.weight(.semibold))
+                .frame(width: 66, height: 66)
+                VStack(spacing: 2) {
+                    Text("Record")
+                        .font(.subheadline.weight(.semibold))
+                    Label("Encrypted", systemImage: "lock.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .labelStyle(.titleAndIcon)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Start recording"))
+    }
+}
+
+/// Secondary action in the medium widget.
+private struct WidgetPillButton<Intent: AppIntent>: View {
+    var title: LocalizedStringKey
+    var systemImage: String
+    var intent: Intent
+
+    var body: some View {
+        Button(intent: intent) {
+            HStack(spacing: 8) {
+                Image(systemName: systemImage)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(width: 20)
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -108,16 +133,21 @@ struct LockScreenRecordView: View {
             ZStack {
                 AccessoryWidgetBackground()
                 Image(systemName: "record.circle")
-                    .font(.system(size: 26, weight: .semibold))
+                    .font(.system(size: 28, weight: .medium))
+                    .widgetAccentable()
             }
             .accessibilityLabel(Text("Start recording"))
         case .accessoryRectangular:
-            HStack(spacing: 8) {
-                Image(systemName: "record.circle").font(.title2)
-                VStack(alignment: .leading) {
-                    Text("Sonaro").font(.headline)
-                    Text("Tap to record").font(.caption)
+            HStack(spacing: 10) {
+                Image(systemName: "record.circle")
+                    .font(.system(size: 30, weight: .medium))
+                    .widgetAccentable()
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Record").font(.headline)
+                    Text("Encrypted on this iPhone").font(.caption)
+                        .foregroundStyle(.secondary)
                 }
+                Spacer(minLength: 0)
             }
         default:
             Label("Record", systemImage: "record.circle")

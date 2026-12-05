@@ -12,26 +12,38 @@ struct SonaroApp: App {
     }
 }
 
+/// Library navigation on top, the recorder always within thumb reach at the bottom. The recorder
+/// sits outside the navigation stack, so moving between screens never touches a recording.
 struct RootView: View {
     @Environment(AppServices.self) private var services
     @Environment(\.scenePhase) private var scenePhase
     @State private var returningFromBackground = false
+    /// Opens on All Recordings, one tap back to folders and collections.
+    @State private var path: [Route] = [.scope(.all)]
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if services.lock.isUnlocked {
-                    RecordingsListView()
-                } else {
-                    LockView()
+        Group {
+            if services.lock.isUnlocked {
+                NavigationStack(path: $path) {
+                    LibraryHomeView()
+                        .navigationDestination(for: Route.self) { route in
+                            switch route {
+                            case .scope(let scope):
+                                RecordingsListView(scope: scope)
+                            case .recording(let id):
+                                RecordingDetailView(recordingID: id)
+                            }
+                        }
                 }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                RecorderPanel()
+            } else {
+                LockView()
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            RecorderDock()
+        }
         .overlay {
-            if scenePhase != .active {
+            if scenePhase != .active && !DebugSeed.isActive {
                 PrivacyCover()
             }
         }
@@ -41,6 +53,10 @@ struct RootView: View {
             if case .failed(let failure) = services.engine.state {
                 Text(failure.message)
             }
+        }
+        .onChange(of: services.lock.isUnlocked) { _, unlocked in
+            // Locking drops everything that revealed a recording; unlocking starts at the library.
+            if !unlocked { path = [.scope(.all)] }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -67,6 +83,7 @@ struct RootView: View {
             Task { await services.startRecording() }
         }
         .task {
+            guard !DebugSeed.startsLocked else { return }
             await services.unlock()
         }
     }

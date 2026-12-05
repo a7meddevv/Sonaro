@@ -1,39 +1,71 @@
+import LocalAuthentication
 import SwiftUI
 
-/// Shown while the library is locked. Recording controls stay available below (writing needs only
-/// the public key), but nothing about existing recordings is shown.
+/// Shown while the library is locked. Recording stays available below (writing needs only the
+/// public key), but nothing about existing recordings is shown.
 struct LockView: View {
     @Environment(AppServices.self) private var services
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 0) {
             Spacer()
-            Image(systemName: "lock.fill")
-                .font(.system(size: 44, weight: .light))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Text("Recordings are locked")
-                .font(.title3.weight(.semibold))
+            VStack(spacing: 14) {
+                Image(systemName: symbol)
+                    .font(.system(size: 52, weight: .light))
+                    .foregroundStyle(.secondary)
+                    .symbolEffect(.pulse, isActive: services.lock.isAuthenticating)
+                    .accessibilityHidden(true)
+                Text("Recordings are locked")
+                    .font(.title2.weight(.semibold))
+                Text("Your recordings are encrypted. You can still start a new recording below.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300)
+            }
             Button {
                 Task { await services.unlock() }
             } label: {
-                Text("Unlock")
+                Text(buttonTitle)
                     .font(.headline)
-                    .frame(minWidth: 160, minHeight: 50)
+                    .frame(maxWidth: 260, minHeight: 50)
             }
             .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
             .tint(.primary)
             .foregroundStyle(Color(uiColor: .systemBackground))
             .disabled(services.lock.isAuthenticating)
+            .padding(.top, 32)
             if let failure = services.lock.lastFailure {
                 Text(failure)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 12)
             }
+            Spacer()
             Spacer()
         }
         .frame(maxWidth: .infinity)
-        .padding()
+        .padding(.horizontal, 24)
+    }
+
+    private var symbol: String {
+        switch services.lock.biometry {
+        case .faceID: "faceid"
+        case .touchID: "touchid"
+        case .opticID: "opticid"
+        default: "lock.fill"
+        }
+    }
+
+    private var buttonTitle: LocalizedStringKey {
+        switch services.lock.biometry {
+        case .faceID: "Unlock with Face ID"
+        case .touchID: "Unlock with Touch ID"
+        case .opticID: "Unlock with Optic ID"
+        default: "Unlock"
+        }
     }
 }
 
@@ -44,7 +76,7 @@ struct PrivacyCover: View {
             Rectangle().fill(.background)
             Image(systemName: "waveform")
                 .font(.system(size: 48, weight: .light))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.tertiary)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)

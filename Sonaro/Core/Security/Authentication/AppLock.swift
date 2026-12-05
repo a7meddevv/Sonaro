@@ -18,6 +18,8 @@ final class AppLock {
     private(set) var isAuthenticating = false
     private(set) var availability: Availability = .biometricsOrPasscode
     private(set) var lastFailure: String?
+    /// Face ID, Touch ID, Optic ID, or none (passcode only).
+    private(set) var biometry: LABiometryType = .none
     @ObservationIgnored private(set) var context: LAContext?
 
     init() {
@@ -26,7 +28,9 @@ final class AppLock {
 
     func refreshAvailability() {
         var error: NSError?
-        let ok = LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
+        let probe = LAContext()
+        let ok = probe.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
+        biometry = probe.biometryType
         if !ok, let code = error.map({ LAError.Code(rawValue: $0.code) }), code == .passcodeNotSet {
             availability = .noPasscode
         } else {

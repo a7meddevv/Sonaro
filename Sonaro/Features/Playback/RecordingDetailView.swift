@@ -1,40 +1,41 @@
 import SwiftUI
 
+/// Player for one recording. Decryption happens in memory, chunk by chunk, just ahead of playback.
 struct RecordingDetailView: View {
-    var recording: RecordingSummary
+    let recordingID: UUID
 
     @Environment(AppServices.self) private var services
-    @State private var scrubPosition: TimeInterval?
+    @Environment(\.dismiss) private var dismiss
+    @State private var scrubFraction: Double?
+    @State private var overview: [Float]?
     @State private var loadError = false
+    @State private var showingEditor = false
     @State private var showTechnical = false
 
     private var player: EncryptedAudioPlayer { services.player }
-    private var isLoaded: Bool { player.loadedID == recording.id }
+    private var recording: RecordingSummary? { services.library.recording(recordingID) }
+    private var isLoaded: Bool { player.loadedID == recordingID }
     private var recordingActive: Bool { services.engine.state.isActive }
-    /// The latest organisation (title, folder, tags…) of this recording.
-    private var live: RecordingSummary { services.library.recording(recording.id) ?? recording }
 
     var body: some View {
+        if let recording {
+            content(recording)
+        } else {
+            ContentUnavailableView("Recording not available", systemImage: "waveform.slash")
+        }
+    }
+
+    private func content(_ recording: RecordingSummary) -> some View {
         List {
             Section {
-                playerControls
-                    .listRowSeparator(.hidden)
+                PlayerHeader(recording: recording, overview: overview, scrubFraction: $scrubFraction,
+                             isLoaded: isLoaded, playbackBlocked: recordingActive)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 12, trailing: 20))
             }
-
-            if recording.integrity != .complete {
-                Section {
-                    Label(recording.integrity == .recovered
-                          ? LocalizedStringKey("This recording was recovered after the app or iPhone stopped unexpectedly. Audio up to the last saved moment is intact.")
-                          : LocalizedStringKey("This recording could not be read."),
-                          systemImage: "bandage")
-                        .font(.footnote)
-                }
-            }
-
-            organisation
-
+            notices(recording)
             if !recording.events.isEmpty {
-                Section("Timeline") {
+                Section {
                     ForEach(recording.events) { item in
                         Button {
                             if isLoaded { player.seek(to: item.seconds) }
@@ -44,168 +45,265 @@ struct RecordingDetailView: View {
                         .buttonStyle(.plain)
                         .disabled(!isLoaded)
                     }
+                } header: {
+                    Text("Timeline")
                 }
             }
-
             Section {
                 DisclosureGroup("Technical details", isExpanded: $showTechnical) {
-                    technicalRows
+                    TechnicalRows(recording: recording)
                 }
             }
         }
-        .navigationTitle(Binding(get: { live.title },
-                                 set: { services.library.rename(recording.id, to: $0) }))
+        .listStyle(.insetGrouped)
+        .navigationTitle(recording.title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarRole(.editor)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if !live.isDeleted {
-                    Button {
-                        services.library.setFavorite([recording.id], !live.info.isFavorite)
-                    } label: {
-                        Image(systemName: live.info.isFavorite ? "star.fill" : "star")
-                    }
-                    .tint(live.info.isFavorite ? .yellow : nil)
-                    .accessibilityLabel(live.info.isFavorite ? Text("Unfavorite") : Text("Favorite"))
-                }
-            }
+        .toolbar { toolbar(recording) }
+        .sheet(isPresented: $showingEditor) {
+            EditRecordingView(recordingID: recordingID)
         }
-        .task(id: recording.id) { await load() }
+        .task(id: recordingID) { await load(recording) }
         .alert("Playback could not start.", isPresented: $loadError) {
             Button("OK", role: .cancel) {}
+        } message: {
+            Text("The recording is still safe on this iPhone. Try again, or restart Sonaro if it keeps happening.")
         }
     }
-
-    // MARK: - Player
-
-    private var playerControls: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 15, paused: !player.isPlaying)) { _ in
-            let duration = isLoaded ? player.duration : recording.duration
-            let current = scrubPosition ?? (isLoaded ? player.currentTime : 0)
-            VStack(spacing: 18) {
-                Slider(value: Binding(get: { current },
-                                      set: { scrubPosition = $0 }),
-                       in: 0...max(duration, 0.1),
-                       onEditingChanged: { editing in
-                           if !editing, let target = scrubPosition {
-                               player.seek(to: target)
-                               scrubPosition = nil
-                           }
-                       })
-                .tint(Theme.record)
-                .accessibilityLabel(Text("Playback position"))
-                .accessibilityValue(Text(current.clockString))
-
-                HStack {
-                    Text(current.clockString)
-                    Spacer()
-                    Text("-" + max(0, duration - current).clockString)
-                }
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-
-                HStack(spacing: 36) {
-                    Button { player.skip(by: -15) } label: {
-                        Image(systemName: "gobackward.15").font(.title2)
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel(Text("Back 15 seconds"))
-
-                    Button { player.togglePlay() } label: {
-                        Image(systemName: player.isPlaying && isLoaded ? "pause.circle.fill" : "play.circle.fill")
-                            .font(.system(size: 60))
-                            .symbolRenderingMode(.hierarchical)
-                    }
-                    .accessibilityLabel(player.isPlaying ? Text("Pause") : Text("Play"))
-
-                    Button { player.skip(by: 15) } label: {
-                        Image(systemName: "goforward.15").font(.title2)
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel(Text("Forward 15 seconds"))
-                }
-                .buttonStyle(.plain)
-                .disabled(!isLoaded || recordingActive)
-
-                Menu {
-                    Picker("Playback speed", selection: Binding(get: { player.rate }, set: { player.rate = $0 })) {
-                        ForEach(EncryptedAudioPlayer.rates, id: \.self) { rate in
-                            Text(rate.formatted(.number.precision(.fractionLength(0...2))) + "×").tag(rate)
-                        }
-                    }
-                } label: {
-                    Label {
-                        Text(player.rate.formatted(.number.precision(.fractionLength(0...2))) + "×")
-                    } icon: {
-                        Image(systemName: "gauge.with.dots.needle.50percent")
-                    }
-                    .font(.subheadline)
-                }
-                .accessibilityLabel(Text("Playback speed"))
-
-                if recordingActive {
-                    Text("Playback is paused while a recording is in progress.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(.vertical, 8)
-        }
-    }
-
-    // MARK: - Organisation
 
     @ViewBuilder
-    private var organisation: some View {
-        if live.isDeleted {
+    private func notices(_ recording: RecordingSummary) -> some View {
+        if recording.isDeleted, let date = services.library.erasureDate(of: recording) {
             Section {
-                if let date = services.library.erasureDate(of: live) {
-                    Text("In Recently Deleted. It will be erased on \(date, format: .dateTime.day().month().year()).")
-                        .font(.footnote)
-                }
+                Text("In Recently Deleted. It will be erased on \(date, format: .dateTime.day().month().year()).")
+                    .font(.footnote)
                 Button {
-                    services.library.restore([recording.id])
+                    services.library.restore([recordingID])
                 } label: {
                     Label("Restore", systemImage: "arrow.uturn.backward")
                 }
             }
-        } else {
-            Section("Organize") {
-                Picker(selection: Binding(get: { live.info.folderID },
-                                          set: { services.library.move([recording.id], to: $0) })) {
-                    Text("No Folder").tag(UUID?.none)
-                    ForEach(services.library.folders) { folder in
-                        Text(folder.name).tag(Optional(folder.id))
-                    }
-                } label: {
-                    Label("Folder", systemImage: "folder")
-                }
-                TagEditor(tags: live.info.tags) { services.library.setTags(recording.id, $0) }
+        }
+        if recording.integrity != .complete {
+            Section {
+                Label(recording.integrity == .recovered
+                      ? LocalizedStringKey("This recording was recovered after the app or iPhone stopped unexpectedly. Audio up to the last saved moment is intact.")
+                      : LocalizedStringKey("This recording could not be read."),
+                      systemImage: recording.integrity == .recovered ? "bandage" : "exclamationmark.triangle")
+                    .font(.footnote)
+            }
+        }
+        if isLoaded, let failure = player.failure {
+            Section {
+                Label(failure, systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.record)
             }
         }
     }
 
-    private func load() async {
-        guard !isLoaded, recording.integrity != .unreadable, let context = services.lock.context else { return }
-        do {
-            let source = try await services.library.playbackSource(for: recording.id, context: context)
-            player.load(source, id: recording.id)
-        } catch {
-            loadError = true
+    @ToolbarContentBuilder
+    private func toolbar(_ recording: RecordingSummary) -> some ToolbarContent {
+        if !recording.isDeleted {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    services.library.setFavorite([recordingID], !recording.info.isFavorite)
+                } label: {
+                    Image(systemName: recording.info.isFavorite ? "star.fill" : "star")
+                        .foregroundStyle(recording.info.isFavorite ? Theme.favorite : Color.accentColor)
+                }
+                .accessibilityLabel(recording.info.isFavorite ? Text("Unfavorite") : Text("Favorite"))
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button {
+                        showingEditor = true
+                    } label: {
+                        Label("Edit Details", systemImage: "pencil")
+                    }
+                    .accessibilityIdentifier("edit-details")
+                    Divider()
+                    Button(role: .destructive) {
+                        if isLoaded { player.unload() }
+                        services.library.moveToRecentlyDeleted([recordingID])
+                        dismiss()
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                }
+                .accessibilityLabel(Text("More"))
+                .accessibilityIdentifier("more")
+            }
         }
     }
 
-    // MARK: - Technical
+    private func load(_ recording: RecordingSummary) async {
+        guard recording.integrity != .unreadable, let context = services.lock.context else { return }
+        if !isLoaded {
+            do {
+                let source = try await services.library.playbackSource(for: recordingID, context: context)
+                player.load(source, id: recordingID)
+            } catch {
+                loadError = true
+                return
+            }
+        }
+        // The overview reads its own copy of the source: the player's readers belong to its queue.
+        guard overview == nil else { return }
+        do {
+            let source = try await services.library.playbackSource(for: recordingID, context: context)
+            let peaks = try await Task.detached(priority: .utility) {
+                try source.overview(bins: 160) { Task.isCancelled }
+            }.value
+            overview = peaks
+        } catch {
+            // The waveform is optional; playback does not depend on it.
+        }
+    }
+}
 
-    @ViewBuilder
-    private var technicalRows: some View {
+/// Title, waveform, times and transport. Kept separate so it redraws at display rate on its own.
+private struct PlayerHeader: View {
+    var recording: RecordingSummary
+    var overview: [Float]?
+    @Binding var scrubFraction: Double?
+    var isLoaded: Bool
+    var playbackBlocked: Bool
+
+    @Environment(AppServices.self) private var services
+    private var player: EncryptedAudioPlayer { services.player }
+
+    var body: some View {
+        VStack(spacing: 22) {
+            VStack(spacing: 6) {
+                Text(recording.title)
+                    .font(.title2.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                Text(recording.metadata.createdAt, format: .dateTime.weekday(.wide).day().month(.wide).year().hour().minute())
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !player.isPlaying)) { _ in
+                timeline
+            }
+
+            transport
+
+            if playbackBlocked {
+                Text("Playback is paused while a recording is in progress.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    private var timeline: some View {
+        let duration = isLoaded ? player.duration : recording.duration
+        let current = scrubFraction.map { $0 * duration } ?? (isLoaded ? player.currentTime : 0)
+        let progress = duration > 0 ? current / duration : 0
+        return VStack(spacing: 10) {
+            OverviewWaveformView(peaks: overview, progress: progress, isEnabled: isLoaded && !playbackBlocked) { fraction, ended in
+                if ended {
+                    player.seek(to: fraction * duration)
+                    scrubFraction = nil
+                } else {
+                    scrubFraction = fraction
+                }
+            }
+            .frame(height: 88)
+            .accessibilityElement()
+            .accessibilityLabel(Text("Playback position"))
+            .accessibilityValue(Text(current.clockString))
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: player.skip(by: 15)
+                case .decrement: player.skip(by: -15)
+                @unknown default: break
+                }
+            }
+            HStack {
+                Text(current.clockString)
+                Spacer()
+                Text(verbatim: "-" + max(0, duration - current).clockString)
+            }
+            .font(.footnote.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+
+    private var transport: some View {
+        HStack(spacing: 0) {
+            speedMenu
+                .frame(maxWidth: .infinity)
+            Button { player.skip(by: -15) } label: {
+                Image(systemName: "gobackward.15").font(.title2)
+                    .frame(width: 52, height: 52)
+            }
+            .accessibilityLabel(Text("Back 15 seconds"))
+            Button { player.togglePlay() } label: {
+                Image(systemName: player.isPlaying && isLoaded ? "pause.fill" : "play.fill")
+                    .font(.system(size: 30, weight: .semibold))
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 76, height: 76)
+                    .foregroundStyle(Color(uiColor: .systemBackground))
+                    .background(Color.primary, in: Circle())
+            }
+            .buttonStyle(PressableStyle())
+            .padding(.horizontal, 18)
+            .accessibilityLabel(player.isPlaying ? Text("Pause") : Text("Play"))
+            .accessibilityIdentifier("play-pause")
+            Button { player.skip(by: 15) } label: {
+                Image(systemName: "goforward.15").font(.title2)
+                    .frame(width: 52, height: 52)
+            }
+            .accessibilityLabel(Text("Forward 15 seconds"))
+            Color.clear
+                .frame(maxWidth: .infinity, maxHeight: 1)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
+        .disabled(!isLoaded || playbackBlocked)
+        .environment(\.layoutDirection, .leftToRight) // back on the left, forward on the right, like time
+    }
+
+    private var speedMenu: some View {
+        Menu {
+            Picker("Playback speed", selection: Binding(get: { player.rate }, set: { player.rate = $0 })) {
+                ForEach(EncryptedAudioPlayer.rates, id: \.self) { rate in
+                    Text(verbatim: rate.formatted(.number.precision(.fractionLength(0...2))) + "×").tag(rate)
+                }
+            }
+        } label: {
+            Text(verbatim: player.rate.formatted(.number.precision(.fractionLength(0...2))) + "×")
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.fill.tertiary, in: Capsule())
+        }
+        .opacity(player.supportsRateChange ? 1 : 0)
+        .disabled(!player.supportsRateChange)
+        .accessibilityLabel(Text("Playback speed"))
+    }
+}
+
+private struct TechnicalRows: View {
+    var recording: RecordingSummary
+
+    var body: some View {
         LabeledContent("Sample rate", value: AudioFormatText.sampleRate(recording.sampleRate))
         LabeledContent("Channels", value: AudioFormatText.channels(recording.channelCount))
         LabeledContent("Format", value: String(localized: "32-bit float PCM · encrypted"))
         LabeledContent("Encryption", value: "AES-256-GCM")
         LabeledContent("Input", value: recording.metadata.inputName)
         LabeledContent("Mode", value: String(localized: recording.metadata.mode.title))
-        LabeledContent("Segments", value: "\(recording.segmentCount)")
+        LabeledContent("Segments", value: recording.segmentCount.formatted())
         LabeledContent("Size", value: recording.sizeBytes.formatted(.byteCount(style: .file)))
         LabeledContent("Created", value: recording.metadata.createdAt.formatted(date: .long, time: .standard))
         if let note = recording.damageNote {
@@ -214,53 +312,14 @@ struct RecordingDetailView: View {
     }
 }
 
-/// Tags as removable chips plus a field to add one.
-private struct TagEditor: View {
-    var tags: [String]
-    var onChange: ([String]) -> Void
-    @State private var newTag = ""
-
-    var body: some View {
-        if !tags.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(tags, id: \.self) { tag in
-                        Button {
-                            onChange(tags.filter { $0 != tag })
-                        } label: {
-                            HStack(spacing: 4) {
-                                Text("#" + tag)
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(.secondary)
-                            }
-                            .font(.subheadline)
-                        }
-                        .buttonStyle(.bordered)
-                        .accessibilityLabel(Text("Remove tag \(tag)"))
-                    }
-                }
-            }
-        }
-        HStack {
-            Image(systemName: "number")
-                .foregroundStyle(.secondary)
-            TextField("Add tag", text: $newTag)
-                .submitLabel(.done)
-                .autocorrectionDisabled()
-                .onSubmit {
-                    onChange(tags + [newTag])
-                    newTag = ""
-                }
-        }
-    }
-}
-
 private struct EventRow: View {
     var item: TimelineEvent
 
     var body: some View {
-        HStack {
-            Image(systemName: icon).frame(width: 24).foregroundStyle(tint)
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .frame(width: 22)
+                .foregroundStyle(tint)
             title
             Spacer()
             Text(item.seconds.clockString)

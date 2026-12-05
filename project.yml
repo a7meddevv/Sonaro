@@ -95,15 +95,31 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.sonaro.recorder.tests
         GENERATE_INFOPLIST_FILE: YES
 
+  # Screen tour and open/play regression on the Simulator, with a synthetic Debug-only library.
+  SonaroUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: SonaroUITests
+    dependencies:
+      - target: Sonaro
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sonaro.recorder.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Sonaro
+
 schemes:
   Sonaro:
     build:
       targets:
         Sonaro: all
         SonaroTests: [test]
+        SonaroUITests: [test]
     test:
       config: Debug
       targets:
         - SonaroTests
+        - SonaroUITests
     archive:
       config: Release

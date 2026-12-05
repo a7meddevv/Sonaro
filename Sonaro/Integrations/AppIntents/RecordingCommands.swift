@@ -22,14 +22,15 @@ extension RecordingModeOption {
 enum RecordingCommands {
     private static var services: AppServices { AppServices.shared }
 
-    static func start(_ mode: RecordingModeOption) async throws {
+    /// `nil` uses the default mode chosen in Settings.
+    static func start(_ mode: RecordingModeOption?) async throws {
         let engine = services.engine
         guard !engine.state.isActive else { return }
         // A background launch cannot show the permission prompt; ask the user to open the app once.
         if AVAudioApplication.shared.recordPermission == .undetermined {
             throw RecordingIntentError(localizedStringResource: "Open Sonaro once to allow microphone access, then try again.")
         }
-        await services.startRecording(mode: mode.recordingMode)
+        await services.startRecording(mode: mode?.recordingMode)
         if case .failed(let failure) = engine.state {
             engine.acknowledgeFailure()
             throw RecordingIntentError(localizedStringResource: failure.message)
@@ -40,7 +41,7 @@ enum RecordingCommands {
         if services.engine.state.isActive {
             await stop()
         } else {
-            try await start(.maximumQuality)
+            try await start(nil)
         }
     }
 

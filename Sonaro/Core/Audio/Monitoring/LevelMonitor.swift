@@ -2,10 +2,11 @@ import Accelerate
 import os
 
 /// Real-time level metering from the actual captured samples (vDSP). Fixed-size state; the
-/// producer side performs no allocation. The UI polls `snapshot()` at display rate.
+/// producer side performs no allocation and never waits: if the UI is reading at that instant,
+/// the meter skips that buffer (the audio itself is unaffected). The UI polls `snapshot()`.
 final class LevelMonitor: @unchecked Sendable {
     static let maxChannels = 8
-    static let waveformLength = 160
+    static let waveformLength = 240
     /// 0 dBFS within float rounding — treated as clipping.
     static let clipThreshold: Float = 0.9999
 
@@ -14,7 +15,7 @@ final class LevelMonitor: @unchecked Sendable {
         var rmsDBFS: [Float]
         var peakHoldDBFS: Float
         var clipCount: Int
-        /// Linear peak values (0…1), oldest first. Each entry is one input buffer.
+        /// Linear peak values (0…1), oldest first. Each entry covers about 25 ms of audio.
         var waveform: [Float]
         var hasSignal: Bool
 
@@ -39,13 +40,15 @@ final class LevelMonitor: @unchecked Sendable {
         state.withLock { $0 = State() }
     }
 
-    /// Called from the input tap with non-interleaved channel data.
-    func process(channels: UnsafePointer<UnsafeMutablePointer<Float>>, channelCount: Int, frames: Int) {
+    /// Called from the input tap with non-interleaved channel data. Never blocks.
+    func process(channels: UnsafePointer<UnsafeMutablePointer<Float>>, channelCount: Int, frames: Int,
+                 barFrames: Int = 1024) {
         guard frames > 0 else { return }
         let count = min(channelCount, Self.maxChannels)
-        state.withLock { s in
+        let block = max(1, barFrames)
+        _ = state.withLockIfAvailable { s in
             s.channelCount = count
-            var maxPeak: Float = 0
+            var bufferPeak: Float = 0
             for c in 0..<count {
                 var peak: Float = 0
                 var rms: Float = 0
@@ -53,13 +56,25 @@ final class LevelMonitor: @unchecked Sendable {
                 vDSP_rmsqv(channels[c], 1, &rms, vDSP_Length(frames))
                 s.peak[c] = peak
                 s.rms[c] = rms
-                maxPeak = max(maxPeak, peak)
+                bufferPeak = max(bufferPeak, peak)
             }
-            s.peakHold = max(s.peakHold, maxPeak)
-            if maxPeak >= Self.clipThreshold { s.clipCount += 1 }
-            s.waveform[s.waveformWrite] = maxPeak
-            s.waveformWrite = (s.waveformWrite + 1) % Self.waveformLength
-            s.waveformFilled = min(s.waveformFilled + 1, Self.waveformLength)
+            s.peakHold = max(s.peakHold, bufferPeak)
+            if bufferPeak >= Self.clipThreshold { s.clipCount += 1 }
+            // One waveform bar per `block` frames: the loudest sample of any channel in that span.
+            var start = 0
+            while start < frames {
+                let length = min(block, frames - start)
+                var barPeak: Float = 0
+                for c in 0..<count {
+                    var peak: Float = 0
+                    vDSP_maxmgv(channels[c] + start, 1, &peak, vDSP_Length(length))
+                    barPeak = max(barPeak, peak)
+                }
+                s.waveform[s.waveformWrite] = barPeak
+                s.waveformWrite = (s.waveformWrite + 1) % Self.waveformLength
+                s.waveformFilled = min(s.waveformFilled + 1, Self.waveformLength)
+                start += length
+            }
         }
     }
 

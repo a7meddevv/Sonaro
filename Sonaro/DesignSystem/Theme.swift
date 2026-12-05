@@ -1,14 +1,53 @@
 import SwiftUI
 
+/// Visual language: system fonts and colours, one accent (record red), generous spacing, and
+/// Liquid Glass only on floating controls. Everything else is standard UIKit/SwiftUI chrome, which
+/// adopts the system material of each iOS version by itself.
 enum Theme {
     static let record = Color("RecordRed")
-    static let panelCorner: CGFloat = 28
+    static let favorite = Color.yellow
+    static let dockCorner: CGFloat = 32
+    static let spacing: CGFloat = 16
 }
+
+// MARK: - Liquid Glass (iOS 26) with a material fallback
+
+extension View {
+    /// Floating surface: Liquid Glass on iOS 26, a regular material before.
+    @ViewBuilder
+    func glassSurface(in shape: some Shape, interactive: Bool = false) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+        } else {
+            background(.regularMaterial, in: shape)
+        }
+        #else
+        background(.regularMaterial, in: shape)
+        #endif
+    }
+
+    /// Secondary round controls: glass buttons on iOS 26, bordered before.
+    @ViewBuilder
+    func glassButtonStyle() -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            buttonStyle(.glass)
+        } else {
+            buttonStyle(.bordered)
+        }
+        #else
+        buttonStyle(.bordered)
+        #endif
+    }
+}
+
+// MARK: - Record button
 
 /// The signature control: a ring with a red core that morphs from circle (record) to rounded square (stop).
 struct RecordButton: View {
     var isRecording: Bool
-    var size: CGFloat = 76
+    var size: CGFloat = 78
     var action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,39 +56,53 @@ struct RecordButton: View {
         Button(action: action) {
             ZStack {
                 Circle()
-                    .strokeBorder(.primary.opacity(0.85), lineWidth: 4)
-                RoundedRectangle(cornerRadius: isRecording ? size * 0.09 : size * 0.4, style: .continuous)
+                    .strokeBorder(.primary.opacity(0.9), lineWidth: 3.5)
+                RoundedRectangle(cornerRadius: isRecording ? size * 0.1 : size * 0.4, style: .continuous)
                     .fill(Theme.record)
-                    .frame(width: isRecording ? size * 0.38 : size * 0.8,
-                           height: isRecording ? size * 0.38 : size * 0.8)
+                    .frame(width: isRecording ? size * 0.36 : size * 0.8,
+                           height: isRecording ? size * 0.36 : size * 0.8)
             }
             .frame(width: size, height: size)
             .contentShape(Circle())
         }
-        .buttonStyle(.plain)
-        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: isRecording)
+        .buttonStyle(PressableStyle())
+        .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.78), value: isRecording)
+        .sensoryFeedback(.impact(weight: .medium), trigger: isRecording)
         .accessibilityLabel(isRecording ? Text("Stop and save recording") : Text("Start recording"))
-        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Slight scale on press, like system controls.
+struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.92 : 1)
+            .animation(.snappy(duration: 0.18), value: configuration.isPressed)
     }
 }
 
 /// Round secondary control used beside the record button.
-struct CircleIconButton: View {
+struct RoundControl: View {
     var systemImage: String
     var label: LocalizedStringKey
+    var size: CGFloat = 54
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.title3.weight(.semibold))
-                .frame(width: 52, height: 52)
-                .background(.fill.tertiary, in: Circle())
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: size, height: size)
+                .glassSurface(in: Circle(), interactive: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
+        .foregroundStyle(.primary)
         .accessibilityLabel(Text(label))
     }
 }
+
+// MARK: - Time and format text
 
 extension TimeInterval {
     /// 0:07, 12:34, 1:02:03 — localized digits.
@@ -60,12 +113,12 @@ extension TimeInterval {
             : duration.formatted(.time(pattern: .minuteSecond))
     }
 
-    /// Clock with tenths, for the live recording display.
+    /// 00:00:00.00 — hours, minutes, seconds and hundredths, always the same width.
+    /// Hundredths are truncated, never rounded up, so the display never runs ahead of the audio.
     var preciseClockString: String {
-        let duration = Duration.seconds(max(0, self))
-        return self >= 3600
-            ? duration.formatted(.time(pattern: .hourMinuteSecond(padHourToLength: 1, fractionalSecondsLength: 1)))
-            : duration.formatted(.time(pattern: .minuteSecond(padMinuteToLength: 2, fractionalSecondsLength: 1)))
+        Duration.seconds(max(0, self)).formatted(
+            .time(pattern: .hourMinuteSecond(padHourToLength: 2, fractionalSecondsLength: 2,
+                                             roundFractionalSeconds: .towardZero)))
     }
 }
 

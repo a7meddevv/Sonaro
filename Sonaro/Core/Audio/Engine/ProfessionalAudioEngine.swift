@@ -17,11 +17,15 @@ final class ProfessionalAudioEngine {
     var mode: RecordingMode = .maximumQuality
 
     let monitor = LevelMonitor()
+    @ObservationIgnored let clock = CaptureClock()
     @ObservationIgnored var onRecordingSaved: ((UUID) -> Void)?
     /// Called after every state transition (Live Activity, future widget state). Never UI-specific.
     @ObservationIgnored var onStateChange: ((RecorderState) -> Void)?
     @ObservationIgnored private var engine = AVAudioEngine()
     @ObservationIgnored private var writer: CaptureWriter?
+    /// The ring the current tap writes into; its accepted-sample count is the live duration.
+    @ObservationIgnored private var ring: SampleRingBuffer?
+    @ObservationIgnored private var lastDisplayedSeconds: TimeInterval = 0
     @ObservationIgnored private var tapInstalled = false
     @ObservationIgnored private var resumeAfterInterruption = false
     @ObservationIgnored private var sessionObservers: [NSObjectProtocol] = []
@@ -38,6 +42,26 @@ final class ProfessionalAudioEngine {
 
     /// Duration derived from frames actually written to disk (not a UI timer).
     var recordedSeconds: TimeInterval { writer?.recordedSeconds ?? 0 }
+
+    /// Exact duration of audio accepted from the microphone so far, pauses excluded.
+    var capturedSeconds: TimeInterval {
+        guard let writer, let ring, let format = captureFormat else { return 0 }
+        let frames = ring.totalWritten / max(1, format.channelCount)
+        return writer.completedSegmentsSeconds + Double(frames) / format.sampleRate
+    }
+
+    /// Value for the on-screen timer: the captured duration, advanced smoothly between input
+    /// callbacks while recording (bounded, see `CaptureClock`), never moving backwards.
+    func displaySeconds() -> TimeInterval {
+        let exact = capturedSeconds
+        guard state == .recording, let format = captureFormat else {
+            lastDisplayedSeconds = exact
+            return exact
+        }
+        let value = max(lastDisplayedSeconds, exact + clock.extrapolation(sampleRate: format.sampleRate))
+        lastDisplayedSeconds = value
+        return value
+    }
 
     // MARK: - Commands (safe to call repeatedly from any UI surface)
 
@@ -82,6 +106,8 @@ final class ProfessionalAudioEngine {
             }
 
             monitor.reset()
+            clock.reset()
+            lastDisplayedSeconds = 0
             installTap(format: hardwareFormat, ring: newWriter.currentRing)
             engine.prepare()
             do {
@@ -113,6 +139,7 @@ final class ProfessionalAudioEngine {
     func pause() {
         guard state == .recording, transition(to: .paused) else { return }
         engine.pause()
+        clock.reset()
         writer?.record(.paused)
     }
 
@@ -161,8 +188,12 @@ final class ProfessionalAudioEngine {
 
     private func installTap(format: AVAudioFormat, ring: SampleRingBuffer) {
         removeTap()
+        self.ring = ring
+        clock.reset()
+        // About 25 ms per waveform bar, whatever the hardware buffer size.
+        let barFrames = max(64, Int(format.sampleRate / 40))
         engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: format,
-                                    block: Self.makeTapBlock(ring: ring, monitor: monitor))
+                                    block: Self.makeTapBlock(ring: ring, monitor: monitor, clock: clock, barFrames: barFrames))
         tapInstalled = true
     }
 
@@ -173,8 +204,9 @@ final class ProfessionalAudioEngine {
 
     /// Built outside the main actor so the block carries no actor isolation onto the audio thread.
     /// It only copies samples and updates meters: no allocation, disk, crypto or UI work.
-    nonisolated private static func makeTapBlock(ring: SampleRingBuffer, monitor: LevelMonitor) -> AVAudioNodeTapBlock {
-        { buffer, _ in
+    nonisolated private static func makeTapBlock(ring: SampleRingBuffer, monitor: LevelMonitor, clock: CaptureClock,
+                                                 barFrames: Int) -> AVAudioNodeTapBlock {
+        { buffer, when in
             let frames = Int(buffer.frameLength)
             guard frames > 0, let data = buffer.floatChannelData else { return }
             let channels = Int(buffer.format.channelCount)
@@ -182,12 +214,14 @@ final class ProfessionalAudioEngine {
                 ring.reportDrop(frames: frames) // never silently lose audio
                 return
             }
+            let accepted: Bool
             if buffer.format.isInterleaved {
-                ring.write(interleaved: data[0], frames: frames)
+                accepted = ring.write(interleaved: data[0], frames: frames)
             } else {
-                ring.write(channels: data, frames: frames)
-                monitor.process(channels: data, channelCount: channels, frames: frames)
+                accepted = ring.write(channels: data, frames: frames)
+                monitor.process(channels: data, channelCount: channels, frames: frames, barFrames: barFrames)
             }
+            if accepted { clock.didCapture(frames: frames, at: when) }
         }
     }
 
@@ -325,6 +359,8 @@ final class ProfessionalAudioEngine {
 
     private func clearActiveRecording() {
         writer = nil
+        ring = nil
+        clock.reset()
         activeRecordingID = nil
         captureFormat = nil
         resumeAfterInterruption = false

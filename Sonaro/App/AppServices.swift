@@ -15,6 +15,7 @@ final class AppServices {
     let player: EncryptedAudioPlayer
     let lock: AppLock
     let keyStore: LibraryKeyStore
+    let preferences = AppPreferences()
 
     private init() {
         let store: RecordingStore
@@ -29,6 +30,7 @@ final class AppServices {
         }
         let keyStore = LibraryKeyStore()
         self.keyStore = keyStore
+        DebugSeed.prepare(store: store, keyStore: keyStore, indexStore: indexStore) // Debug + UI tests only
         engine = ProfessionalAudioEngine(store: store, keyStore: keyStore)
         library = RecordingLibrary(store: store, keyStore: keyStore, indexStore: indexStore)
         player = EncryptedAudioPlayer()
@@ -38,7 +40,7 @@ final class AppServices {
         }
         engine.onStateChange = { [weak self] state in
             guard let self else { return }
-            self.liveActivity.engineDidChange(state: state, recordedSeconds: self.engine.recordedSeconds)
+            self.liveActivity.engineDidChange(state: state, recordedSeconds: self.engine.capturedSeconds)
         }
     }
 
@@ -59,8 +61,9 @@ final class AppServices {
         lock.lock()
     }
 
+    /// `nil` records in the default mode from Settings.
     func startRecording(mode: RecordingMode? = nil) async {
         player.releaseSessionForRecording()
-        await engine.start(mode: mode)
+        await engine.start(mode: mode ?? preferences.defaultMode)
     }
 }

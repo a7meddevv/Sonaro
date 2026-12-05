@@ -24,12 +24,13 @@ struct StartRecordingIntent: AudioRecordingIntent {
     static let title: LocalizedStringResource = "Start Recording"
     static let description = IntentDescription("Starts a new encrypted recording using the best quality the microphone provides.")
 
-    @Parameter(title: "Mode", default: .maximumQuality)
-    var mode: RecordingModeOption
+    /// Empty uses the default mode chosen in Sonaro's Settings.
+    @Parameter(title: "Mode")
+    var mode: RecordingModeOption?
 
     init() {}
 
-    init(mode: RecordingModeOption) {
+    init(mode: RecordingModeOption?) {
         self.mode = mode
     }
 

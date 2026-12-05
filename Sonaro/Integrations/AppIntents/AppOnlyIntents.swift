@@ -25,7 +25,7 @@ struct GetRecordingStatusIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         let engine = AppServices.shared.engine
-        let duration = engine.recordedSeconds.clockString
+        let duration = engine.capturedSeconds.clockString
         let text: String
         switch engine.state {
         case .recording: text = String(localized: "Recording · \(duration)")
@@ -47,7 +47,7 @@ struct GetRecordingDurationIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Double> {
         let engine = AppServices.shared.engine
-        return .result(value: engine.state.isActive ? engine.recordedSeconds : 0)
+        return .result(value: engine.state.isActive ? engine.capturedSeconds : 0)
     }
 }
 
@@ -57,8 +57,7 @@ struct SonaroShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: StartRecordingIntent(),
                     phrases: ["Start a recording in \(.applicationName)",
-                              "Record with \(.applicationName)",
-                              "Start \(\.$mode) recording in \(.applicationName)"],
+                              "Record with \(.applicationName)"],
                     shortTitle: "Record",
                     systemImageName: "record.circle")
         AppShortcut(intent: StopRecordingIntent(),

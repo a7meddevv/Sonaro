@@ -21,6 +21,16 @@
         }
       }
     },
+    "About": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حول"
+          }
+        }
+      }
+    },
     "Add Marker": {
       "localizations": {
         "ar": {
@@ -61,12 +71,62 @@
         }
       }
     },
+    "Adds peak and RMS meters per channel under the live waveform.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يضيف مقاييس الذروة وRMS لكل قناة أسفل الموجة الحية."
+          }
+        }
+      }
+    },
+    "Advanced": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متقدّم"
+          }
+        }
+      }
+    },
     "All Recordings": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "كل التسجيلات"
+          }
+        }
+      }
+    },
+    "App lock": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل التطبيق"
+          }
+        }
+      }
+    },
+    "Audio": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصوت"
+          }
+        }
+      }
+    },
+    "Audio is encrypted before it reaches storage and never leaves this iPhone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يُشفَّر الصوت قبل وصوله إلى التخزين ولا يغادر هذا الـ iPhone أبداً."
           }
         }
       }
@@ -181,6 +241,16 @@
         }
       }
     },
+    "Default mode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوضع الافتراضي"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "ar": {
@@ -271,12 +341,42 @@
         }
       }
     },
+    "Done": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم"
+          }
+        }
+      }
+    },
+    "Edit Details": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعديل التفاصيل"
+          }
+        }
+      }
+    },
     "Empty Folder": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "مجلد فارغ"
+          }
+        }
+      }
+    },
+    "Empty Recently Deleted": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إفراغ المحذوفة مؤخراً"
           }
         }
       }
@@ -291,12 +391,52 @@
         }
       }
     },
+    "Erase %lld Recordings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح %lld من التسجيلات"
+          }
+        }
+      }
+    },
+    "Erase all recordings in Recently Deleted?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح كل التسجيلات في المحذوفة مؤخراً؟"
+          }
+        }
+      }
+    },
     "Erased %@": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "تُمحى %@"
+          }
+        }
+      }
+    },
+    "Every mode records uncompressed 32-bit float audio at the rate and channel count the microphone delivers. Studio Pure also asks the system for the least possible processing.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل الأوضاع تسجّل صوتاً غير مضغوط بدقة 32 بت عشرية، بالمعدل وعدد القنوات اللذين يوفرهما الميكروفون. ويطلب وضع «استوديو نقي» من النظام أقل معالجة ممكنة."
+          }
+        }
+      }
+    },
+    "Face ID": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID"
           }
         }
       }
@@ -327,6 +467,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "المجلد"
+          }
+        }
+      }
+    },
+    "Folder options": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خيارات المجلد"
+          }
+        }
+      }
+    },
+    "Folders": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجلدات"
           }
         }
       }
@@ -471,6 +631,26 @@
         }
       }
     },
+    "Levels": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المستويات"
+          }
+        }
+      }
+    },
+    "Library": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المكتبة"
+          }
+        }
+      }
+    },
     "Lock recordings": {
       "localizations": {
         "ar": {
@@ -551,6 +731,16 @@
         }
       }
     },
+    "More": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المزيد"
+          }
+        }
+      }
+    },
     "Move recordings here from their menu.": {
       "localizations": {
         "ar": {
@@ -577,6 +767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "الاسم"
+          }
+        }
+      }
+    },
+    "Network access": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوصول إلى الشبكة"
           }
         }
       }
@@ -671,6 +871,26 @@
         }
       }
     },
+    "No passcode set": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز دخول"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد"
+          }
+        }
+      }
+    },
     "Not recording": {
       "localizations": {
         "ar": {
@@ -711,6 +931,16 @@
         }
       }
     },
+    "Optic ID": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optic ID"
+          }
+        }
+      }
+    },
     "Organize": {
       "localizations": {
         "ar": {
@@ -727,6 +957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "جزء من هذا التسجيل لم يجتز فحص السلامة، فتوقف التشغيل عنده."
+          }
+        }
+      }
+    },
+    "Passcode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمز الدخول"
           }
         }
       }
@@ -831,6 +1071,16 @@
         }
       }
     },
+    "Privacy & Security": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخصوصية والأمان"
+          }
+        }
+      }
+    },
     "Recently Deleted": {
       "localizations": {
         "ar": {
@@ -861,6 +1111,16 @@
         }
       }
     },
+    "Recorded exactly as the microphone delivers it: no compression, no resampling, no processing.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يُسجَّل كما يوفّره الميكروفون تماماً: دون ضغط، ودون إعادة تعيين للمعدل، ودون معالجة."
+          }
+        }
+      }
+    },
     "Recording": {
       "localizations": {
         "ar": {
@@ -881,6 +1141,16 @@
         }
       }
     },
+    "Recording Details": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تفاصيل التسجيل"
+          }
+        }
+      }
+    },
     "Recording Mode": {
       "localizations": {
         "ar": {
@@ -897,6 +1167,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "حالة التسجيل"
+          }
+        }
+      }
+    },
+    "Recording details": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تفاصيل التسجيل"
+          }
+        }
+      }
+    },
+    "Recording not available": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التسجيل غير متاح"
           }
         }
       }
@@ -937,6 +1227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "التسجيلات"
+          }
+        }
+      }
+    },
+    "Recordings are encrypted on this iPhone from the first sample, with a key protected by the Secure Enclave. Sonaro never connects to the internet and is not included in iCloud backups.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُشفَّر التسجيلات على هذا الـ iPhone من أول عيّنة، بمفتاح يحميه Secure Enclave. لا يتصل Sonaro بالإنترنت أبداً ولا يُضمَّن في نسخ iCloud الاحتياطية."
           }
         }
       }
@@ -987,6 +1287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "إزالة الوسم %@"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تسمية"
           }
         }
       }
@@ -1161,12 +1471,52 @@
         }
       }
     },
+    "Select": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحديد"
+          }
+        }
+      }
+    },
+    "Session": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجلسة"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإعدادات"
+          }
+        }
+      }
+    },
     "Show": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "عرض"
+          }
+        }
+      }
+    },
+    "Show levels while recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار المستويات أثناء التسجيل"
           }
         }
       }
@@ -1187,6 +1537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "الحجم"
+          }
+        }
+      }
+    },
+    "Space used": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المساحة المستخدمة"
           }
         }
       }
@@ -1301,6 +1661,16 @@
         }
       }
     },
+    "Storage": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التخزين"
+          }
+        }
+      }
+    },
     "Studio Pure": {
       "localizations": {
         "ar": {
@@ -1317,6 +1687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اسحب التسجيل أو استخدم قائمته لإضافته إلى المفضلة."
+          }
+        }
+      }
+    },
+    "Tags": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوسوم"
           }
         }
       }
@@ -1381,6 +1761,26 @@
         }
       }
     },
+    "The recording is still safe on this iPhone. Try again, or restart Sonaro if it keeps happening.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التسجيل ما زال محفوظاً بأمان على هذا الـ iPhone. حاول مجدداً، أو أعد تشغيل Sonaro إن تكرر ذلك."
+          }
+        }
+      }
+    },
+    "This cannot be undone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن التراجع عن ذلك."
+          }
+        }
+      }
+    },
     "This iPhone has no passcode. Set one in Settings so your recordings can be protected.": {
       "localizations": {
         "ar": {
@@ -1431,6 +1831,16 @@
         }
       }
     },
+    "Touch ID": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID"
+          }
+        }
+      }
+    },
     "Unfavorite": {
       "localizations": {
         "ar": {
@@ -1447,6 +1857,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "فتح القفل"
+          }
+        }
+      }
+    },
+    "Unlock with Face ID": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح باستخدام Face ID"
+          }
+        }
+      }
+    },
+    "Unlock with Optic ID": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح باستخدام Optic ID"
+          }
+        }
+      }
+    },
+    "Unlock with Touch ID": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح باستخدام Touch ID"
           }
         }
       }
@@ -1481,6 +1921,16 @@
         }
       }
     },
+    "Version": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإصدار"
+          }
+        }
+      }
+    },
     "Write failure": {
       "localizations": {
         "ar": {
@@ -1507,6 +1957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "تعذّرت قراءة تنظيم مكتبتك"
+          }
+        }
+      }
+    },
+    "Your recordings are encrypted. You can still start a new recording below.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيلاتك مشفّرة. ما زال بإمكانك بدء تسجيل جديد من الأسفل."
           }
         }
       }

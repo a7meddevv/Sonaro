@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write # publishes UI screenshots to the ci-screenshots branch (synthetic data only)
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -13,7 +16,7 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -46,6 +49,11 @@ jobs:
           echo "Simulator: $UDID"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 
+      - name: Boot simulator and allow the microphone
+        run: |
+          xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
+          xcrun simctl privacy "${{ steps.sim.outputs.udid }}" grant microphone com.sonaro.recorder || true
+
       - name: Build and test
         run: |
           # Report every compile error in one run instead of stopping at the first failing file.
@@ -65,6 +73,39 @@ jobs:
           fi
           grep -E 'Test run with|passed|Executed' xcodebuild.log | tail -20
 
+      - name: Export screenshots
+        if: always()
+        run: |
+          mkdir -p shots
+          if [ -d TestResults.xcresult ]; then
+            xcrun xcresulttool export attachments --path TestResults.xcresult --output-path shots || true
+          fi
+          ls shots | head -100
+
+      - name: Publish screenshots to ci-screenshots branch
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          cd shots
+          [ -f manifest.json ] || exit 0
+          # Name files after the attachment names given by the tests.
+          python3 - <<'EOF'
+          import json, os
+          for test in json.load(open("manifest.json")):
+              for a in test.get("attachments", []):
+                  src = a.get("exportedFileName"); name = a.get("suggestedHumanReadableName") or src
+                  if src and os.path.exists(src):
+                      base = name.split("_")[0] if name else src
+                      os.rename(src, base + os.path.splitext(src)[1])
+          EOF
+          git init -q
+          git checkout -q -b ci-screenshots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          { echo "# Screenshots — run ${{ github.run_number }} (${{ github.sha }})"; echo; for f in $(ls *.png | sort); do echo "### $f"; echo "![$f]($f)"; done; } > README.md
+          git add -A
+          git commit -q -m "Screenshots from run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -73,4 +114,5 @@ jobs:
           path: |
             xcodebuild.log
             TestResults.xcresult
+            shots
           retention-days: 7

@@ -1,3 +1,4 @@
+import Accelerate
 import AVFAudio
 import CryptoKit
 import Foundation
@@ -86,6 +87,43 @@ final class PlaybackSource: @unchecked Sendable {
             }
         }
         return buffer
+    }
+
+    /// Loudest sample per time slice across the whole recording (linear, 0…1), for the overview
+    /// waveform. Decrypts every audio chunk in memory, one at a time; nothing is written to disk.
+    /// Use a separate source from the one feeding the player (readers are not thread-safe).
+    func overview(bins: Int, isCancelled: () -> Bool = { false }) throws -> [Float] {
+        guard bins > 0, duration > 0 else { return [] }
+        var peaks = [Float](repeating: 0, count: bins)
+        let binSeconds = duration / Double(bins)
+        for segment in segments {
+            let channels = Int(segment.format.channelCount)
+            let rate = segment.format.sampleRate
+            for (c, location) in segment.audio.enumerated() {
+                if isCancelled() { throw CancellationError() }
+                let plaintext = try segment.reader.open(location, key: key)
+                let chunkStart = segment.startSeconds + segment.chunkStarts[c]
+                let frames = (plaintext.count - AudioPayload.headerLength) / (4 * channels)
+                guard frames > 0 else { continue }
+                plaintext.withUnsafeBytes { raw in
+                    guard let base = raw.baseAddress?.advanced(by: AudioPayload.headerLength) else { return }
+                    // Data storage is malloc-aligned and the header is 12 bytes, so floats are 4-byte aligned.
+                    let samples = base.assumingMemoryBound(to: Float.self)
+                    var frame = 0
+                    while frame < frames {
+                        let t = chunkStart + Double(frame) / rate
+                        let bin = min(bins - 1, Int(t / binSeconds))
+                        let binEnd = Double(bin + 1) * binSeconds
+                        let endFrame = min(frames, max(frame + 1, Int(((binEnd - chunkStart) * rate).rounded(.up))))
+                        var peak: Float = 0
+                        vDSP_maxmgv(samples + frame * channels, 1, &peak, vDSP_Length((endFrame - frame) * channels))
+                        peaks[bin] = max(peaks[bin], min(peak, 1))
+                        frame = endFrame
+                    }
+                }
+            }
+        }
+        return peaks
     }
 
     static func makeFormat(sampleRate: Double, channels: Int) -> AVAudioFormat? {

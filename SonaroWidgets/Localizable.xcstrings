@@ -21,6 +21,26 @@
         }
       }
     },
+    "Encrypted": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مشفّر"
+          }
+        }
+      }
+    },
+    "Encrypted on this iPhone": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مشفّر على هذا الـ iPhone"
+          }
+        }
+      }
+    },
     "Interrupted": {
       "localizations": {
         "ar": {

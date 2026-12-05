@@ -31,6 +31,8 @@ final class CaptureWriter: @unchecked Sendable {
     private var lastSync = DispatchTime.now()
     private var failed = false
     private let durationMicros = Atomic<Int>(0)
+    /// Duration of all segments before the current one (frames written / their sample rate).
+    private let completedMicros = Atomic<Int>(0)
 
     /// Half a second per encrypted chunk: small loss window, modest per-chunk overhead.
     private static let chunkSeconds = 0.5
@@ -63,6 +65,11 @@ final class CaptureWriter: @unchecked Sendable {
     /// The ring the input tap must write into. Changes when the format changes.
     var currentRing: SampleRingBuffer { queue.sync { ring } }
 
+    /// Duration of the segments before the current ring, lock-free for the UI.
+    var completedSegmentsSeconds: TimeInterval {
+        Double(completedMicros.load(ordering: .acquiring)) / 1_000_000
+    }
+
     /// Recorded duration from frames actually written, lock-free for the UI.
     var recordedSeconds: TimeInterval {
         Double(durationMicros.load(ordering: .relaxed)) / 1_000_000
@@ -93,6 +100,7 @@ final class CaptureWriter: @unchecked Sendable {
             if newFormat != format {
                 timelineFrame += segment?.framesWritten ?? 0
                 completedSeconds += Double(segment?.framesWritten ?? 0) / format.sampleRate
+                completedMicros.store(Int(completedSeconds * 1_000_000), ordering: .releasing)
                 do { try segment?.finalize(recordingComplete: false) } catch { fail(error) }
                 segment = nil
                 format = newFormat
