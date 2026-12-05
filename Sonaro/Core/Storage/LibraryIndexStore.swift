@@ -71,9 +71,8 @@ struct LibraryIndexStore: Sendable {
         header.appendBlob(wrapped.ephemeralPublicKey)
         header.appendBlob(wrapped.sealedKey)
 
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .secondsSince1970
-        let plaintext = try encoder.encode(index)
+        // Dates use the default strategy (seconds since 2001 as stored by Date), which round-trips exactly.
+        let plaintext = try JSONEncoder().encode(index)
         guard let combined = try AES.GCM.seal(plaintext, using: key, authenticating: header.data).combined else {
             throw LibraryIndexError.malformed
         }
@@ -108,9 +107,7 @@ struct LibraryIndexStore: Sendable {
         }
         do {
             let plaintext = try AES.GCM.open(try AES.GCM.SealedBox(combined: body), using: key, authenticating: header)
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .secondsSince1970
-            return try decoder.decode(LibraryIndex.self, from: plaintext)
+            return try JSONDecoder().decode(LibraryIndex.self, from: plaintext)
         } catch {
             throw LibraryIndexError.unreadable
         }
