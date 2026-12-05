@@ -17,8 +17,10 @@ Full requirements: `docs/SPEC.md`. Security design: `docs/SECURITY.md`. Status: 
    (AES-256-GCM chunks). Never write plaintext audio, metadata, waveform or transcript to disk —
    not even temporarily. No custom crypto primitives; only CryptoKit/Security.
 4. **Keys**: per-recording random key, wrapped to the library public key (P-256 ECDH + HKDF +
-   AES-GCM). The library private key lives in the Secure Enclave with user-presence. Keys never go
-   to UserDefaults, files, logs, SQLite, widgets or app groups.
+   AES-GCM). The library private key lives in the Secure Enclave (Keychain on the Simulator). Face ID
+   (user-presence on that key) is optional and OFF by default per the owner; encryption is always on.
+   Changing the mode moves keys through the sealed keyring (`LibraryKeyring`) and never loses one.
+   Keys never go to UserDefaults, files (other than wrapped/sealed), logs, SQLite, widgets or app groups.
 5. **Honesty**: never show fake waveforms/levels, never hide gaps or dropped frames, never claim a
    test ran that did not, never claim recording survives Force Quit or reboot.
 6. **Capture path**: the input tap only copies into `SampleRingBuffer` and updates meters.
@@ -61,6 +63,11 @@ docs/                      spec, security, roadmap, build guide
 - Every system surface (widget, control, shortcut, Live Activity) calls `RecordingCommands` → the one
   engine. Never create an engine, keys or library access inside the extension; shared intent
   `perform()` bodies are compiled out under `WIDGET_EXTENSION`.
+- Intents used by widgets, controls or the Live Activity must be `LiveActivityIntent` (and
+  `AudioRecordingIntent` to start recording) so iOS runs them in the app process; the extension
+  copy throws. See `docs/WIDGET-BUG.md`.
+- The App Group `group.com.sonaro.recorder` holds only `SharedRecorderState` (phase, timer, two
+  permission flags). Never recording names, keys or anything from the library.
 - Intents that reveal recordings (open/play a recording, names, transcripts) must require the app
   lock — never expose them to widgets, controls or the lock screen.
 

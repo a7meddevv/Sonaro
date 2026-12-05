@@ -22,23 +22,24 @@ TestFlight: builds 1.0 (1)–(3) available to the internal group; 1.0 (4) (playb
 |---|---|---|---|
 | Float32 PCM capture at native rate/channels | CI-built | 18 | |
 | Built-in true stereo | CI-built | 18 | depends on device data sources |
-| Studio Pure (measurement mode) | CI-built | 18 | may use one mic on some models |
+| Measurement mode | CI-built | 18 | may use one mic on some models |
 | Other recording presets | Planned | | |
 | Chunked AES-256-GCM container | Simulator-tested | 18 | bit-exact round trip, tamper/reorder/truncation/cross-recording tests pass |
 | Secure Enclave key wrapping | CI-built | 18 | wrapping scheme Simulator-tested with a software key; Secure Enclave itself needs a device |
-| App lock (Face ID / passcode) + app-switcher cover | CI-built | 18 | lock on background only (policy options later) |
+| Optional Face ID (off by default), auto-lock policy, safe key migration | Simulator-tested | 18 | key-mode tests (migration, on/off, interrupted switch); Secure Enclave + Face ID prompt need a device |
 | Background / locked recording | CI-built | 18 | needs device test |
 | Interruptions, route change → new segment, media reset | CI-built | 18 | needs device test |
 | Dropped-frame detection & logging | Simulator-tested | 18 | ring-buffer overflow test |
 | Markers during recording | CI-built | 18 | |
-| Recording timer 00:00:00.00 from captured frames | Simulator-tested | 18 | pauses excluded; display extrapolates at most one buffer |
-| Live waveform and playback overview from real samples | Simulator-tested | 18 | |
+| Recording timer 00:00.00 / 01:00:00.00 from captured frames | Simulator-tested | 18 | pauses excluded; fixed width, truncates; display extrapolates at most one buffer |
+| Live waveform (scrolling bars from real 25 ms peaks) | Simulator-tested | 18 | unit tests for bars, silence, scroll state; smoothness needs a device |
+| Player waveform (played/remaining, scrub, encrypted peak cache) | Simulator-tested | 18 | cache encrypted with the recording key |
 | Redesigned UI (library, list, player, edit, settings, lock, recorder dock), EN + AR, RTL, dark | Simulator-tested | 18 | Liquid Glass on iOS 26, material before |
 | Default recording mode setting | CI-built | 18 | widgets, controls and shortcuts follow it |
 | Crash recovery (partial recordings listed honestly) | Simulator-tested | 18 | no automatic repair needed: valid chunks are playable |
 | Streaming decrypting playback, seek, speed | Simulator-tested | 18 | graph built only after the playback session is active (fix for "cannot play after recording", see PLAYBACK-BUG.md); offline render + UI open/play/pause/skip tests pass; **device confirmation pending** |
 | Lock-screen / Now Playing controls | Planned | | |
-| Rename, folders, tags, favourites | CI-built | 18 | encrypted library index (not SQLite: no plaintext metadata on disk) |
+| Rename (inline in player, list swipe/context menu), folders, tags, favourites | Simulator-tested | 18 | UI tests rename EN + AR; encrypted library index, audio untouched |
 | Encrypted library index (`index.snri`) | Simulator-tested | 18 | round trip, wrong key, tampering, version, no-plaintext tests pass |
 | Recently Deleted (30 days, restore, delete permanently) | CI-built | 18 | erasing files discards the wrapped key |
 | Search (title, tags, folder, input) | CI-built | 18 | in memory only, while unlocked |
@@ -46,11 +47,11 @@ TestFlight: builds 1.0 (1)–(3) available to the internal group; 1.0 (4) (playb
 | App Intents (start/stop/toggle/pause/resume/marker/status/duration/open) | CI-built | 18 | control intents run in the app process (AudioRecordingIntent / LiveActivityIntent) |
 | App Shortcuts (Siri, Spotlight, Shortcuts app) — EN + AR phrases | CI-built | 18 | |
 | Action Button / Back Tap | CI-built | 18 | via the control or any App Shortcut; user assigns it in iOS Settings |
-| Control Center controls (Record/Stop, Marker) | CI-built | 18 | stateless buttons; real state shown by Live Activity |
+| Control Center controls (Record toggle, Marker) | CI-built | 18 | toggle follows the engine state via the App Group; needs device test |
 | Live Activity + Dynamic Island (timer, pause/resume, marker, stop) | CI-built | 18 | redesigned with round controls; local updates only, no push; no fake waveform |
-| Home Screen widgets (small: record; medium: record, Studio Pure, marker) | CI-built | 18 | interactive; record uses the default mode from Settings |
+| Home Screen widgets (record; while active: timer, stop, pause/resume) | CI-built | 18 | intents run in the app process (WIDGET-BUG.md); **owner device test pending** |
 | Lock Screen widgets (circular/rectangular/inline) | CI-built | 18 | open the app with sonaro://record (accessories cannot run audio intents) |
-| Widget/control state toggle (shows recording on/off) | Planned | | needs an App Group with non-secret state |
-| Home Screen Quick Actions | Planned | | |
+| Widget/control real state (App Group `group.com.sonaro.recorder`, non-secret state only) | CI-built | 18 | |
+| Home Screen Quick Action (Record) | CI-built | 18 | needs device test |
 | Transcription / AI | Planned (M6) | | |
 | Phone-call recording | Not supported | | iOS restriction |
