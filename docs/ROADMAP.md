@@ -1,8 +1,8 @@
 # Roadmap & Feature Matrix
 
 Status words: Planned · Implemented · CI-built · Simulator-tested · Device-tested · Not supported.
-"Implemented" means code exists but has not compiled yet. Last CI: run #16 — app + widget extension built; 37/37 unit tests and 7/7 UI tests passed on the iOS 26 Simulator (screen tour in EN/AR, light/dark; open-and-play regression).
-TestFlight: builds 1.0 (1) and 1.0 (2) uploaded with cloud-managed signing to App Store Connect app "Sonaro Recorder"; build 1 is available to the internal group (owner only). Nothing submitted for review. Not yet installed on a device.
+"Implemented" means code exists but has not compiled yet. Last CI: run #17 (same results as #16) — app + widget extension built; 37/37 unit tests and 7/7 UI tests passed on the iOS 26 Simulator (screen tour in EN/AR, light/dark; open-and-play regression).
+TestFlight: builds 1.0 (1)–(3) available to the internal group; 1.0 (4) (playback fix + redesign, commit a1852aa) uploaded and processing, internal group only. Nothing submitted for review. **Playback fix awaits the owner's device test** (checklist in PLAYBACK-BUG.md).
 
 ## Milestones
 | # | Scope | Exit criterion |
