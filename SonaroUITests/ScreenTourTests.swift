@@ -218,7 +218,7 @@ final class ScreenTourTests: XCTestCase {
         let field = app.alerts.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
-        if app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
+        dismissKeyboardTips(app)
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40))
         field.typeText("مقابلة سارة")
         snap(app, "ar-light-rename-alert")
@@ -274,8 +274,11 @@ final class ScreenTourTests: XCTestCase {
     /// The Simulator keyboard may show its one-time "slide to type" tip over the app; it is not
     /// part of Sonaro. Dismiss it whenever it appears.
     @MainActor private func dismissKeyboardTips(_ app: XCUIApplication) {
-        let monitor = app.buttons["Continue"]
-        if monitor.exists { monitor.tap() }
+        // It can close by itself at any moment: tap its position (never fails), not the element.
+        let tip = app.buttons["Continue"]
+        if tip.exists, tip.isHittable {
+            tip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
     }
 
     @MainActor private func snap(_ app: XCUIApplication, _ name: String) {
