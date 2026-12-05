@@ -1,6 +1,7 @@
 # Security Design & Threat Model
 
-Status: design implemented in Phase 1 code; **not yet security-reviewed or device-tested**.
+Status: implemented; Simulator-tested with software keys. **Not yet security-reviewed; Secure Enclave,
+Face ID enforcement and file protection need device tests.**
 Sonaro is not "unbreakable"; this document states what it protects and what it does not.
 
 ## Assets
@@ -9,12 +10,12 @@ Recorded audio, recording metadata (name, date, input), markers/events, future t
 ## Threats and mitigations
 | Threat | Mitigation | Residual risk |
 |---|---|---|
-| Lost/stolen locked phone | iOS Data Protection + app-level AES-GCM; library key in Secure Enclave needs user presence | Attacker with passcode can unlock the app |
+| Lost/stolen locked phone | iOS Data Protection + app-level AES-GCM; library key in the Secure Enclave, usable only while the iPhone is unlocked (Face ID off) or only after Face ID / passcode (Face ID on) | Attacker with the passcode can open the app; with Face ID off, anyone holding the unlocked phone can |
 | Copy of app container (backup, forensic image) | Every file app-encrypted; keys are device-only and non-syncing; recordings excluded from backup | Device-level compromise while unlocked |
 | Tampering with recording files | GCM tag per chunk; AAD binds header digest, segment index, chunk index, chunk type; strict index sequence | Truncation of the tail of an *unfinished* recording is detected (no final chunk) but the removed tail is unrecoverable |
 | Swapping chunks between recordings | Header digest (contains recording ID and wrapped key) in AAD; different keys per recording | — |
 | Nonce reuse | Deterministic nonce = segment index (32 bit) ‖ chunk index (64 bit) under a per-recording key that is never reused | — |
-| Bypass via widgets/intents/shortcuts | Extensions get no keys and no app-group data; write path holds only the public key | Phase 5 must re-verify |
+| Bypass via widgets/intents/shortcuts | Extensions get no keys; the App Group holds only the recorder phase, duration and two permission flags; every intent runs in the app and only starts/stops/annotates the active recording (public key only) | Intents that reveal recordings must stay app-only |
 | Metadata leakage | Name, date, input, events are inside encrypted chunks | Plain header reveals: recording UUID, segment index, sample rate, channel count, start frame; file sizes reveal duration |
 | Plaintext temp files | No code path writes plaintext; playback decrypts chunk-by-chunk in memory | Exported files are outside our control once shared |
 | Jailbroken / compromised device | Out of scope; we do not claim protection | Full compromise defeats any app |
@@ -22,36 +23,57 @@ Recorded audio, recording metadata (name, date, input), markers/events, future t
 
 ## Key hierarchy
 ```
-Secure Enclave P-256 key agreement key (library private key)
-   access control: kSecAttrAccessibleWhenUnlockedThisDeviceOnly + privateKeyUsage + userPresence
-   stored as SE-encrypted blob in Keychain (WhenUnlockedThisDeviceOnly, non-synchronizable)
-Library public key (x963) — Keychain, AfterFirstUnlockThisDeviceOnly (usable while locked)
+Library key pair, one of three keychain "slots" (P-256 key agreement):
+   open       Face ID off (default). Secure Enclave, privateKeyUsage only:
+              usable whenever the iPhone is unlocked, no prompt.
+   protected  Face ID on. Secure Enclave, privateKeyUsage + userPresence:
+              every use needs Face ID / Touch ID / passcode (one LAContext per unlock).
+   legacy     the key of builds up to 1.0 (4): like `protected` (or without presence on a
+              device that had no passcode). Read once to migrate, then deleted.
+   private half: SE-encrypted blob in Keychain (WhenUnlockedThisDeviceOnly, non-synchronizable)
+   public half:  Keychain, AfterFirstUnlockThisDeviceOnly (usable while the phone is locked)
+   "library.active" names the slot new recordings and library files are sealed to.
 Per-recording SymmetricKey (256-bit random)
    wrapped: eph = new P-256 key; Z = ECDH(eph, libraryPublic)
             KEK = HKDF-SHA256(Z, salt = ephPub ‖ libPub, info = "Sonaro recording key wrap v1" ‖ recordingID)
             sealed = AES-GCM(KEK, recordingKey, aad = recordingID)
-   stored in every segment header (ephPub + sealed)
+   stored in every segment header (ephPub + sealed) — wrapped to the slot active when recorded
+Keyring (Library/keyring.snrk): recording keys of recordings made under earlier slots,
+   sealed to the active public key (same construction as the index, own binding UUID)
 ```
-- Recording (including while the phone is locked) needs only the public key.
-- Reading needs the Secure Enclave private key → Face ID / Touch ID / passcode via one `LAContext`.
+- Recording (including while the phone is locked) needs only the active public key.
+- Reading a recording: key from the keyring, otherwise unwrapped from its header with the active
+  private key (and, during recovery from an interrupted switch, any other slot still present).
 - The recording key is held by the writer only while recording; released at finalize.
-- If a device has no passcode, the SE key is created without user presence and the UI warns.
-- Simulator has no Secure Enclave: a software key is used there (development only).
+- Simulator has no Secure Enclave: software keys are used there (development only).
 
-## Container format v1 (`.snra`, one file per segment)
-```
-Header:  "SNRA" | version u16 | bodyLength u32 | body
-Body:    recordingID 16B | segmentIndex u32 | startFrame u64 | sampleRate f64 bits u64 |
-         channelCount u32 | encoding u8 (1 = float32 LE interleaved) |
-         ephPubLen u16 | ephPub | sealedKeyLen u16 | sealedKey
-Chunk:   type u8 | index u64 | sealedLength u32 | ciphertext ‖ tag(16)
-         nonce = segmentIndex u32 BE ‖ index u64 BE
-         aad   = SHA256(header bytes) ‖ type ‖ index u64 LE ‖ segmentIndex u32 LE
-Types:   1 metadata (JSON) · 2 audio (firstFrame u64 | frameCount u32 | samples) · 3 event (JSON) · 0x7F final (JSON)
-```
-All integers little-endian unless noted. Indices start at 0 and must be strictly consecutive.
-A segment without a final chunk is *partial* (crash or forced stop); a recording is *complete*
-only if its last segment's final chunk says `recordingComplete = true`.
+### Encryption and app lock are separate
+Encryption never turns off. Audio, metadata, the library index, the keyring and the waveform cache
+are AES-256-GCM encrypted on disk in both modes, and every key is device-bound.
+Face ID decides only whether *using* the library private key needs authentication:
+- **Off (default):** the key opens whenever the iPhone is unlocked. Protection = device passcode +
+  Data Protection + app encryption. Someone holding the unlocked iPhone can open Sonaro.
+- **On:** the key needs Face ID / passcode for every unlock of Sonaro (enforced by the Secure Enclave,
+  not by the UI). Auto-lock: immediately, after 1 minute or after 5 minutes in the background
+  (decrypted data stays in memory for that time); locking the iPhone always locks Sonaro.
+
+### Changing the mode (Face ID on/off) and the one-time migration
+Headers are authenticated, so they are never rewritten and audio is never re-encrypted. Instead
+(`RecordingLibrary.switchKey`, on the index save queue, refused while recording; recording waits):
+1. authenticate; collect every recording key with all available private keys and the old keyring;
+2. create the new key pair in the target slot;
+3. write keyring and index sealed to the new public key (atomic writes);
+4. mark the new slot active;
+5. delete the old slots that were used in step 1 — everything they could open is in the keyring.
+An interruption at any point leaves the old key or the new one able to read everything; the next
+unlock (which asks for authentication while any presence-protected slot exists) repeats the switch.
+A keyring that cannot be read stops the switch instead of being overwritten.
+Turning Face ID on deletes the open key, so recordings made with Face ID off are then readable only
+through the keyring, which only the protected key opens. Turning it off deletes the protected key.
+**Migration from 1.0 (4) and earlier:** the original key always required Face ID; that was a default,
+never the user's choice. The first unlock of the new build needs one authentication (the old key
+cannot be read otherwise); the library then moves to the `open` slot (Face ID off) and never prompts
+again. Users can turn Face ID on in Settings.
 
 ## Library index (`Library/index.snri`, version 1)
 Titles, folders, tags, favourites and Recently Deleted dates are kept in one encrypted file instead of
@@ -60,13 +82,26 @@ SQLite, because SQLite would put plaintext metadata on disk (invariant 3).
 - Every save draws a new random 256-bit index key and wraps it to the library public key with the same
   ECDH + HKDF + AES-GCM scheme as recording keys, bound to a fixed index UUID (never a recording ID).
 - The whole header is associated data, so any change to it or to the body fails authentication.
-- Reading needs the Secure Enclave private key, so it happens only after Face ID / passcode. Writing
+- Reading needs the library private key (after Face ID / passcode when Face ID is on). Writing
   happens only while unlocked; the file uses complete protection and is excluded from backups.
 - An index that fails authentication is moved aside (`index-unreadable-<time>.snri`), never overwritten
   or deleted, and the user is told. A cancelled authentication is not treated as damage.
 - Recording files are never rewritten for organisation. Recently Deleted erases a recording's files
   (and with them its wrapped key) 30 days after deletion, or at once on "Delete Permanently".
 - In memory the decrypted index is dropped when the app locks.
+
+## Player waveform cache (`Recordings/<id>/overview.snrw`)
+Peak values for the player waveform (1,200 bins), computed once from the decrypted audio in memory
+and saved sealed with the recording's own key: `AES-GCM(recordingKey, duration ‖ count ‖ peaks,
+aad = "Sonaro overview v1" ‖ recordingID)`. Never written in plaintext; rejected if it fails
+authentication or the duration differs; deleted together with the recording. The segment format is
+unchanged (no container version bump).
+
+## Widgets and the App Group (`group.com.sonaro.recorder`)
+The app publishes `SharedRecorderState` after each real engine transition: phase, timer start,
+elapsed seconds, microphone-granted flag, Live-Activities-enabled flag. No names, content, keys or
+anything about saved recordings. Widgets and controls read it to draw state; every button runs an
+intent in the app process.
 
 ## File protection
 - Recording directory and active segment: `completeUnlessOpen` (new files can be created and open

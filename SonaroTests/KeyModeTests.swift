@@ -25,6 +25,7 @@ struct KeyModeTests {
             keyStore = LibraryKeyStore(service: "com.sonaro.tests.\(UUID().uuidString)")
         }
 
+        @MainActor
         func open() -> RecordingLibrary {
             RecordingLibrary(store: store, keyStore: keyStore, indexStore: indexStore, keyringStore: keyringStore)
         }

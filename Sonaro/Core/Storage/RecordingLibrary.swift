@@ -23,6 +23,8 @@ final class RecordingLibrary {
     private var index = LibraryIndex()
     /// Changes are saved only after the index has been read, so a failed read never overwrites it.
     private var indexLoaded = false
+    /// The library index has been opened with the current keys.
+    var isReady: Bool { indexLoaded }
 
     private let store: RecordingStore
     private let keyStore: LibraryKeyStore
