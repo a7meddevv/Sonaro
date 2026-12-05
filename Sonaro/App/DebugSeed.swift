@@ -21,7 +21,8 @@ enum DebugSeed {
         do {
             try seed(store: store, keyStore: keyStore, indexStore: indexStore)
         } catch {
-            assertionFailure("UI-test seed failed: \(error)")
+            // Never crash: the UI tests then fail on the missing recordings and say why.
+            print("UI-test seed failed: \(error)")
         }
         #endif
     }

@@ -58,16 +58,22 @@ jobs:
         run: |
           # Report every compile error in one run instead of stopping at the first failing file.
           defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
+          # Simulator builds are signed locally (ad-hoc: no team, no secrets) so the keychain works;
+          # an unsigned app gets errSecMissingEntitlement and cannot create the library key.
           if ! xcodebuild test \
             -project Sonaro.xcodeproj \
             -scheme Sonaro \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath TestResults.xcresult \
-            CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1; then
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            > xcodebuild.log 2>&1; then
             echo "::group::Errors"
             grep -E ': error: ' xcodebuild.log | sort -u | head -200
             echo "----"
             grep -E 'error:|failed|✘' -A3 xcodebuild.log | head -400
+            echo "::endgroup::"
+            echo "::group::Unit test summary"
+            grep -E 'Test run with|✘|recorded an issue|Suite .* (passed|failed)' xcodebuild.log | tail -60
             echo "::endgroup::"
             exit 1
           fi
