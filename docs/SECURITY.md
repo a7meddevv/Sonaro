@@ -45,7 +45,7 @@ Keyring (Library/keyring.snrk): recording keys of recordings made under earlier 
 - Reading a recording: key from the keyring, otherwise unwrapped from its header with the active
   private key (and, during recovery from an interrupted switch, any other slot still present).
 - The recording key is held by the writer only while recording; released at finalize.
-- Simulator has no Secure Enclave: software keys are used there (development only).
+- Unit tests and Debug Simulator UI-test runs use software keys (`LibraryKeyStore(secureEnclave: false)`), so the key-mode logic can be tested on a Simulator without a passcode. Release builds always use the Secure Enclave when the hardware has one.
 
 ### Encryption and app lock are separate
 Encryption never turns off. Audio, metadata, the library index, the keyring and the waveform cache

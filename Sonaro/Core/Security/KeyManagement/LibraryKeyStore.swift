@@ -33,12 +33,18 @@ final class LibraryKeyStore: @unchecked Sendable {
     private let lock = NSLock()
     private var cachedPublicKey: P256.KeyAgreement.PublicKey?
 
-    init(service: String = "com.sonaro.recorder.keys") {
+    private let allowsSecureEnclave: Bool
+
+    /// `secureEnclave: false` is for unit tests and Debug Simulator UI tests only: they exercise the
+    /// slot and keyring logic with software keys, because a Simulator without a passcode cannot
+    /// create a Secure Enclave key that needs user presence. The app always passes `true` in Release.
+    init(service: String = "com.sonaro.recorder.keys", secureEnclave: Bool = true) {
         self.service = service
+        self.allowsSecureEnclave = secureEnclave
     }
 
-    /// True on devices; false in the Simulator (development fallback, see SECURITY.md).
-    var usesSecureEnclave: Bool { SecureEnclave.isAvailable }
+    /// True on devices (and on Apple-silicon Simulators); false for test stores.
+    var usesSecureEnclave: Bool { allowsSecureEnclave && SecureEnclave.isAvailable }
 
     // MARK: - Slots
 

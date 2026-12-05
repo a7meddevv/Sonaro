@@ -114,6 +114,7 @@ struct RecordingsListView: View {
                 Button("Save") {
                     if let id = renaming { library.rename(id, to: renameText) }
                 }
+                .accessibilityIdentifier("rename-save")
                 Button("Cancel", role: .cancel) {}
             }
     }

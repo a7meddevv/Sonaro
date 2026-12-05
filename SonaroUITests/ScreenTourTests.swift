@@ -79,7 +79,9 @@ final class ScreenTourTests: XCTestCase {
                 snap(app, "\(prefix)-05-settings-advanced")
                 back(app)
             }
-            app.buttons["done"].firstMatch.tap()
+            let done = app.buttons["done"].firstMatch
+            XCTAssertTrue(done.waitForExistence(timeout: 3), "settings still open after Advanced")
+            if done.exists { done.tap() }
             sleep(1)
         }
 
@@ -218,7 +220,7 @@ final class ScreenTourTests: XCTestCase {
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40))
         field.typeText("مقابلة سارة")
         snap(app, "ar-light-rename-alert")
-        app.alerts.buttons.element(boundBy: 0).tap()
+        app.alerts.buttons["rename-save"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["مقابلة سارة"].waitForExistence(timeout: 5), "Arabic name saved")
     }
 
@@ -250,9 +252,10 @@ final class ScreenTourTests: XCTestCase {
 
     /// Back button of a pushed screen (never the home screen's folders button), then waits for the pop.
     @MainActor private func back(_ app: XCUIApplication) {
-        let bar = app.navigationBars.firstMatch
+        // In a sheet the presenting screen's bar is still in the tree: the sheet's bar comes last.
+        guard let bar = app.navigationBars.allElementsBoundByIndex.last else { return }
         let button = bar.buttons.element(boundBy: 0)
-        if button.exists, button.identifier != "library", button.identifier != "settings" { button.tap() }
+        if button.exists, !["library", "settings", "done"].contains(button.identifier) { button.tap() }
         sleep(2)
     }
 

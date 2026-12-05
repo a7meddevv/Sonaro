@@ -40,7 +40,7 @@ final class AppServices {
             // device cannot store anything, and continuing would risk losing recordings.
             fatalError("Recording storage unavailable: \(error)")
         }
-        let keyStore = LibraryKeyStore()
+        let keyStore = LibraryKeyStore(secureEnclave: !DebugSeed.skipsAuthentication)
         self.keyStore = keyStore
         DebugSeed.prepare(store: store, keyStore: keyStore, indexStore: indexStore, keyringStore: keyringStore) // Debug + UI tests only
         engine = ProfessionalAudioEngine(store: store, keyStore: keyStore)

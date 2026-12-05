@@ -22,7 +22,7 @@ struct KeyModeTests {
             store = try RecordingStore(root: root.appendingPathComponent("Recordings"))
             indexStore = try LibraryIndexStore(directory: root.appendingPathComponent("Library"))
             keyringStore = try LibraryKeyringStore(directory: root.appendingPathComponent("Library"))
-            keyStore = LibraryKeyStore(service: "com.sonaro.tests.\(UUID().uuidString)")
+            keyStore = LibraryKeyStore(service: "com.sonaro.tests.\(UUID().uuidString)", secureEnclave: false)
         }
 
         @MainActor

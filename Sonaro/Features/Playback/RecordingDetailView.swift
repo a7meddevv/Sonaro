@@ -386,7 +386,16 @@ private struct EditableTitle: View {
                     .onSubmit(save)
                     .onAppear { focused = true }
                     .onChange(of: focused) { _, isFocused in
-                        if !isFocused && isEditing { cancelled ? finish() : save() }
+                        if isFocused {
+                            // Select the whole name once the field has focus (focusing places the
+                            // caret at the end), so typing replaces it.
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(60))
+                                selection = TextSelection(range: text.startIndex..<text.endIndex)
+                            }
+                        } else if isEditing {
+                            cancelled ? finish() : save()
+                        }
                     }
                     .toolbar {
                         ToolbarItemGroup(placement: .keyboard) {
