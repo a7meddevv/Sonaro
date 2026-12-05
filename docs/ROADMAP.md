@@ -1,7 +1,7 @@
 # Roadmap & Feature Matrix
 
 Status words: Planned · Implemented · CI-built · Simulator-tested · Device-tested · Not supported.
-"Implemented" means code exists but has not compiled yet. Last CI: run #10 (M2) — app + widget extension built, 30/30 unit tests passed on the iOS Simulator.
+"Implemented" means code exists but has not compiled yet. Last CI: run #16 — app + widget extension built; 37/37 unit tests and 7/7 UI tests passed on the iOS 26 Simulator (screen tour in EN/AR, light/dark; open-and-play regression).
 TestFlight: builds 1.0 (1) and 1.0 (2) uploaded with cloud-managed signing to App Store Connect app "Sonaro Recorder"; build 1 is available to the internal group (owner only). Nothing submitted for review. Not yet installed on a device.
 
 ## Milestones
@@ -31,12 +31,12 @@ TestFlight: builds 1.0 (1) and 1.0 (2) uploaded with cloud-managed signing to Ap
 | Interruptions, route change → new segment, media reset | CI-built | 18 | needs device test |
 | Dropped-frame detection & logging | Simulator-tested | 18 | ring-buffer overflow test |
 | Markers during recording | CI-built | 18 | |
-| Recording timer 00:00:00.00 from captured frames | Implemented | 18 | pauses excluded; display extrapolates at most one buffer |
-| Live waveform and playback overview from real samples | Implemented | 18 | |
-| Redesigned UI (library, list, player, edit, settings, lock, recorder dock), EN + AR, RTL, dark | Implemented | 18 | Liquid Glass on iOS 26, material before |
-| Default recording mode setting | Implemented | 18 | widgets, controls and shortcuts follow it |
+| Recording timer 00:00:00.00 from captured frames | Simulator-tested | 18 | pauses excluded; display extrapolates at most one buffer |
+| Live waveform and playback overview from real samples | Simulator-tested | 18 | |
+| Redesigned UI (library, list, player, edit, settings, lock, recorder dock), EN + AR, RTL, dark | Simulator-tested | 18 | Liquid Glass on iOS 26, material before |
+| Default recording mode setting | CI-built | 18 | widgets, controls and shortcuts follow it |
 | Crash recovery (partial recordings listed honestly) | Simulator-tested | 18 | no automatic repair needed: valid chunks are playable |
-| Streaming decrypting playback, seek, speed | Implemented | 18 | graph now built after the playback session is active (fix for "cannot play after recording", see PLAYBACK-BUG.md); needs device confirmation |
+| Streaming decrypting playback, seek, speed | Simulator-tested | 18 | graph built only after the playback session is active (fix for "cannot play after recording", see PLAYBACK-BUG.md); offline render + UI open/play/pause/skip tests pass; **device confirmation pending** |
 | Lock-screen / Now Playing controls | Planned | | |
 | Rename, folders, tags, favourites | CI-built | 18 | encrypted library index (not SQLite: no plaintext metadata on disk) |
 | Encrypted library index (`index.snri`) | Simulator-tested | 18 | round trip, wrong key, tampering, version, no-plaintext tests pass |
@@ -47,8 +47,8 @@ TestFlight: builds 1.0 (1) and 1.0 (2) uploaded with cloud-managed signing to Ap
 | App Shortcuts (Siri, Spotlight, Shortcuts app) — EN + AR phrases | CI-built | 18 | |
 | Action Button / Back Tap | CI-built | 18 | via the control or any App Shortcut; user assigns it in iOS Settings |
 | Control Center controls (Record/Stop, Marker) | CI-built | 18 | stateless buttons; real state shown by Live Activity |
-| Live Activity + Dynamic Island (timer, pause/resume, marker, stop) | Implemented | 18 | redesigned with round controls; local updates only, no push; no fake waveform |
-| Home Screen widgets (small: record; medium: record, Studio Pure, marker) | Implemented | 18 | interactive; record uses the default mode from Settings |
+| Live Activity + Dynamic Island (timer, pause/resume, marker, stop) | CI-built | 18 | redesigned with round controls; local updates only, no push; no fake waveform |
+| Home Screen widgets (small: record; medium: record, Studio Pure, marker) | CI-built | 18 | interactive; record uses the default mode from Settings |
 | Lock Screen widgets (circular/rectangular/inline) | CI-built | 18 | open the app with sonaro://record (accessories cannot run audio intents) |
 | Widget/control state toggle (shows recording on/off) | Planned | | needs an App Group with non-secret state |
 | Home Screen Quick Actions | Planned | | |

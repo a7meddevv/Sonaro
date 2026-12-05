@@ -73,7 +73,10 @@ private struct ActiveRecorderView: View {
         .padding(.horizontal, 22)
         .padding(.top, 18)
         .padding(.bottom, 12)
-        .glassSurface(in: RoundedRectangle(cornerRadius: Theme.dockCorner, style: .continuous))
+        // A content panel, not a control: an opaque material keeps the timer legible over any list.
+        // Liquid Glass stays on the round controls inside it.
+        .background(.thickMaterial, in: RoundedRectangle(cornerRadius: Theme.dockCorner, style: .continuous))
+        .shadow(color: .black.opacity(0.12), radius: 18, y: 6)
         .padding(.horizontal, 10)
         .padding(.bottom, 4)
     }
