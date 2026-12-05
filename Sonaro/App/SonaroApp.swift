@@ -42,6 +42,7 @@ struct RootView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             RecorderDock()
         }
+        .preferredColorScheme(DebugSeed.forcedColorScheme) // nil (system) outside UI tests
         .overlay {
             if scenePhase != .active && !DebugSeed.isActive {
                 PrivacyCover()

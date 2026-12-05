@@ -56,7 +56,7 @@ struct RecordingDetailView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(recording.title)
+        .navigationTitle(Text(verbatim: "")) // the title is shown large in the player header
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar(recording) }
         .sheet(isPresented: $showingEditor) {

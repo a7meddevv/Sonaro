@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import SwiftUI
 
 /// UI-test support, compiled into Debug builds only. With the launch argument `-SonaroUITestSeed`
 /// the Simulator library is replaced by a few synthetic recordings (generated tones, written through
@@ -14,6 +15,16 @@ enum DebugSeed {
     static let isActive = false
     static let startsLocked = false
     #endif
+
+    /// `-SonaroUITestDark` / `-SonaroUITestLight` force the appearance for screenshots.
+    static var forcedColorScheme: ColorScheme? {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-SonaroUITestDark") { return .dark }
+        if args.contains("-SonaroUITestLight") { return .light }
+        #endif
+        return nil
+    }
 
     /// The Simulator in CI has no passcode or biometrics to satisfy the lock policy. Only a Debug
     /// Simulator build launched by the UI tests skips authentication; device and Release builds never do.

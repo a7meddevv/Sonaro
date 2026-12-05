@@ -14,7 +14,6 @@ final class ScreenTourTests: XCTestCase {
     @MainActor func testTourArabicDark() { tour(prefix: "ar-dark", language: "ar", dark: true) }
 
     @MainActor func testLockScreen() {
-        XCUIDevice.shared.appearance = .light
         let app = launch(language: "en", extra: ["-SonaroUITestLocked"])
         sleep(1)
         snap(app, "en-light-00-lock")
@@ -26,7 +25,6 @@ final class ScreenTourTests: XCTestCase {
 
     /// Opens a recording and plays it: the regression for "recordings cannot be opened or played".
     @MainActor func testOpenAndPlayRecording() {
-        XCUIDevice.shared.appearance = .light
         let app = launch(language: "en")
         let row = app.staticTexts["Weekly planning"]
         XCTAssertTrue(row.waitForExistence(timeout: 10), "seeded recording is listed")
@@ -50,8 +48,7 @@ final class ScreenTourTests: XCTestCase {
     // MARK: - Tour
 
     @MainActor private func tour(prefix: String, language: String, dark: Bool) {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
-        let app = launch(language: language)
+        var app = launch(language: language, extra: [dark ? "-SonaroUITestDark" : "-SonaroUITestLight"])
         sleep(2)
         snap(app, "\(prefix)-01-all-recordings")
 
@@ -67,7 +64,11 @@ final class ScreenTourTests: XCTestCase {
             search.typeText("guitar")
             sleep(1)
             snap(app, "\(prefix)-03-search")
-            app.buttons[language == "ar" ? "إلغاء" : "Cancel"].firstMatch.tap()
+            // Leaving search differs between iOS versions; start again from a fresh launch.
+            app.terminate()
+            app = launch(language: language, extra: [dark ? "-SonaroUITestDark" : "-SonaroUITestLight"])
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            sleep(1)
         }
 
         // Settings.

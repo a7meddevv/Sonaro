@@ -89,7 +89,7 @@ struct RecordingsListView: View {
         list
             .overlay { emptyState }
             .navigationTitle(title)
-            .searchable(text: $search, prompt: Text("Search titles, tags and folders"))
+            .searchable(text: $search, placement: .navigationBarDrawer, prompt: Text("Search titles, tags and folders"))
             .refreshable { await services.refreshLibrary() }
             .toolbar { toolbarContent }
             .onChange(of: scope) { selection.removeAll() }

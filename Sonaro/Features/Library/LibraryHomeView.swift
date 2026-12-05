@@ -17,7 +17,7 @@ struct LibraryHomeView: View {
     var body: some View {
         content
             .navigationTitle("Library")
-            .searchable(text: $search, prompt: Text("Search recordings"))
+            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search recordings"))
             .refreshable { await services.refreshLibrary() }
             .toolbar { toolbar }
             .sheet(isPresented: $showingSettings) { SettingsView() }
