@@ -1,7 +1,7 @@
 # Roadmap & Feature Matrix
 
 Status words: Planned · Implemented · CI-built · Simulator-tested · Device-tested · Not supported.
-"Implemented" means code exists but has not compiled yet. Last CI: run #4 (M3) — app + widget extension built, 20/20 unit tests passed on the iOS Simulator.
+"Implemented" means code exists but has not compiled yet. Last CI: run #10 (M2) — app + widget extension built, 30/30 unit tests passed on the iOS Simulator.
 TestFlight: builds 1.0 (1) and 1.0 (2) uploaded with cloud-managed signing to App Store Connect app "Sonaro Recorder"; build 1 is available to the internal group (owner only). Nothing submitted for review. Not yet installed on a device.
 
 ## Milestones
@@ -34,9 +34,10 @@ TestFlight: builds 1.0 (1) and 1.0 (2) uploaded with cloud-managed signing to Ap
 | Crash recovery (partial recordings listed honestly) | Simulator-tested | 18 | no automatic repair needed: valid chunks are playable |
 | Streaming decrypting playback, seek, speed | CI-built | 18 | decode path Simulator-tested; audio output needs a device; stops when app locks |
 | Lock-screen / Now Playing controls | Planned | | |
-| Rename, folders, tags, favourites | Implemented | 18 | encrypted library index (not SQLite: no plaintext metadata on disk) |
-| Recently Deleted (30 days, restore, delete permanently) | Implemented | 18 | erasing files discards the wrapped key |
-| Search (title, tags, folder, input) | Implemented | 18 | in memory only, while unlocked |
+| Rename, folders, tags, favourites | CI-built | 18 | encrypted library index (not SQLite: no plaintext metadata on disk) |
+| Encrypted library index (`index.snri`) | Simulator-tested | 18 | round trip, wrong key, tampering, version, no-plaintext tests pass |
+| Recently Deleted (30 days, restore, delete permanently) | CI-built | 18 | erasing files discards the wrapped key |
+| Search (title, tags, folder, input) | CI-built | 18 | in memory only, while unlocked |
 | Export / import | Planned (M4) | | MP3 dropped, RF64 later |
 | App Intents (start/stop/toggle/pause/resume/marker/status/duration/open) | CI-built | 18 | control intents run in the app process (AudioRecordingIntent / LiveActivityIntent) |
 | App Shortcuts (Siri, Spotlight, Shortcuts app) — EN + AR phrases | CI-built | 18 | |
