@@ -216,7 +216,11 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertTrue(waitUntil(timeout: 10) { share.isEnabled }, "Share available again after the sheet closed")
         snap(app, "en-light-19-share-closed")
         share.tap()
-        let again = sheet.waitForExistence(timeout: 15)
+        // The system sheet's own identifier is not always exposed a second time; its actions are.
+        let again = waitUntil(timeout: 15) {
+            sheet.exists || app.buttons["Save to Files"].exists || app.staticTexts["Save to Files"].exists
+                || app.cells["Copy"].exists || app.buttons["Copy"].exists
+        }
         snap(app, "en-light-20-share-again")
         XCTAssertTrue(again, "second share goes straight to the sheet (notice shown once)")
     }
