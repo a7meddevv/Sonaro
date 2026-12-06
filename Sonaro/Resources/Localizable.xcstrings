@@ -255,180 +255,6 @@
         }
       }
     },
-    "After 1 minute": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بعد دقيقة"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 分钟后"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 मिनट बाद"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Después de 1 minuto"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Après 1 minute"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "১ মিনিট পরে"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Após 1 minuto"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Setelah 1 menit"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 منٹ بعد"
-          }
-        }
-      }
-    },
-    "After 5 minutes": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بعد 5 دقائق"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 分钟后"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 मिनट बाद"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Después de 5 minutos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Après 5 minutes"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "৫ মিনিট পরে"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Após 5 minutos"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Setelah 5 menit"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5 منٹ بعد"
-          }
-        }
-      }
-    },
-    "Authentication failed. Try again.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعذّر التحقق من هويتك. حاول مرة أخرى."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "验证失败，请重试。"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "प्रमाणीकरण विफल रहा। फिर से कोशिश करें।"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo autenticar. Inténtalo de nuevo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Échec de l’authentification. Réessayez."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "যাচাই ব্যর্থ হয়েছে। আবার চেষ্টা করুন।"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Falha na autenticação. Tente novamente."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autentikasi gagal. Coba lagi."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تصدیق ناکام ہو گئی۔ دوبارہ کوشش کریں۔"
-          }
-        }
-      }
-    },
     "Back 15 seconds": {
       "localizations": {
         "ar": {
@@ -661,12 +487,12 @@
         }
       }
     },
-    "Close player": {
+    "Closes the player": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "إغلاق المشغّل"
+            "value": "يغلق المشغّل"
           }
         },
         "zh-Hans": {
@@ -678,43 +504,159 @@
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "प्लेयर बंद करें"
+            "value": "प्लेयर बंद करता है"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerrar reproductor"
+            "value": "Cierra el reproductor"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fermer le lecteur"
+            "value": "Ferme le lecteur"
           }
         },
         "bn": {
           "stringUnit": {
             "state": "translated",
-            "value": "প্লেয়ার বন্ধ করুন"
+            "value": "প্লেয়ার বন্ধ করে"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fechar reprodutor"
+            "value": "Fecha o reprodutor"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutup pemutar"
+            "value": "Menutup pemutar"
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "پلیئر بند کریں"
+            "value": "پلیئر بند کرتا ہے"
+          }
+        }
+      }
+    },
+    "Confirm once to finish updating your recordings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أكّد هويتك مرة واحدة لإكمال تحديث تسجيلاتك"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认一次即可完成录音更新"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपनी रिकॉर्डिंग का अपडेट पूरा करने के लिए एक बार पुष्टि करें"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirma una vez para terminar de actualizar tus grabaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmez une fois pour terminer la mise à jour de vos enregistrements"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আপনার রেকর্ডিং আপডেট শেষ করতে একবার নিশ্চিত করুন"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirme uma vez para concluir a atualização das suas gravações"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfirmasi sekali untuk menyelesaikan pembaruan rekaman Anda"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اپنی ریکارڈنگز کی اپ ڈیٹ مکمل کرنے کے لیے ایک بار تصدیق کریں"
+          }
+        }
+      }
+    },
+    "Confirm once to finish updating your recordings. They stay encrypted on this iPhone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أكّد هويتك مرة واحدة لإكمال تحديث تسجيلاتك. ستبقى مشفّرة على هذا الآيفون."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认一次即可完成录音更新。录音仍会在这台 iPhone 上保持加密。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपनी रिकॉर्डिंग का अपडेट पूरा करने के लिए एक बार पुष्टि करें। वे इस iPhone पर एन्क्रिप्टेड रहेंगी।"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirma una vez para terminar de actualizar tus grabaciones. Seguirán cifradas en este iPhone."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmez une fois pour terminer la mise à jour de vos enregistrements. Ils restent chiffrés sur cet iPhone."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আপনার রেকর্ডিং আপডেট শেষ করতে একবার নিশ্চিত করুন। সেগুলো এই iPhone-এ এনক্রিপ্ট করা থাকবে।"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirme uma vez para concluir a atualização das suas gravações. Elas continuam criptografadas neste iPhone."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfirmasi sekali untuk menyelesaikan pembaruan rekaman Anda. Rekaman tetap terenkripsi di iPhone ini."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اپنی ریکارڈنگز کی اپ ڈیٹ مکمل کرنے کے لیے ایک بار تصدیق کریں۔ وہ اس iPhone پر خفیہ کاری کے ساتھ محفوظ رہیں گی۔"
           }
         }
       }
@@ -1556,64 +1498,6 @@
         }
       }
     },
-    "Double-tap to rename": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "انقر مرتين لإعادة التسمية"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "连按两下以重新命名"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "नाम बदलने के लिए डबल-टैप करें"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toca dos veces para renombrar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez deux fois pour renommer"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "নাম বদলাতে দুবার ট্যাপ করুন"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toque duas vezes para renomear"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ketuk dua kali untuk mengganti nama"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نام بدلنے کے لیے دو بار ٹیپ کریں"
-          }
-        }
-      }
-    },
     "Duration %@": {
       "localizations": {
         "ar": {
@@ -2096,64 +1980,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ مٹ جائے گی"
-          }
-        }
-      }
-    },
-    "Face ID": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "面容 ID"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID"
           }
         }
       }
@@ -2734,64 +2560,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "ریکارڈنگ کی حالت معلوم کریں"
-          }
-        }
-      }
-    },
-    "Immediately": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فورًا"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "立即"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "तुरंत"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inmediatamente"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Immédiatement"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "সঙ্গে সঙ্গে"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imediatamente"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Segera"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فوراً"
           }
         }
       }
@@ -4713,64 +4481,6 @@
         }
       }
     },
-    "Optic ID": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optic ID"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optic ID"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optic ID"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optic ID"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optic ID"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optic ID"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optic ID"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optic ID"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optic ID"
-          }
-        }
-      }
-    },
     "Part of this recording failed its integrity check. Playback stopped there.": {
       "localizations": {
         "ar": {
@@ -4825,64 +4535,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس ریکارڈنگ کا ایک حصہ سالمیت کی جانچ میں ناکام رہا۔ پلے بیک وہیں رک گیا۔"
-          }
-        }
-      }
-    },
-    "Passcode": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "رمز الدخول"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "密码"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "पासकोड"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Código"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Code"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "পাসকোড"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Código"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kode Sandi"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "پاس کوڈ"
           }
         }
       }
@@ -6743,64 +6395,6 @@
         }
       }
     },
-    "Require %@": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "طلب %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要%@"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ आवश्यक"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solicitar %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exiger %@"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ প্রয়োজন"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exigir %@"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wajibkan %@"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ درکار"
-          }
-        }
-      }
-    },
     "Restore": {
       "localizations": {
         "ar": {
@@ -7381,122 +6975,6 @@
         }
       }
     },
-    "Set a passcode for this iPhone first.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عيّن رمز دخول لهذا الـ iPhone أولًا."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请先为此 iPhone 设置密码。"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "पहले इस iPhone के लिए पासकोड सेट करें।"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Primero configura un código en este iPhone."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Définissez d’abord un code pour cet iPhone."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "আগে এই iPhone-এ পাসকোড সেট করুন।"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Defina um código neste iPhone primeiro."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atur kode sandi untuk iPhone ini terlebih dahulu."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "پہلے اس iPhone کے لیے پاس کوڈ سیٹ کریں۔"
-          }
-        }
-      }
-    },
-    "Set a passcode for this iPhone to use %@.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عيّن رمز دخول لهذا الـ iPhone لاستخدام %@."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请为此 iPhone 设置密码以使用%@。"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ इस्तेमाल करने के लिए इस iPhone पर पासकोड सेट करें।"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configura un código en este iPhone para usar %@."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Définissez un code pour cet iPhone afin d’utiliser %@."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ব্যবহার করতে এই iPhone-এ পাসকোড সেট করুন।"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Defina um código neste iPhone para usar %@."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atur kode sandi untuk iPhone ini agar dapat memakai %@."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ استعمال کرنے کے لیے اس iPhone پر پاس کوڈ سیٹ کریں۔"
-          }
-        }
-      }
-    },
     "Settings": {
       "localizations": {
         "ar": {
@@ -7609,64 +7087,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "شیئر کریں"
-          }
-        }
-      }
-    },
-    "Share a copy": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مشاركة نسخة"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共享副本"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "एक कॉपी शेयर करें"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compartir una copia"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Partager une copie"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "একটি কপি শেয়ার করুন"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compartilhar uma cópia"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bagikan salinan"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ایک کاپی شیئر کریں"
           }
         }
       }
@@ -7845,118 +7265,60 @@
         }
       }
     },
-    "Sonaro is locked": {
+    "Sonaro no longer uses Face ID": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sonaro مقفل"
+            "value": "لم يعد Sonaro يستخدم بصمة الوجه"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sonaro 已锁定"
+            "value": "Sonaro 不再使用面容 ID"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sonaro लॉक है"
+            "value": "Sonaro अब Face ID का उपयोग नहीं करता"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sonaro está bloqueado"
+            "value": "Sonaro ya no usa Face ID"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sonaro est verrouillé"
+            "value": "Sonaro n’utilise plus Face ID"
           }
         },
         "bn": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sonaro লক করা আছে"
+            "value": "Sonaro আর Face ID ব্যবহার করে না"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Sonaro está bloqueado"
+            "value": "O Sonaro não usa mais o Face ID"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sonaro terkunci"
+            "value": "Sonaro tidak lagi menggunakan Face ID"
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sonaro لاک ہے"
-          }
-        }
-      }
-    },
-    "Sonaro shares an unencrypted copy in its original quality. Once shared, that copy is not protected by Sonaro.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يشارك Sonaro نسخة غير مشفّرة بجودتها الأصلية. بعد مشاركتها لا تكون هذه النسخة محمية بواسطة Sonaro."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro 会以原始音质共享一份未加密的副本。共享后，该副本不再受 Sonaro 保护。"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro मूल गुणवत्ता में एक बिना एन्क्रिप्शन वाली कॉपी शेयर करता है। शेयर होने के बाद वह कॉपी Sonaro से सुरक्षित नहीं रहती।"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro comparte una copia sin cifrar con la calidad original. Una vez compartida, esa copia ya no está protegida por Sonaro."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro partage une copie non chiffrée en qualité d’origine. Une fois partagée, cette copie n’est plus protégée par Sonaro."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro মূল মানের একটি এনক্রিপ্ট না করা কপি শেয়ার করে। শেয়ার করার পর সেই কপি Sonaro দ্বারা সুরক্ষিত থাকে না।"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Sonaro compartilha uma cópia sem criptografia na qualidade original. Depois de compartilhada, essa cópia não fica protegida pelo Sonaro."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro membagikan salinan tanpa enkripsi dengan kualitas asli. Setelah dibagikan, salinan itu tidak lagi dilindungi Sonaro."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro اصل معیار میں ایک غیر خفیہ کاپی شیئر کرتا ہے۔ شیئر ہونے کے بعد وہ کاپی Sonaro کی حفاظت میں نہیں رہتی۔"
+            "value": "Sonaro اب Face ID استعمال نہیں کرتا"
           }
         }
       }
@@ -8833,64 +8195,6 @@
         }
       }
     },
-    "Stop the current recording first.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أوقف التسجيل الحالي أولًا."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请先停止当前录音。"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "पहले मौजूदा रिकॉर्डिंग बंद करें।"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Primero detén la grabación en curso."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrêtez d’abord l’enregistrement en cours."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "আগে চলমান রেকর্ডিং বন্ধ করুন।"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pare a gravação atual primeiro."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hentikan rekaman saat ini terlebih dahulu."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "پہلے موجودہ ریکارڈنگ بند کریں۔"
-          }
-        }
-      }
-    },
     "Stops and saves the current recording.": {
       "localizations": {
         "ar": {
@@ -9119,6 +8423,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "بتاتا ہے کہ Sonaro ریکارڈ کر رہا ہے یا نہیں اور کب سے۔ ریکارڈنگز کے نام یا مواد کبھی ظاہر نہیں کرتا۔"
+          }
+        }
+      }
+    },
+    "That didn’t work. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم ينجح ذلك. حاول مرة أخرى."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未成功。请再试一次。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह काम नहीं किया। फिर से कोशिश करें।"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No ha funcionado. Inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela n’a pas fonctionné. Réessayez."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এটি কাজ করেনি। আবার চেষ্টা করুন।"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não funcionou. Tente novamente."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidak berhasil. Coba lagi."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یہ کام نہیں کیا۔ دوبارہ کوشش کریں۔"
           }
         }
       }
@@ -9355,64 +8717,6 @@
         }
       }
     },
-    "The setting could not be changed. Your recordings are unchanged.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعذّر تغيير الإعداد. لم تتغير تسجيلاتك."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法更改此设置，你的录音未受影响。"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सेटिंग बदली नहीं जा सकी। आपकी रिकॉर्डिंग नहीं बदलीं।"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo cambiar el ajuste. Tus grabaciones no han cambiado."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le réglage n’a pas pu être modifié. Vos enregistrements sont intacts."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "সেটিং বদলানো যায়নি। আপনার রেকর্ডিং অপরিবর্তিত।"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível alterar o ajuste. Suas gravações não foram alteradas."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pengaturan tidak dapat diubah. Rekaman Anda tidak berubah."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سیٹنگ تبدیل نہیں ہو سکی۔ آپ کی ریکارڈنگز تبدیل نہیں ہوئیں۔"
-          }
-        }
-      }
-    },
     "The usual microphone setup.": {
       "localizations": {
         "ar": {
@@ -9587,180 +8891,6 @@
         }
       }
     },
-    "Touch ID": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "触控 ID"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID"
-          }
-        }
-      }
-    },
-    "Turn off Face ID for Sonaro": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إيقاف Face ID في Sonaro"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "为 Sonaro 关闭面容 ID"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro के लिए Face ID बंद करें"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desactivar Face ID para Sonaro"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Désactiver Face ID pour Sonaro"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro-র জন্য Face ID বন্ধ করুন"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desativar o Face ID no Sonaro"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Matikan Face ID untuk Sonaro"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro کے لیے Face ID بند کریں"
-          }
-        }
-      }
-    },
-    "Turn on Face ID for Sonaro": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تفعيل Face ID في Sonaro"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "为 Sonaro 打开面容 ID"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro के लिए Face ID चालू करें"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activar Face ID para Sonaro"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activer Face ID pour Sonaro"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro-র জন্য Face ID চালু করুন"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ativar o Face ID no Sonaro"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nyalakan Face ID untuk Sonaro"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonaro کے لیے Face ID آن کریں"
-          }
-        }
-      }
-    },
     "Turn on Live Activities for Sonaro in Settings to record from widgets and controls.": {
       "localizations": {
         "ar": {
@@ -9931,296 +9061,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "پسندیدہ سے ہٹائیں"
-          }
-        }
-      }
-    },
-    "Unlock": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فتح القفل"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "解锁"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "अनलॉक करें"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloquear"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouiller"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "আনলক"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloquear"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buka Kunci"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ان لاک کریں"
-          }
-        }
-      }
-    },
-    "Unlock with Face ID": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فتح باستخدام Face ID"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用面容 ID 解锁"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID से अनलॉक करें"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloquear con Face ID"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouiller avec Face ID"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID দিয়ে আনলক"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloquear com Face ID"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buka dengan Face ID"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID سے ان لاک کریں"
-          }
-        }
-      }
-    },
-    "Unlock with Optic ID": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فتح باستخدام Optic ID"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用 Optic ID 解锁"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optic ID से अनलॉक करें"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloquear con Optic ID"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouiller avec Optic ID"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optic ID দিয়ে আনলক"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloquear com Optic ID"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buka dengan Optic ID"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optic ID سے ان لاک کریں"
-          }
-        }
-      }
-    },
-    "Unlock with Touch ID": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فتح باستخدام Touch ID"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用触控 ID 解锁"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID से अनलॉक करें"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloquear con Touch ID"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouiller avec Touch ID"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID দিয়ে আনলক"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloquear com Touch ID"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buka dengan Touch ID"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch ID سے ان لاک کریں"
-          }
-        }
-      }
-    },
-    "Unlock your recordings": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "افتح قفل تسجيلاتك"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "解锁你的录音"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "अपनी रिकॉर्डिंग अनलॉक करें"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloquea tus grabaciones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouillez vos enregistrements"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "আপনার রেকর্ডিং আনলক করুন"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloqueie suas gravações"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buka kunci rekaman Anda"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اپنی ریکارڈنگز ان لاک کریں"
           }
         }
       }

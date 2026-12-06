@@ -1,12 +1,20 @@
 import SwiftUI
 
-/// The recorder lives at the bottom of every screen, within thumb reach, including the lock screen.
-/// Idle: one record button. Recording: status, timer, live waveform and three controls.
-/// Closing or navigating screens never affects the engine.
+/// The recorder at the bottom of the screen, within thumb reach. Idle: one record button (main list
+/// only). Recording: status, timer, live waveform and three controls, on every screen.
+/// Closing, hiding or navigating screens never affects the engine.
 struct RecorderDock: View {
-    /// False in Recently Deleted: no record button there, and no space kept for it. An active
-    /// recording is always shown, wherever the person is.
-    var showsIdleButton = true
+    enum Visibility: Equatable {
+        /// Main Recordings list: the record button, or the active recording.
+        case full
+        /// Folders, a folder, Favorites, Recently Deleted: no record button (and no space kept for
+        /// it); an active recording is still shown so it can be stopped from anywhere.
+        case activeOnly
+        /// The keyboard is up: nothing (the recording itself keeps running).
+        case hidden
+    }
+
+    var visibility: Visibility = .full
 
     @Environment(AppServices.self) private var services
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,18 +27,21 @@ struct RecorderDock: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if isActive {
-                ActiveRecorderView(button: button)
-                    .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 24)),
-                                            removal: .opacity.combined(with: .offset(y: 24))))
-            } else if showsIdleButton {
-                idleButton
-                    .transition(.opacity)
+            if visibility != .hidden {
+                if isActive {
+                    ActiveRecorderView(button: button)
+                        .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 24)),
+                                                removal: .opacity.combined(with: .offset(y: 24))))
+                } else if visibility == .full {
+                    idleButton
+                        .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottom)))
+                }
             }
         }
         .frame(maxWidth: .infinity)
         // Visual only: the engine has already started (or stopped) when this runs.
         .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.3, dampingFraction: 0.86), value: isActive)
+        .animation(.easeInOut(duration: reduceMotion ? 0.12 : 0.2), value: visibility)
     }
 
     private var idleButton: some View {

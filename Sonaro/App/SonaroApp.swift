@@ -14,17 +14,18 @@ struct SonaroApp: App {
     }
 }
 
-/// Recordings list on top (each recording plays inline in it), the recorder always within thumb reach
-/// at the bottom. The recorder sits outside the navigation stack, so moving between screens never
+/// Recordings list on top (each recording plays inline in it), the recorder within thumb reach at
+/// the bottom. The recorder sits outside the navigation stack, so moving between screens never
 /// touches a recording.
 struct RootView: View {
     @Environment(AppServices.self) private var services
     @Environment(\.scenePhase) private var scenePhase
     @State private var path: [Route] = []
+    @State private var keyboard = KeyboardObserver()
 
     var body: some View {
         Group {
-            if services.lock.isUnlocked {
+            if services.access.isOpen {
                 NavigationStack(path: $path) {
                     RecordingsListView(scope: .all)
                         .navigationDestination(for: Route.self) { route in
@@ -37,35 +38,24 @@ struct RootView: View {
                         }
                 }
                 .libraryStatusAlerts(services.library)
-            } else if services.libraryNeedsAuthentication {
-                LockView()
+            } else if services.needsKeyMigration {
+                KeyMigrationView()
             } else {
-                // Face ID off: the library opens on its own in a moment; nothing to ask.
+                // The library opens on its own in a moment; nothing to ask.
                 Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // Recently Deleted has no record button (an active recording stays visible and controllable).
-            RecorderDock(showsIdleButton: !(services.lock.isUnlocked && path.last == .scope(.recentlyDeleted)))
+            RecorderDock(visibility: dockVisibility)
         }
         .recordingSharing()
         .preferredColorScheme(DebugSeed.forcedColorScheme) // nil (system) outside UI tests
-        .overlay {
-            // With Face ID on, the app switcher snapshot shows nothing private.
-            if scenePhase != .active && services.faceIDEnabled && !DebugSeed.isActive {
-                PrivacyCover()
-            }
-        }
         .alert("Recording problem", isPresented: failureBinding) {
             Button("OK", role: .cancel) { services.engine.acknowledgeFailure() }
         } message: {
             if case .failed(let failure) = services.engine.state {
                 Text(failure.message)
             }
-        }
-        .onChange(of: services.lock.isUnlocked) { _, unlocked in
-            // Locking drops everything that revealed a recording.
-            if !unlocked { path = [] }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -78,20 +68,28 @@ struct RootView: View {
                 break
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
-            services.deviceDidLock()
-        }
         .onOpenURL { url in
-            // sonaro://record — from widgets when iOS needs the app open to start (first microphone
-            // prompt, or Live Activities off), and from Lock Screen accessories. Starting a recording
-            // reveals nothing, so it never waits for authentication.
+            // sonaro://record — from widgets and the Record control when iOS needs the app open to
+            // start (first microphone prompt, Live Activities off, or the control ran outside the
+            // app), and from Lock Screen accessories. Starting a recording never waits for anything.
             guard url.scheme == "sonaro", url.host() == "record" else { return }
             QuickActions.startRecording(command: "WidgetLink")
         }
         .task {
-            guard !DebugSeed.startsLocked else { return }
-            await services.unlock()
+            await services.openLibrary()
         }
+    }
+
+    /// Where the bottom recorder shows (one rule, by screen, not a visual trick):
+    /// - while the keyboard is up: nothing (it never rides above the keyboard; an active recording
+    ///   keeps running and comes back when the keyboard goes);
+    /// - an active recording: its panel on every screen, so it can always be stopped;
+    /// - idle: the record button only on the main Recordings list, not in Folders, a folder,
+    ///   Favorites or Recently Deleted.
+    private var dockVisibility: RecorderDock.Visibility {
+        if keyboard.isVisible { return .hidden }
+        let onHome = !services.access.isOpen || path.isEmpty
+        return onHome ? .full : .activeOnly
     }
 
     private var failureBinding: Binding<Bool> {

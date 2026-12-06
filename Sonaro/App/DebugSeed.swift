@@ -9,7 +9,7 @@ import SwiftUI
 enum DebugSeed {
     #if DEBUG
     static let isActive = ProcessInfo.processInfo.arguments.contains("-SonaroUITestSeed")
-    /// Seeds the library with Face ID on and shows the lock screen instead of unlocking at launch.
+    /// Seeds the library under the Face ID key of builds before 1.0 (9), to exercise the one-time move.
     static let startsLocked = ProcessInfo.processInfo.arguments.contains("-SonaroUITestLocked")
     #else
     static let isActive = false
@@ -40,8 +40,6 @@ enum DebugSeed {
                         keyringStore: LibraryKeyringStore) {
         #if DEBUG
         guard isActive else { return }
-        // Each UI-test launch starts like a first launch for the one-time share notice.
-        UserDefaults.standard.removeObject(forKey: "share.unprotectedNoticeShown")
         do {
             try? FileManager.default.removeItem(at: keyringStore.url)
             for slot in LibraryKeySlot.allCases { keyStore.delete(slot) }

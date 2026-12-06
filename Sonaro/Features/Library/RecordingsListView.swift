@@ -12,8 +12,7 @@ struct RecordingsListView: View {
     @State private var editMode = EditMode.inactive
     @State private var selection = Set<UUID>()
     @State private var pendingErasure: Set<UUID>?
-    @State private var renaming: UUID?
-    @State private var renameText = ""
+    @State private var renaming: RecordingSummary?
     @State private var creatingFolder = false
     @State private var renamingFolder: RecordingFolder?
     @State private var deletingFolder: RecordingFolder?
@@ -63,28 +62,33 @@ struct RecordingsListView: View {
     // MARK: - Layers (kept small for the type checker)
 
     private var list: some View {
-        List(selection: isEditing ? $selection : nil) {
-            if inRecentlyDeleted && !scoped.isEmpty {
-                Text("Recordings are erased 30 days after you delete them. Until then you can restore them.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .listRowSeparator(.hidden)
+        ScrollViewReader { proxy in
+            List(selection: isEditing ? $selection : nil) {
+                if inRecentlyDeleted && !scoped.isEmpty {
+                    Text("Recordings are erased 30 days after you delete them. Until then you can restore them.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .listRowSeparator(.hidden)
+                }
+                ForEach(filtered) { recording in
+                    row(for: recording, proxy: proxy)
+                }
             }
-            ForEach(filtered) { recording in
-                row(for: recording)
-            }
+            .listStyle(.plain)
+            .environment(\.editMode, $editMode)
+            .animation(.default, value: filtered.map(\.id))
         }
-        .listStyle(.plain)
-        .environment(\.editMode, $editMode)
-        .animation(.default, value: filtered.map(\.id))
     }
 
-    private func row(for recording: RecordingSummary) -> some View {
+    private func row(for recording: RecordingSummary, proxy: ScrollViewProxy) -> some View {
         RecordingCell(recording: recording, erasureDate: library.erasureDate(of: recording),
                       isExpanded: !isEditing && services.inline.isExpanded(recording.id), isEditing: isEditing,
-                      onToggle: { toggle(recording) }) {
+                      onToggle: { toggle(recording, proxy: proxy) }) {
             contextActions(for: recording)
         }
+        // The row pads itself, so its whole height (not only the text) opens it.
+        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+        .id(recording.id)
         .swipeActions(edge: .leading) { leadingActions(for: recording) }
         .swipeActions(edge: .trailing) { trailingActions(for: recording) }
         .contextMenu { contextActions(for: recording) }
@@ -115,13 +119,10 @@ struct RecordingsListView: View {
             } message: {
                 Text("The audio and its encryption key are erased. This cannot be undone.")
             }
-            .alert("Rename Recording", isPresented: present($renaming)) {
-                TextField("Name", text: $renameText)
-                Button("Save") {
-                    if let id = renaming { library.rename(id, to: renameText) }
+            .sheet(item: $renaming) { recording in
+                RenameRecordingSheet(recording: recording) { name in
+                    library.rename(recording.id, to: name)
                 }
-                .accessibilityIdentifier("rename-save")
-                Button("Cancel", role: .cancel) {}
             }
     }
 
@@ -281,8 +282,7 @@ struct RecordingsListView: View {
     }
 
     private func beginRename(_ recording: RecordingSummary) {
-        renameText = recording.title
-        renaming = recording.id
+        renaming = recording
     }
 
     @ViewBuilder
@@ -321,6 +321,7 @@ struct RecordingsListView: View {
             } label: {
                 Label("Rename", systemImage: "pencil")
             }
+            .accessibilityIdentifier("rename")
             Button {
                 library.setFavorite([recording.id], !recording.info.isFavorite)
             } label: {
@@ -389,12 +390,17 @@ struct RecordingsListView: View {
         return count > 1 ? Text("Delete \(count) recordings?") : Text("Delete recording?")
     }
 
-    /// Opens or closes the row's player: one short spring (about 0.3 s, no bounce) moves the rows
-    /// below and fades the controls in or out together; opening another row closes the previous one
-    /// in the same animation. Reduce Motion: a quick fade, no movement of the controls.
-    private func toggle(_ recording: RecordingSummary) {
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.3, dampingFraction: 0.9)) {
+    /// Opens or closes the row's player in one smooth, bounce-free spring (about 0.35 s): the rows
+    /// below move, the panel unfolds from under the header, and opening another row closes the
+    /// previous one in the same transaction, so nothing jumps. If the opened row would end up partly
+    /// off screen, the list scrolls just enough to show it (a row already in view does not move).
+    /// Only the open state is animated: playback loads outside this transaction and never restarts
+    /// it. Reduce Motion: a short cross-fade.
+    private func toggle(_ recording: RecordingSummary, proxy: ScrollViewProxy) {
+        let opening = !services.inline.isExpanded(recording.id)
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.18) : .smooth(duration: 0.35)) {
             services.inline.toggle(recording, services: services)
+            if opening { proxy.scrollTo(recording.id) }
         }
     }
 

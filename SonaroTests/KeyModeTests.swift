@@ -5,7 +5,8 @@ import LocalAuthentication
 import Testing
 @testable import Sonaro
 
-/// Face ID on/off and the one-time migration of the original always-protected key.
+/// The one-time moves to the `open` library key: from the Face ID key of builds before 1.0 (9)
+/// (Face ID is removed) and from the original always-protected key.
 /// Runs against the real keychain of the Simulator test host (software keys there; the Secure
 /// Enclave and the Face ID prompt itself need a device). Each test uses its own keychain service.
 @MainActor
@@ -116,7 +117,9 @@ struct KeyModeTests {
         return out
     }
 
-    @Test func turningFaceIDOnAndOffKeepsEveryRecording() async throws {
+    /// A library set up with Face ID on in an earlier build (built here with `switchKey(to: .protected)`,
+    /// the path those builds used) moves to the open key with every recording and its name.
+    @Test func faceIDKeyOfEarlierBuildsMovesToOpenKeyWithoutLosingAnything() async throws {
         let lib = try Library()
         defer { lib.cleanUp() }
         let open = try lib.keyStore.publicKey()
@@ -145,7 +148,7 @@ struct KeyModeTests {
         #expect(readable(unlocked) == ["Made with Face ID off", "Made with Face ID on"])
         #expect(unlocked.recording(first)?.title == "Interview")
 
-        // Off again: both recordings, no authentication.
+        // The 1.0 (9) move (after one authentication): both recordings, no authentication afterwards.
         try await unlocked.switchKey(to: .open, context: LAContext())
         #expect(!lib.keyStore.exists(.protected))
         let reopened = lib.open()

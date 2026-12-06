@@ -92,6 +92,10 @@ jobs:
         if: always()
         run: |
           mkdir -p shots
+          # Toolchain actually used (public on the ci-screenshots branch: no secrets in it).
+          { xcodebuild -version; swift --version 2>&1 | head -1
+            echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
+            xcrun simctl list devices booted | grep -E 'iPhone|iOS' | head -3; } > shots/toolchain.txt || true
           if [ -d TestResults.xcresult ]; then
             xcrun xcresulttool export attachments --path TestResults.xcresult --output-path shots || true
           fi

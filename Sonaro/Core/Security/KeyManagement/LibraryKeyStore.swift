@@ -18,9 +18,12 @@ enum LibraryKeySlot: String, CaseIterable, Sendable {
     /// Key created by builds before Face ID became optional: Secure Enclave with user presence
     /// (or without, on a device that had no passcode). Read once to migrate, then removed.
     case legacy
-    /// Face ID off: Secure Enclave key usable whenever the iPhone is unlocked, without a prompt.
+    /// The library key (the only one since 1.0 (9)): Secure Enclave key usable whenever the iPhone
+    /// is unlocked, without a prompt.
     case open
-    /// Face ID on: Secure Enclave key that needs Face ID / Touch ID / passcode for every use.
+    /// Face ID on, in builds 1.0 (4)–1.0 (8): Secure Enclave key that needs Face ID / Touch ID /
+    /// passcode for every use. Never created by the app any more; read once (one authentication)
+    /// to move its recordings to `open`, then removed.
     case protected
 }
 

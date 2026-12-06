@@ -1,11 +1,13 @@
 import AppIntents
 import Foundation
 
-/// Opens the app. The library stays behind Face ID / passcode as usual — this intent never
-/// reveals recordings by itself.
+/// Opens the app on the recordings list. Sonaro has no app lock since 1.0 (9), so from the Lock
+/// Screen (Action Button, Siri) iOS first asks for the iPhone's own unlock: the list is never shown
+/// on a locked iPhone.
 struct OpenRecordingsIntent: AppIntent {
     static let title: LocalizedStringResource = "Open Recordings"
     static let openAppWhenRun = true
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     init() {}
 

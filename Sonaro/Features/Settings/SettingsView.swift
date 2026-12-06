@@ -1,4 +1,3 @@
-import LocalAuthentication
 import SwiftUI
 import UIKit
 
@@ -8,8 +7,6 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var confirmingEmpty = false
-    @State private var changingFaceID = false
-    @State private var faceIDError: String?
 
     private var library: RecordingLibrary { services.library }
 
@@ -17,29 +14,6 @@ struct SettingsView: View {
         @Bindable var preferences = services.preferences
         NavigationStack {
             Form {
-                Section {
-                    Toggle(isOn: faceIDBinding) {
-                        Label(biometryName, systemImage: biometrySymbol)
-                    }
-                    .disabled(changingFaceID || services.lock.availability == .noPasscode)
-                    .accessibilityIdentifier("faceid-toggle")
-                    if services.faceIDEnabled {
-                        Picker(selection: $preferences.autoLock) {
-                            ForEach(AutoLock.allCases) { option in
-                                Text(option.title).tag(option)
-                            }
-                        } label: {
-                            Text("Require \(biometryName)")
-                        }
-                    }
-                } footer: {
-                    if services.lock.availability == .noPasscode {
-                        Text("Set a passcode for this iPhone to use \(biometryName).")
-                    } else if let faceIDError {
-                        Text(faceIDError).foregroundStyle(Theme.record)
-                    }
-                }
-
                 Section {
                     Picker(selection: $preferences.defaultMode) {
                         ForEach(RecordingMode.allCases) { mode in
@@ -106,28 +80,6 @@ struct SettingsView: View {
         }
     }
 
-    private var faceIDBinding: Binding<Bool> {
-        Binding(get: { services.faceIDEnabled }, set: { enabled in
-            guard !changingFaceID else { return }
-            changingFaceID = true
-            faceIDError = nil
-            Task {
-                defer { changingFaceID = false }
-                do {
-                    try await services.setFaceID(enabled)
-                } catch AppServices.FaceIDChangeError.recordingInProgress {
-                    faceIDError = String(localized: "Stop the current recording first.")
-                } catch AppServices.FaceIDChangeError.passcodeRequired {
-                    faceIDError = String(localized: "Set a passcode for this iPhone first.")
-                } catch AppServices.FaceIDChangeError.cancelled {
-                    faceIDError = nil
-                } catch {
-                    faceIDError = String(localized: "The setting could not be changed. Your recordings are unchanged.")
-                }
-            }
-        })
-    }
-
     private var totalSize: Int64 {
         library.recordings.reduce(0) { $0 + $1.sizeBytes }
     }
@@ -139,23 +91,6 @@ struct SettingsView: View {
         return "\(short) (\(build))"
     }
 
-    private var biometrySymbol: String {
-        switch services.lock.biometry {
-        case .faceID: "faceid"
-        case .touchID: "touchid"
-        case .opticID: "opticid"
-        default: "lock"
-        }
-    }
-
-    private var biometryName: String {
-        switch services.lock.biometry {
-        case .faceID: String(localized: "Face ID")
-        case .touchID: String(localized: "Touch ID")
-        case .opticID: String(localized: "Optic ID")
-        default: String(localized: "Passcode")
-        }
-    }
 }
 
 /// The ten languages Sonaro ships, all inside the app (nothing is downloaded). iOS picks one from

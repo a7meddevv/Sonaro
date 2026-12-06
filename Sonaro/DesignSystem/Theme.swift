@@ -7,6 +7,9 @@ enum Theme {
     static let record = Color("RecordRed")
     static let favorite = Color.yellow
     static let dockCorner: CGFloat = 32
+    /// The open recording's player: a quiet surface one step off the list background, in light and dark.
+    static let playerSurface = Color(uiColor: .secondarySystemBackground)
+    static let playerCorner: CGFloat = 22
     static let spacing: CGFloat = 16
 }
 

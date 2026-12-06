@@ -17,55 +17,55 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يحمي Face ID الوصول إلى تسجيلاتك عند تفعيله من الإعدادات."
+            "value": "يطلب Sonaro بصمة الوجه مرة واحدة فقط لتحديث التسجيلات التي كانت محمية في إصدار سابق."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在“设置”中打开面容 ID 后，它会保护对你录音的访问。"
+            "value": "Sonaro 只会请求一次面容 ID，仅用于更新之前版本中受保护的录音。"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "सेटिंग्ज़ में चालू करने पर Face ID आपकी रिकॉर्डिंग तक पहुँच को सुरक्षित रखता है।"
+            "value": "Sonaro केवल एक बार Face ID मांगता है, सिर्फ़ पिछले संस्करण में सुरक्षित की गई रिकॉर्डिंग अपडेट करने के लिए।"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Face ID protege el acceso a tus grabaciones cuando lo activas en Ajustes."
+            "value": "Sonaro pide Face ID una sola vez, solo para actualizar las grabaciones protegidas por una versión anterior."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Face ID protège l’accès à vos enregistrements quand vous l’activez dans Réglages."
+            "value": "Sonaro demande Face ID une seule fois, uniquement pour mettre à jour les enregistrements protégés par une version précédente."
           }
         },
         "bn": {
           "stringUnit": {
             "state": "translated",
-            "value": "সেটিংসে চালু করলে Face ID আপনার রেকর্ডিংয়ে প্রবেশ সুরক্ষিত রাখে।"
+            "value": "আগের সংস্করণে সুরক্ষিত রেকর্ডিং আপডেট করতে Sonaro শুধু একবার Face ID চায়।"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Face ID protege o acesso às suas gravações quando ativado em Ajustes."
+            "value": "O Sonaro pede o Face ID uma única vez, só para atualizar gravações protegidas por uma versão anterior."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Face ID melindungi akses ke rekaman Anda saat diaktifkan di Pengaturan."
+            "value": "Sonaro meminta Face ID sekali saja, hanya untuk memperbarui rekaman yang dilindungi versi sebelumnya."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "سیٹنگز میں آن کرنے پر Face ID آپ کی ریکارڈنگز تک رسائی کو محفوظ رکھتا ہے۔"
+            "value": "Sonaro صرف ایک بار Face ID مانگتا ہے، صرف پچھلے ورژن میں محفوظ کی گئی ریکارڈنگز اپ ڈیٹ کرنے کے لیے۔"
           }
         }
       }

@@ -32,14 +32,31 @@ final class ScreenTourTests: XCTestCase {
     @MainActor func testShortTourUrduLight() { shortTour(language: "ur", dark: false) }
     @MainActor func testShortTourUrduDark() { shortTour(language: "ur", dark: true) }
 
-    @MainActor func testLockScreen() {
+    /// A library from a build with Face ID on (1.0 (8) and earlier): one confirmation moves its keys,
+    /// then every recording opens and plays, and nothing asks again.
+    @MainActor func testFaceIDLibraryMovesOnceThenOpensDirectly() {
         let app = launch(language: "en", extra: ["-SonaroUITestLocked"])
+        let proceed = app.buttons["migration-continue"].firstMatch
+        XCTAssertTrue(proceed.waitForExistence(timeout: 10), "one-time confirmation shown")
+        XCTAssertFalse(rowTitle(app, "Weekly planning").exists, "nothing about recordings shown before it")
+        snap(app, "en-light-00-key-move")
+        proceed.tap()
+        XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 15), "library opens after the move")
+        XCTAssertFalse(proceed.exists, "the confirmation is gone")
+        rowTitle(app, "Interview with Sara").tap()
+        let play = app.buttons["play-pause"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntil(timeout: 10) { play.isEnabled }, "a recording made under the Face ID key still plays")
+        // Back to the foreground: no prompt again.
+        XCUIDevice.shared.press(.home)
         sleep(1)
-        snap(app, "en-light-00-lock")
+        app.activate()
+        XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["migration-continue"].exists, "never asked again")
         app.terminate()
         let arabic = launch(language: "ar", extra: ["-SonaroUITestLocked"])
-        sleep(1)
-        snap(arabic, "ar-light-00-lock")
+        XCTAssertTrue(arabic.buttons["migration-continue"].firstMatch.waitForExistence(timeout: 10))
+        snap(arabic, "ar-light-00-key-move")
     }
 
     // MARK: - Inline player
@@ -121,7 +138,7 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertTrue(waitUntil(timeout: 5) { second.label == "Pause" }, "second recording plays")
         XCTAssertEqual(app.buttons.matching(identifier: "play-pause").count, 1, "never two players")
 
-        // A tap on the open row (outside its name, which renames) closes it.
+        // A tap on the open row's header (its name too) closes it.
         closeOpenRow(app)
         XCTAssertTrue(waitUntil(timeout: 5) { !app.buttons["play-pause"].exists }, "second tap closes the player")
     }
@@ -131,11 +148,14 @@ final class ScreenTourTests: XCTestCase {
         let app = launch(language: "en")
         XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 10))
         open(app, "library")
+        XCTAssertFalse(app.buttons["record-button"].exists, "no record button in Folders")
         open(app, "scope-favorites")
         rowTitle(app, "Guitar idea").tap()
         XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "player in Favorites")
         back(app)
         open(app, "folder-Interviews")
+        XCTAssertFalse(app.buttons["record-button"].exists, "no record button in a folder")
+        snap(app, "en-light-07b-folder-no-record")
         rowTitle(app, "Interview with Sara").tap()
         XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "player in a folder")
         back(app)
@@ -157,7 +177,8 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "player in search results")
     }
 
-    /// A long list: open a row far down, scroll with it open, then close it. The row stays where it was.
+    /// A long list: open a row far down (the list scrolls just enough to show its player), scroll with
+    /// it open, then close it.
     @MainActor func testManyRecordingsScrollWithOpenPlayer() {
         let app = launch(language: "en", extra: ["-SonaroUITestManyRecordings"])
         XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 30))
@@ -174,7 +195,9 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertTrue(play.waitForExistence(timeout: 10), "player opened far down the list")
         let title = app.descendants(matching: .any)["title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertLessThan(abs(title.frame.minY - before), 80, "the list did not jump when the row opened")
+        // The list moves only as much as needed to show the opened player (never past its header).
+        XCTAssertTrue(waitUntil(timeout: 3) { title.isHittable && play.isHittable }, "header and player both in view")
+        XCTAssertLessThanOrEqual(title.frame.minY, before + 2, "the row never moves down when it opens")
         snap(app, "en-light-21-long-list-open")
         app.swipeUp()
         app.swipeDown()
@@ -244,18 +267,7 @@ final class ScreenTourTests: XCTestCase {
         sleep(2)
         snap(app, "\(prefix)-09-player-open")
 
-        // Inline rename (cancelled).
-        let title = app.descendants(matching: .any)["title"].firstMatch
-        if title.waitForExistence(timeout: 3) {
-            title.tap()
-            sleep(1)
-            snap(app, "\(prefix)-11-rename")
-            let cancel = app.toolbars.buttons.element(boundBy: 0)
-            if cancel.exists { cancel.tap() }
-            sleep(1)
-        }
-
-        // Actions menu: no tags (removed in 1.0 (8)).
+        // Actions menu: no tags (removed in 1.0 (8)); Rename opens the rename sheet (cancelled).
         let more = app.buttons["more"].firstMatch
         if more.waitForExistence(timeout: 3) {
             more.tap()
@@ -263,8 +275,18 @@ final class ScreenTourTests: XCTestCase {
             snap(app, "\(prefix)-12-menu")
             XCTAssertFalse(app.buttons["edit-details"].exists, "no tags item")
             if language == "en" { XCTAssertFalse(app.buttons["Tags"].exists, "no tags item") }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap() // dismiss the menu
-            sleep(1)
+            let rename = app.buttons["rename"].firstMatch
+            if rename.exists {
+                rename.tap()
+                sleep(1)
+                snap(app, "\(prefix)-11-rename")
+                let cancel = app.buttons["rename-cancel"].firstMatch
+                if cancel.exists { cancel.tap() }
+                sleep(1)
+            } else {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap() // dismiss the menu
+                sleep(1)
+            }
         }
 
         // Closing the row.
@@ -418,8 +440,8 @@ final class ScreenTourTests: XCTestCase {
         app.buttons["record-button"].firstMatch.tap()
     }
 
-    /// Share from the open row: notice once, then the system share sheet with the exported copy;
-    /// sharing again goes straight to the sheet.
+    /// Share from the open row: straight to the system share sheet with the exported copy (no notice
+    /// or confirmation since 1.0 (9)), and again after the sheet closed.
     @MainActor func testShareFromInlinePlayer() {
         let app = launch(language: "en")
         let row = rowTitle(app, "Weekly planning")
@@ -428,10 +450,6 @@ final class ScreenTourTests: XCTestCase {
         let share = app.buttons["share"].firstMatch
         XCTAssertTrue(share.waitForExistence(timeout: 10), "Share in the inline player")
         share.tap()
-        let notice = app.alerts.firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: 5), "one-time notice")
-        snap(app, "en-light-17-share-notice")
-        notice.buttons["Continue"].firstMatch.tap()
         let sheet = app.descendants(matching: .any)["share-sheet"].firstMatch
         // The system sheet's own identifier is not always exposed; its actions are.
         let sheetShown = {
@@ -439,6 +457,7 @@ final class ScreenTourTests: XCTestCase {
                 || app.cells["Copy"].exists || app.buttons["Copy"].exists
         }
         XCTAssertTrue(waitUntil(timeout: 10) { sheetShown() }, "system share sheet shown with the exported copy")
+        XCTAssertFalse(app.alerts.firstMatch.exists, "no notice or confirmation before sharing")
         sleep(2)
         snap(app, "en-light-18-share-sheet")
         XCTAssertFalse(app.alerts["Sharing failed"].exists, "export succeeded")
@@ -456,53 +475,80 @@ final class ScreenTourTests: XCTestCase {
         share.tap()
         let again = waitUntil(timeout: 15) { sheetShown() }
         snap(app, "en-light-20-share-again")
-        XCTAssertTrue(again, "second share goes straight to the sheet (notice shown once)")
+        XCTAssertTrue(again, "second share goes straight to the sheet")
+        XCTAssertFalse(app.alerts.firstMatch.exists, "no notice on later shares either")
     }
 
     // MARK: - Face ID, rename, large text
 
-    /// Face ID is off by default: the library opens without any lock screen or prompt.
-    @MainActor func testOpensWithoutAuthenticationByDefault() {
+    /// No app lock (1.0 (9)): the library opens at launch with no prompt, and Settings has no Face ID.
+    @MainActor func testOpensWithoutAuthenticationAndNoFaceIDSetting() {
         let app = launch(language: "en")
         XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 10), "library open at launch")
-        XCTAssertFalse(app.staticTexts["Sonaro is locked"].exists)
+        XCTAssertFalse(app.buttons["migration-continue"].exists, "no confirmation without an old Face ID key")
         XCTAssertFalse(app.buttons["lock"].exists, "no manual lock button")
-    }
-
-    /// Turning Face ID on and off in Settings keeps the library open and readable.
-    @MainActor func testFaceIDToggle() {
-        let app = launch(language: "en")
-        XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 10))
         app.buttons["settings"].tap()
-        let toggle = app.switches["faceid-toggle"].firstMatch
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        XCTAssertEqual(toggle.value as? String, "0", "off by default")
-        flip(toggle)
-        XCTAssertTrue(waitUntil(timeout: 10) { (toggle.value as? String) == "1" }, "turned on")
-        snap(app, "en-light-settings-faceid-on")
-        flip(toggle)
-        XCTAssertTrue(waitUntil(timeout: 10) { (toggle.value as? String) == "0" }, "turned off")
-        app.buttons["done"].firstMatch.tap()
-        XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 5), "recordings still listed")
-        rowTitle(app, "Weekly planning").tap()
-        let play = app.buttons["play-pause"].firstMatch
-        XCTAssertTrue(play.waitForExistence(timeout: 10))
-        XCTAssertTrue(waitUntil(timeout: 10) { play.isEnabled }, "old recording still opens after on/off")
+        XCTAssertTrue(app.buttons["done"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["faceid-toggle"].exists, "no Face ID setting")
+        XCTAssertFalse(app.staticTexts["Face ID"].exists, "no Face ID row")
+        snap(app, "en-light-settings-no-faceid")
     }
 
-    /// Tap the name of the open recording: the whole name is selected, typing replaces it, Return saves.
-    @MainActor func testRenameInline() {
+    /// The whole header opens the row: the name, the date, and the empty space beside them. Tapping
+    /// the name never shows a keyboard; a second tap on the header closes the row.
+    @MainActor func testWholeRowOpensAndNameNeverRenames() {
+        let app = launch(language: "en")
+        let name = rowTitle(app, "Weekly planning")
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        let before = name.frame
+        name.tap()
+        let play = app.buttons["play-pause"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "a tap on the name opens the player")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "no keyboard from tapping the name")
+        XCTAssertFalse(app.textFields["title-field"].exists, "no text field from tapping the name")
+        let title = app.descendants(matching: .any)["title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.frame.minX, before.minX, accuracy: 1, "the name stays where it was")
+        XCTAssertEqual(title.frame.minY, before.minY, accuracy: 2, "the name does not move when the row opens")
+        title.tap()
+        XCTAssertTrue(waitUntil(timeout: 5) { !play.exists }, "a tap on the open row's name closes it")
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        // Empty space at the far side of the row, away from any text.
+        let row = rowTitle(app, "Interview with Sara")
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+            .withOffset(CGVector(dx: app.frame.width * 0.7, dy: row.frame.maxY + 8)).tap()
+        XCTAssertTrue(app.buttons["play-pause"].firstMatch.waitForExistence(timeout: 10), "empty space in the row opens it")
+        // Open and close quickly several times: always ends in a consistent state.
+        for _ in 0..<4 {
+            closeOpenRow(app)
+            rowTitle(app, "Interview with Sara").tap()
+        }
+        XCTAssertTrue(waitUntil(timeout: 5) { app.buttons.matching(identifier: "play-pause").count == 1 }, "one player after fast taps")
+        snap(app, "en-light-09c-after-fast-toggles")
+    }
+
+    /// Rename only from the menu: a small sheet with the whole name selected and the keyboard up;
+    /// typing replaces it, Return saves, the new name shows everywhere and in search.
+    @MainActor func testRenameFromMenu() {
         let app = launch(language: "en")
         let row = rowTitle(app, "Weekly planning")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
-        let title = app.descendants(matching: .any)["title"].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
-        title.tap()
+        let more = app.buttons["more"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        more.tap()
+        let rename = app.buttons["rename"].firstMatch
+        XCTAssertTrue(rename.waitForExistence(timeout: 5), "Rename in the row menu")
+        rename.tap()
         let field = app.textFields["title-field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "inline field")
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "rename field")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "keyboard up at once")
+        XCTAssertFalse(app.buttons["record-button"].exists, "record button hidden while typing")
         sleep(1)
+        snap(app, "en-light-11b-rename-sheet")
         field.typeText("Team sync\n")
+        XCTAssertTrue(waitUntil(timeout: 5) { !field.exists }, "sheet closed after saving")
         XCTAssertTrue(app.descendants(matching: .any)["title"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(app.descendants(matching: .any)["title"].firstMatch.label, "Team sync", "name replaced, not appended")
         let search = app.searchFields.firstMatch
@@ -517,17 +563,39 @@ final class ScreenTourTests: XCTestCase {
         let row = rowTitle(app, "Interview with Sara")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.press(forDuration: 1.2)
-        let rename = app.buttons["إعادة تسمية"].firstMatch
+        let rename = app.buttons["rename"].firstMatch
         XCTAssertTrue(rename.waitForExistence(timeout: 5), "Rename in the context menu")
         rename.tap()
-        let field = app.alerts.textFields.firstMatch
+        let field = app.textFields["title-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40))
+        sleep(1)
         field.typeText("مقابلة سارة")
-        snap(app, "ar-light-rename-alert")
-        app.alerts.buttons["rename-save"].firstMatch.tap()
+        snap(app, "ar-light-rename-sheet")
+        app.buttons["rename-save"].firstMatch.tap()
         XCTAssertTrue(rowTitle(app, "مقابلة سارة").waitForExistence(timeout: 5), "Arabic name saved")
+    }
+
+    /// The record button never rides above the keyboard: it disappears while search is typing and
+    /// comes back, with no empty space left, when the keyboard goes.
+    @MainActor func testRecordButtonHiddenWhileKeyboardIsUp() {
+        let app = launch(language: "en")
+        let record = app.buttons["record-button"].firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 10))
+        let search = app.searchFields.firstMatch
+        search.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(waitUntil(timeout: 3) { !record.exists }, "record button hidden while the keyboard is up")
+        snap(app, "en-light-03b-search-keyboard")
+        search.typeText("guitar\n") // Search: the keyboard goes away
+        sleep(1)
+        if app.keyboards.firstMatch.exists {
+            app.swipeDown()
+            sleep(1)
+        }
+        if !app.keyboards.firstMatch.exists {
+            XCTAssertTrue(record.waitForExistence(timeout: 5), "record button back after the keyboard closed")
+        }
+        snap(app, "en-light-03c-search-done")
     }
 
     /// Largest accessibility text size: screenshots for overlap and truncation review.
@@ -548,10 +616,7 @@ final class ScreenTourTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// Taps the open row just below its name (the date line): closes the player. A tap on the name
-    /// itself renames.
-    /// A recording's name in a list: a closed row exposes it as a button (it opens the player),
-    /// the open row as the rename button, other places as text.
+    /// A recording's name in a list (text with the button trait: it opens or closes the player).
     @MainActor private func rowTitle(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         let types = [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.staticText.rawValue]
         return app.descendants(matching: .any)
@@ -562,7 +627,7 @@ final class ScreenTourTests: XCTestCase {
     @MainActor private func closeOpenRow(_ app: XCUIApplication) {
         let title = app.descendants(matching: .any)["title"].firstMatch
         guard title.exists else { return }
-        title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.9)).tap()
+        title.tap() // the whole header toggles; the name never renames
     }
 
     /// Taps the switch itself (a tap on a row's label does not toggle it).

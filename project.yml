@@ -50,7 +50,8 @@ targets:
         UIRequiresFullScreen: true
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: "Sonaro uses the microphone only while you are recording."
-        NSFaceIDUsageDescription: "Face ID protects access to your recordings when you turn it on in Settings."
+        # Only for the one-time key move of people who turned Face ID on before 1.0 (9).
+        NSFaceIDUsageDescription: "Sonaro asks for Face ID once, only to update recordings protected by an earlier version."
         # ProMotion: allow up to 120 Hz for the timer and waveform.
         CADisableMinimumFrameDurationOnPhone: true
         # Home Screen Quick Action (touch and hold the app icon).

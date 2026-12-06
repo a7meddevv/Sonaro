@@ -45,16 +45,20 @@ struct IntegrationTests {
     }
 
     @MainActor @Test func publishedStateFollowsTheEngine() {
-        RecorderStatePublisher.publish(state: .preparing, recordedSeconds: 0)
+        RecorderStatePublisher.publish(state: .preparing, recordedSeconds: 0, hasAudio: false)
         #expect(SharedRecorderState.read().phase == .starting)   // never "recording" before it is
-        RecorderStatePublisher.publish(state: .recording, recordedSeconds: 3)
+        // The engine runs but no sample has arrived yet: still "starting" on every surface.
+        RecorderStatePublisher.publish(state: .recording, recordedSeconds: 0, hasAudio: false)
+        #expect(SharedRecorderState.read().phase == .starting)
+        #expect(SharedRecorderState.read().timerStart == nil)
+        RecorderStatePublisher.publish(state: .recording, recordedSeconds: 3, hasAudio: true)
         let recording = SharedRecorderState.read()
         #expect(recording.phase == .recording)
         #expect(abs((recording.timerStart ?? .distantPast).timeIntervalSinceNow + 3) < 1)
-        RecorderStatePublisher.publish(state: .paused, recordedSeconds: 4)
+        RecorderStatePublisher.publish(state: .paused, recordedSeconds: 4, hasAudio: true)
         #expect(SharedRecorderState.read().phase == .paused)
         #expect(SharedRecorderState.read().timerStart == nil)
-        RecorderStatePublisher.publish(state: .idle, recordedSeconds: 0)
+        RecorderStatePublisher.publish(state: .idle, recordedSeconds: 0, hasAudio: false)
         #expect(!SharedRecorderState.read().isActive)
     }
 }

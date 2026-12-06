@@ -67,39 +67,40 @@ struct RecordWidgetContent: View {
 
     private var timerColor: Color { state.phase == .recording ? .primary : .secondary }
 
-    /// State on top, the timer in the middle, the stop mark centred below.
+    /// Reading order by importance: the state (small, one line), the time (large, fixed-width digits so
+    /// it never shifts), then the stop mark, centred where the thumb lands.
     private var smallActive: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             WidgetPhaseLabel(phase: state.phase)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Spacer(minLength: 2)
             WidgetDuration(state: state)
-                .font(.system(size: 32, weight: .light).monospacedDigit())
+                .font(.system(size: 34, weight: .light).monospacedDigit())
                 .foregroundStyle(timerColor)
                 .lineLimit(1)
-                .minimumScaleFactor(0.55)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 2)
+            Spacer(minLength: 4)
+            WidgetStopButton(phase: state.phase, size: 56)
                 .frame(maxWidth: .infinity)
-            Spacer(minLength: 2)
-            WidgetStopButton(phase: state.phase, size: 58)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    /// State and timer on the leading side, the stop mark on the trailing side.
+    /// State and time on the leading side, aligned on one edge; the stop mark on the trailing side.
     private var mediumActive: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
                 WidgetPhaseLabel(phase: state.phase)
                 WidgetDuration(state: state)
-                    .font(.system(size: 46, weight: .light).monospacedDigit())
+                    .font(.system(size: 48, weight: .light).monospacedDigit())
                     .foregroundStyle(timerColor)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.55)
+                    .minimumScaleFactor(0.6)
             }
-            Spacer(minLength: 0)
-            WidgetStopButton(phase: state.phase, size: 84)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            WidgetStopButton(phase: state.phase, size: 80)
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 4)
     }
 }
 
@@ -145,21 +146,36 @@ struct StartButton: View {
         }
     }
 
+    /// The record mark is the face. Small: the mark, with one word under it. Medium: the mark, and
+    /// beside it the app name above the action, on one leading edge.
     @ViewBuilder
     private var face: some View {
         Group {
             if wide {
                 HStack(spacing: 18) {
-                    RecordGlyph(isStop: false, size: 88, red: WidgetStyle.red)
-                    Text("Record")
-                        .font(.title2.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                    RecordGlyph(isStop: false, size: 84, red: WidgetStyle.red)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: "Sonaro")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Text("Record")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(.primary)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 6)
             } else {
-                RecordGlyph(isStop: false, size: 100, red: WidgetStyle.red)
+                VStack(spacing: 8) {
+                    RecordGlyph(isStop: false, size: 86, red: WidgetStyle.red)
+                    Text("Record")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

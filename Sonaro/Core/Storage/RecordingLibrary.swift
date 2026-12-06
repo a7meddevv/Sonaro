@@ -166,9 +166,11 @@ final class RecordingLibrary {
 
     enum KeySwitchError: Error {
         case notLoaded
+        /// The new keyring did not open with the new key, or lost a key: nothing old was deleted.
+        case verificationFailed
     }
 
-    /// Moves the library to the key in `target` (Face ID on: `.protected`, off: `.open`), or tidies up
+    /// Moves the library to the key in `target` (since 1.0 (9) always `.open`), or tidies up
     /// the current one (`target` == active slot: folds keys of inactive slots into the keyring).
     ///
     /// Order (each step is safe to interrupt; the next launch finishes or repeats it):
@@ -211,11 +213,15 @@ final class RecordingLibrary {
                     }
                     try keyringStore.save(keyring, publicKey: publicKey)
                     try indexStore.save(snapshot, publicKey: publicKey)
+                    let newPrivate = try keyStore.privateKey(target, context: context)
+                    // Before anything old is deleted: the saved keyring must open with the new key and
+                    // hold every collected key (an empty keyring is stored as no file).
+                    let reopened = try keyringStore.load(privateKeys: [newPrivate]) ?? LibraryKeyring()
+                    guard reopened == keyring else { throw KeySwitchError.verificationFailed }
                     try keyStore.activate(target)
                     // Every recording these keys could open is now in the keyring. Files none of them
                     // could open stay unreadable either way.
                     for (slot, _) in available where slot != target { keyStore.delete(slot) }
-                    let newPrivate = try keyStore.privateKey(target, context: context)
                     continuation.resume(returning: RecordingKeys(keyring: keyring,
                                                                  privateKeys: [(slot: target, key: newPrivate)]))
                 } catch {

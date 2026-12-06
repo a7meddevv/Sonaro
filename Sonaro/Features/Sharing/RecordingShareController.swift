@@ -5,7 +5,7 @@ import UIKit
 /// Share a recording as a lossless audio file (see `AudioExporter`). The copy is prepared only when
 /// the person taps Share, in the background, with progress and cancel for long recordings; the
 /// system share sheet then offers it, and the copy is deleted when the sheet closes, on cancel or
-/// failure, when the library locks, and at the next launch. The original is never changed.
+/// failure, and at the next launch. The original is never changed.
 /// Nothing here uses the network: the share sheet's targets are chosen by the person.
 @MainActor
 @Observable
@@ -21,8 +21,6 @@ final class RecordingShareController {
     /// Shown only when preparing takes a moment, so short recordings go straight to the sheet.
     var showsProgress = false
     var errorMessage: String?
-    /// The one-time notice that a shared copy is not protected by Sonaro.
-    var pendingNotice: RecordingSummary?
 
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var exportTask: Task<(folder: URL, files: [URL]), Error>?
@@ -30,12 +28,6 @@ final class RecordingShareController {
     /// Held until the sheet closes, so a refused presentation can be detected and retried.
     @ObservationIgnored private var sheet: UIViewController?
     @ObservationIgnored private var sheetShown = false
-    @ObservationIgnored private let defaults: UserDefaults
-    private static let noticeKey = "share.unprotectedNoticeShown"
-
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-    }
 
     /// Preparing the copy (the share sheet is not up yet).
     func isBusy(with id: UUID) -> Bool {
@@ -47,19 +39,9 @@ final class RecordingShareController {
     func share(_ recording: RecordingSummary, services: AppServices) {
         // A sheet closed in a way that did not report back (it is no longer on screen): tidy up.
         if case .presenting = phase, sheetShown, sheet?.presentingViewController == nil { finish() }
-        guard phase == .idle, services.lock.isUnlocked else { return }
-        if !defaults.bool(forKey: Self.noticeKey) {
-            pendingNotice = recording
-            return
-        }
-        start(recording, services: services)
-    }
-
-    /// After the one-time notice.
-    func confirmNotice(services: AppServices) {
-        defaults.set(true, forKey: Self.noticeKey)
-        guard let recording = pendingNotice else { return }
-        pendingNotice = nil
+        guard phase == .idle, services.access.isOpen else { return }
+        // No notice or confirmation (1.0 (9)): what a shared copy is, is explained in the privacy
+        // policy and SECURITY.md, not before every share.
         start(recording, services: services)
     }
 
@@ -119,7 +101,7 @@ final class RecordingShareController {
     }
 
     /// Presents the system sheet once nothing else is appearing or disappearing (UIKit silently
-    /// refuses a presentation during another one, e.g. while the notice alert is closing), then
+    /// refuses a presentation during another one, e.g. while a menu is closing), then
     /// checks that it really appeared. Gives up after about three seconds and deletes the copy.
     private func presentShareSheet(attempt: Int = 0) {
         guard let ready, case .presenting(let id) = phase else { return finish() }
@@ -244,7 +226,7 @@ private final class DismissObserver: NSObject, UIAdaptivePresentationControllerD
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { completion() }
 }
 
-/// Progress sheet, error alert and the one-time notice, attached once at the root.
+/// Progress sheet (long recordings only) and the error alert, attached once at the root.
 struct RecordingShareModifier: ViewModifier {
     @Environment(AppServices.self) private var services
 
@@ -261,13 +243,6 @@ struct RecordingShareModifier: ViewModifier {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(sharing.errorMessage ?? "")
-            }
-            .alert("Share a copy", isPresented: Binding(get: { sharing.pendingNotice != nil },
-                                                        set: { if !$0 { sharing.pendingNotice = nil } })) {
-                Button("Continue") { sharing.confirmNotice(services: services) }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Sonaro shares an unencrypted copy in its original quality. Once shared, that copy is not protected by Sonaro.")
             }
     }
 }

@@ -34,10 +34,11 @@ final class LiveActivityController {
         activity = try Activity.request(attributes: RecordingActivityAttributes(), content: content, pushType: nil)
     }
 
-    func engineDidChange(state: RecorderState, recordedSeconds: TimeInterval) {
+    /// `hasAudio`: real samples have arrived; until then the activity says "Starting…".
+    func engineDidChange(state: RecorderState, recordedSeconds: TimeInterval, hasAudio: Bool) {
         let phase: RecordingActivityAttributes.ContentState.Phase
         switch state {
-        case .recording: phase = .recording
+        case .recording: phase = hasAudio ? .recording : .starting
         case .paused: phase = .paused
         case .interrupted: phase = .interrupted
         case .finalizing: phase = .saving

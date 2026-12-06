@@ -15,6 +15,9 @@ struct RecordGlyph: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    /// Tinted and clear Home Screens render widgets as monochrome layers: no hairline there (it would
+    /// become a tinted line); the ring and the accent-coloured disc keep the mark readable.
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
         let m = RecordGlyphMetrics(size: size)
@@ -35,7 +38,7 @@ struct RecordGlyph: View {
     }
 
     private var edge: Color? {
-        guard colorScheme == .light else { return nil }
+        guard colorScheme == .light, renderingMode == .fullColor else { return nil }
         return Color.black.opacity(contrast == .increased ? 0.4 : 0.2)
     }
 }

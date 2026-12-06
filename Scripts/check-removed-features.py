@@ -6,7 +6,12 @@ Checks (by file and symbol, so the result does not depend on any language):
 - no tag editing, tag search, tag filters or tag badges (the stored `tags` field may stay, unread);
 - Home Screen and Lock Screen widgets offer no pause or resume (the Live Activity, Shortcuts and
   the app keep them);
-- the recorder still has its flag button, and the app still pauses and resumes.
+- the recorder still has its flag button, and the app still pauses and resumes;
+- (1.0 (9)) no app lock: no Face ID setting, lock screen, auto-lock or privacy cover, and biometric
+  authentication only in the one-time key move (`LibraryAccess`);
+- (1.0 (9)) no notice or confirmation before sharing;
+- (1.0 (9)) tapping a recording's name never renames it (no in-place title editor);
+- (1.0 (9)) the idle record button only on the main list, and hidden while the keyboard is up.
 
 Usage: python3 Scripts/check-removed-features.py [repo-root]
 """
@@ -34,7 +39,7 @@ def swift_sources(*dirs):
 
 # Pages that must not exist.
 for gone in ["RecordingDetailView", "DiagnosticsView", "EditRecordingView", "TimelineView.swift",
-             "MarkersView", "AdvancedSettingsView"]:
+             "MarkersView", "AdvancedSettingsView", "LockView", "AppLock"]:
     for path, _ in swift_sources("Sonaro", "SonaroWidgets"):
         if os.path.basename(path).startswith(gone.replace(".swift", "")) and path.endswith(".swift"):
             problems.append(f"{path}: removed page is back ({gone})")
@@ -49,6 +54,20 @@ for path, text in app:
         problems.append(f"{path}: tags are read for display or search")
     if re.search(r'"(Diagnostics|Advanced)"', text) and os.sep + "Features" + os.sep in os.sep + path:
         problems.append(f"{path}: a Diagnostics or Advanced entry is back")
+
+    if re.search(r'(AutoLock|PrivacyCover|faceIDEnabled|setFaceID|lockNow|EditableTitle|pendingNotice|confirmNotice)', text):
+        problems.append(f"{path}: app lock, share notice or in-place title editing is back")
+    if re.search(r'"(faceid-toggle|Sonaro is locked|Share a copy|Unlock with Face ID)"', text):
+        problems.append(f"{path}: a removed Face ID or share-notice string is back")
+    if "evaluatePolicy" in text and not path.endswith("LibraryAccess.swift"):
+        problems.append(f"{path}: biometric authentication outside the one-time key move")
+
+root_view = read("Sonaro/App/SonaroApp.swift")
+for needed, what in [("RecorderDock(visibility:", "screen-based record button visibility"),
+                     ("keyboard.isVisible", "record button hidden while the keyboard is up"),
+                     ("path.isEmpty", "idle record button only on the main list")]:
+    if needed not in root_view:
+        problems.append(f"Sonaro/App/SonaroApp.swift: {what} is missing")
 
 widget = read("SonaroWidgets/RecordWidget.swift")
 for intent in ["PauseRecordingIntent", "ResumeRecordingIntent"]:

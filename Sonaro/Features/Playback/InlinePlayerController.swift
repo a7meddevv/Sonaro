@@ -47,14 +47,14 @@ final class InlinePlayerController {
         if services.player.loadedID != nil { services.player.unload() }
     }
 
-    /// Recordings that left the list (deleted, erased, library locked).
+    /// Recordings that left the list (deleted, erased).
     func forget(_ ids: Set<UUID>, services: AppServices) {
         if let expandedID, ids.contains(expandedID) { collapse(services: services) }
         for id in ids { overviews[id] = nil }
         recent.removeAll { ids.contains($0) }
     }
 
-    /// Everything, e.g. when the library locks: nothing that revealed a recording stays in memory.
+    /// Everything: nothing that revealed a recording stays in memory.
     func reset(services: AppServices) {
         collapse(services: services)
         overviews = [:]
@@ -62,7 +62,7 @@ final class InlinePlayerController {
     }
 
     private func load(_ recording: RecordingSummary, id: UUID, services: AppServices) async {
-        guard recording.integrity != .unreadable, let context = services.lock.context else { return }
+        guard recording.integrity != .unreadable, let context = services.access.context else { return }
         if services.player.loadedID != id {
             do {
                 let source = try await services.library.playbackSource(for: id, context: context)

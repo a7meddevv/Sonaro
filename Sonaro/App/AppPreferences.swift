@@ -7,8 +7,9 @@ import Observation
 final class AppPreferences {
     private enum Key {
         static let defaultMode = "recording.defaultMode"
-        static let autoLock = "security.autoLock"
-        static let removed = ["recording.showsTechnicalDetails"]
+        /// Settings of removed features: "show technical details" (before 1.0 (4)), the Face ID
+        /// auto-lock delay and the share notice flag (before 1.0 (9)).
+        static let removed = ["recording.showsTechnicalDetails", "security.autoLock", "share.unprotectedNoticeShown"]
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -18,39 +19,15 @@ final class AppPreferences {
         didSet { defaults.set(defaultMode.rawValue, forKey: Key.defaultMode) }
     }
 
-    /// With Face ID on: how long Sonaro may stay in the background before it locks again.
-    var autoLock: AutoLock {
-        didSet { defaults.set(autoLock.rawValue, forKey: Key.autoLock) }
-    }
-
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         defaultMode = defaults.string(forKey: Key.defaultMode).flatMap(RecordingMode.init(rawValue:)) ?? .maximumQuality
-        autoLock = AutoLock(rawValue: defaults.integer(forKey: Key.autoLock)) ?? .immediately
-        // Builds before 1.0 (4) stored a "show technical details" switch; the Advanced page is gone.
+        // Preferences of removed features are deleted (the Advanced page, the Face ID lock).
         for key in Key.removed { defaults.removeObject(forKey: key) }
     }
 }
 
-/// When Sonaro locks again after leaving it (Face ID on only). Locking the iPhone always locks it.
-enum AutoLock: Int, CaseIterable, Identifiable {
-    case immediately = 0
-    case oneMinute = 60
-    case fiveMinutes = 300
-
-    var id: Int { rawValue }
-    var seconds: TimeInterval { TimeInterval(rawValue) }
-
-    var title: LocalizedStringResource {
-        switch self {
-        case .immediately: "Immediately"
-        case .oneMinute: "After 1 minute"
-        case .fiveMinutes: "After 5 minutes"
-        }
-    }
-}
-
-/// Navigation destinations inside the unlocked library.
+/// Navigation destinations inside the library.
 enum Route: Hashable {
     /// Favorites, Recently Deleted and folders.
     case library

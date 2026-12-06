@@ -10,18 +10,19 @@ import WidgetKit
 enum RecorderStatePublisher {
     private static var last: SharedRecorderState?
 
-    static func publish(state: RecorderState, recordedSeconds: TimeInterval) {
+    /// `hasAudio`: real samples have arrived. Until then a running engine is published as starting.
+    static func publish(state: RecorderState, recordedSeconds: TimeInterval, hasAudio: Bool) {
         var shared = SharedRecorderState()
         switch state {
         case .idle, .failed: shared.phase = .idle
         case .preparing: shared.phase = .starting
-        case .recording: shared.phase = .recording
+        case .recording: shared.phase = hasAudio ? .recording : .starting
         case .paused: shared.phase = .paused
         case .interrupted: shared.phase = .interrupted
         case .finalizing: shared.phase = .saving
         }
         shared.elapsed = recordedSeconds
-        shared.timerStart = state == .recording ? Date().addingTimeInterval(-recordedSeconds) : nil
+        shared.timerStart = shared.phase == .recording ? Date().addingTimeInterval(-recordedSeconds) : nil
         switch AVAudioApplication.shared.recordPermission {
         case .granted: shared.microphoneAllowed = true
         case .denied: shared.microphoneAllowed = false
