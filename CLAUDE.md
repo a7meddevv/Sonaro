@@ -81,8 +81,16 @@ docs/                      spec, security, roadmap, build guide
 - Playback is inline: one `InlinePlayerController` (in `AppServices`) opens one row at a time in every
   list; there is no player page. Only the open row's `TimelineView` reads playback time, so the list
   never redraws on time ticks.
-- Markers are removed from every surface (1.0 (7)). `RecordingEvent.marker` stays readable in old
-  recordings and is never shown; do not delete the case.
+- Flags (1.0 (8)): the recorder has a flag button (`engine.addMarker()` → encrypted `RecordingEvent.marker`
+  at the captured-frame position). Saved flags appear only as small marks under the inline player's
+  waveform (tap = seek). No Timeline/Markers page, no marker list, no marker widget/control/shortcut.
+- Tags are removed (1.0 (8)): no tag UI, editing, search or filters. `RecordingUserInfo.tags` stays in
+  the encrypted index so older files decode; never read for display or search.
+- Record button: one shared mark, `RecordGlyph` (Integrations/Shared: white ring, red disc ↔ red
+  rounded square), used by `RecordButton` in the app and by the widgets and Live Activity. The stop
+  square appears only once real samples arrived (`engine.hasAudio`); animations never delay the engine.
+- Widgets (Home Screen and Lock Screen) have no pause/resume (1.0 (8)); the app, the Live Activity,
+  Shortcuts and Siri keep them. `Scripts/check-removed-features.py` (CI) guards these removals.
 - Language: iOS chooses it (system language or the per-app setting). Settings › Language only opens
   the system settings page. Never add an in-app language switcher, flags or downloaded strings.
 - Waveforms and the audio timeline stay left-to-right in Arabic and Urdu; everything else mirrors.

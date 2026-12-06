@@ -90,6 +90,13 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertTrue(wave.exists, "player waveform")
         wave.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(waitUntil(timeout: 3) { (wave.value as? String) != "0:00" }, "seek moved the position")
+
+        // Flags added while recording (seeded at 0:12 and 0:40) sit under the waveform; a tap jumps there.
+        let flags = app.buttons.matching(identifier: "flag-mark")
+        XCTAssertEqual(flags.count, 2, "both flags of the recording are shown")
+        app.buttons["Flag at 0:12"].tap()
+        XCTAssertTrue(waitUntil(timeout: 3) { (wave.value as? String) == "0:12" }, "tapping a flag seeks to it")
+        snap(app, "en-light-player-flags")
     }
 
     /// Opening another recording closes the first and stops its playback; a second tap on the open
@@ -248,20 +255,16 @@ final class ScreenTourTests: XCTestCase {
             sleep(1)
         }
 
-        // Actions menu and the tags sheet.
+        // Actions menu: no tags (removed in 1.0 (8)).
         let more = app.buttons["more"].firstMatch
         if more.waitForExistence(timeout: 3) {
             more.tap()
             sleep(1)
             snap(app, "\(prefix)-12-menu")
-            let edit = app.buttons["edit-details"].firstMatch
-            if edit.waitForExistence(timeout: 3) {
-                edit.tap()
-                sleep(1)
-                snap(app, "\(prefix)-13-edit")
-                app.buttons["cancel"].firstMatch.tap()
-                sleep(1)
-            }
+            XCTAssertFalse(app.buttons["edit-details"].exists, "no tags item")
+            if language == "en" { XCTAssertFalse(app.buttons["Tags"].exists, "no tags item") }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap() // dismiss the menu
+            sleep(1)
         }
 
         // Closing the row.
@@ -276,7 +279,11 @@ final class ScreenTourTests: XCTestCase {
             record.tap()
             sleep(3)
             snap(app, "\(prefix)-14-recording")
-            XCTAssertFalse(app.buttons["flag.fill"].exists, "no marker button")
+            let flag = app.buttons["flag"].firstMatch
+            XCTAssertTrue(flag.exists, "flag button while recording")
+            flag.tap()
+            sleep(1)
+            snap(app, "\(prefix)-14b-flagged")
             let pause = app.buttons["pause.fill"].firstMatch
             if pause.exists {
                 pause.tap()
@@ -330,6 +337,50 @@ final class ScreenTourTests: XCTestCase {
             sleep(2)
         }
         app.terminate()
+    }
+
+    // MARK: - Record button, flag
+
+    /// The record button keeps its ring and turns from a disc into the stop square only once audio
+    /// really arrives, and back after saving; the flag button appears only while recording and adds
+    /// a flag per tap without stopping anything. Element screenshots are kept as a sequence so the
+    /// morph can be reviewed frame by frame (the Simulator captures a few frames, not every one).
+    @MainActor func testRecordButtonMorphAndFlag() throws {
+        let app = launch(language: "en")
+        let record = app.buttons["record-button"].firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 10))
+        XCTAssertEqual(record.label, "Start recording")
+        XCTAssertFalse(app.buttons["flag"].exists, "no flag button before recording")
+        keep(record.screenshot(), "en-light-record-button-0-idle")
+        record.tap()
+        for frame in 1...4 { keep(record.screenshot(), "en-light-record-button-\(frame)-morph") }
+        guard app.descendants(matching: .any)["live-waveform"].firstMatch.waitForExistence(timeout: 10) else {
+            throw XCTSkip("This Simulator offers no audio input, so recording cannot start.")
+        }
+        XCTAssertTrue(waitUntil(timeout: 10) { record.label == "Stop and save recording" }, "stop square once audio arrives")
+        sleep(1)
+        keep(record.screenshot(), "en-light-record-button-5-stop")
+
+        let flag = app.buttons["flag"].firstMatch
+        XCTAssertTrue(flag.exists, "flag button while recording")
+        flag.tap()
+        XCTAssertTrue(waitUntil(timeout: 3) { (flag.value as? String) == "1 flag" }, "first flag added")
+        flag.tap()
+        XCTAssertTrue(waitUntil(timeout: 3) { (flag.value as? String) == "2 flags" }, "second flag added")
+        XCTAssertEqual(record.label, "Stop and save recording", "flagging does not stop the recording")
+        snap(app, "en-light-14c-two-flags")
+
+        // Pause and resume stay in the app.
+        app.buttons["pause.fill"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["play.fill"].waitForExistence(timeout: 3), "paused")
+        app.buttons["play.fill"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["pause.fill"].waitForExistence(timeout: 3), "resumed")
+
+        record.tap()
+        XCTAssertTrue(waitUntil(timeout: 15) { record.label == "Start recording" }, "back to the disc after saving")
+        sleep(1)
+        keep(record.screenshot(), "en-light-record-button-6-saved")
+        XCTAssertFalse(app.buttons["flag"].exists, "no flag button after recording")
     }
 
     // MARK: - Live waveform, share

@@ -76,7 +76,7 @@ cannot be read otherwise); the library then moves to the `open` slot (Face ID of
 again. Users can turn Face ID on in Settings.
 
 ## Library index (`Library/index.snri`, version 1)
-Titles, folders, tags, favourites and Recently Deleted dates are kept in one encrypted file instead of
+Titles, folders, favourites, Recently Deleted dates (and tags from builds before 1.0 (8), kept unread) are kept in one encrypted file instead of
 SQLite, because SQLite would put plaintext metadata on disk (invariant 3).
 `"SNRI" | version u16 | blob(ephemeral P-256 public key) | blob(sealed index key) | AES-256-GCM(JSON)`.
 - Every save draws a new random 256-bit index key and wraps it to the library public key with the same

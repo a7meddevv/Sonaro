@@ -9,6 +9,10 @@ struct RecorderDock: View {
     var showsIdleButton = true
 
     @Environment(AppServices.self) private var services
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The record button is one element across idle and recording: it glides from the bottom to the
+    /// middle of the controls while the panel opens around it.
+    @Namespace private var button
 
     private var engine: ProfessionalAudioEngine { services.engine }
     private var isActive: Bool { engine.state.isActive }
@@ -16,31 +20,35 @@ struct RecorderDock: View {
     var body: some View {
         VStack(spacing: 0) {
             if isActive {
-                ActiveRecorderView()
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                ActiveRecorderView(button: button)
+                    .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 24)),
+                                            removal: .opacity.combined(with: .offset(y: 24))))
             } else if showsIdleButton {
                 idleButton
-                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity)
-        .animation(.spring(response: 0.42, dampingFraction: 0.86), value: isActive)
+        // Visual only: the engine has already started (or stopped) when this runs.
+        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.3, dampingFraction: 0.86), value: isActive)
     }
 
     private var idleButton: some View {
         RecordButton(phase: .idle) {
             Task { await services.startRecording() }
         }
+        .matchedGeometryEffect(id: "record-button", in: button)
         .padding(.bottom, 12)
         .padding(.top, 6)
     }
 }
 
-/// Recording in progress, kept minimal: timer, live waveform, pause/resume and stop/save, and a
+/// Recording in progress, kept minimal: timer, live waveform, flag, stop/save and pause/resume, and a
 /// status line or warning only when there is something to say. Timer and waveform each redraw in their own `TimelineView` from the
 /// engine's captured-frame clock; the rest of the panel (and the screen behind it) redraws only
 /// when the recorder state changes. The engine itself is never driven by this view.
 private struct ActiveRecorderView: View {
+    var button: Namespace.ID
     @Environment(AppServices.self) private var services
 
     private var engine: ProfessionalAudioEngine { services.engine }
@@ -69,32 +77,86 @@ private struct ActiveRecorderView: View {
         .padding(.bottom, 4)
     }
 
-    /// Follows the engine: the stop square only once it records.
+    /// Follows the engine: the stop square only once real audio arrived.
     private var buttonPhase: RecordButtonPhase {
         switch engine.state {
         case .preparing: .starting
         case .finalizing: .saving
-        case .recording, .paused, .interrupted: .recording
+        case .recording, .paused, .interrupted: engine.hasAudio ? .recording : .starting
         case .idle, .failed: .idle
         }
     }
 
-    /// Two controls, centred as a pair: pause/resume and the stop button (the record button's
-    /// recording phase). Nothing else, so no gap hints at a missing control.
+    private var settling: Bool { engine.state == .preparing || engine.state == .finalizing }
+
+    /// Flag on the leading side, stop/save in the middle, pause/resume on the trailing side. The
+    /// side controls fade in once the engine runs, so starting looks like the button opening up.
     private var controls: some View {
-        HStack(spacing: 36) {
+        HStack(spacing: 0) {
+            FlagButton(engine: engine)
+                .modifier(SideControlEntrance(visible: engine.state != .preparing))
+                .frame(maxWidth: .infinity)
+                .disabled(settling)
+            RecordButton(phase: buttonPhase) {
+                Task { await engine.stop() }
+            }
+            .matchedGeometryEffect(id: "record-button", in: button)
+            .disabled(settling)
             RoundControl(systemImage: isPaused ? "play.fill" : "pause.fill",
                          label: isPaused ? "Resume recording" : "Pause recording", size: 58) {
                 isPaused ? engine.resume() : engine.pause()
             }
-            .disabled(engine.state == .preparing || engine.state == .finalizing)
+            .modifier(SideControlEntrance(visible: engine.state != .preparing))
+            .frame(maxWidth: .infinity)
+            .disabled(settling)
             .sensoryFeedback(.selection, trigger: isPaused)
-            RecordButton(phase: buttonPhase) {
-                Task { await engine.stop() }
-            }
-            .disabled(engine.state == .preparing || engine.state == .finalizing)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// Flag and pause appear beside the record button once the engine runs (not while it is starting):
+/// a short fade and a slight grow, or a plain fade with Reduce Motion. Visual only.
+private struct SideControlEntrance: ViewModifier {
+    var visible: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(visible ? 1 : 0)
+            .scaleEffect(visible || reduceMotion ? 1 : 0.8)
+            .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.3, dampingFraction: 0.85), value: visible)
+    }
+}
+
+/// Flags the current moment. A short bounce and a filled flag confirm it; nothing opens and the
+/// timer and waveform are untouched. iOS mutes haptics while the microphone records (Sonaro does
+/// not override that, so no vibration reaches the audio), so the confirmation is visual.
+private struct FlagButton: View {
+    var engine: ProfessionalAudioEngine
+
+    var body: some View {
+        RoundControl(systemImage: engine.markerCount > 0 ? "flag.fill" : "flag",
+                     label: "Flag this moment", size: 58, identifier: "flag") {
+            engine.addMarker()
+        }
+        .symbolEffect(.bounce, value: engine.markerCount)
+        .overlay(alignment: .topTrailing) {
+            if engine.markerCount > 0 {
+                Text(engine.markerCount, format: .number)
+                    .font(.caption2.weight(.bold).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 5)
+                    .frame(minWidth: 18, minHeight: 18)
+                    .background(Theme.record, in: Capsule())
+                    .contentTransition(.numericText())
+                    .offset(x: 4, y: -4)
+                    .transition(.scale.combined(with: .opacity))
+                    .accessibilityHidden(true)
+            }
+        }
+        .animation(.snappy(duration: 0.2), value: engine.markerCount)
+        .accessibilityValue(Text("\(engine.markerCount) flags"))
     }
 }
 

@@ -50,6 +50,9 @@ struct RecordWidgetView: View {
 }
 
 /// The widget's face for one size (also rendered by the widget snapshot tests).
+/// Idle: the record mark alone. Active: state, the system timer and the stop mark. No pause or
+/// resume on widgets (both stay in the app, the Live Activity, Shortcuts and Siri); a recording
+/// paused in the app shows Paused and its recorded length, never as recording.
 struct RecordWidgetContent: View {
     var state: SharedRecorderState
     var family: WidgetFamily
@@ -62,57 +65,61 @@ struct RecordWidgetContent: View {
         }
     }
 
-    /// Phase, timer and the two controls, each in its own corner of the square.
+    private var timerColor: Color { state.phase == .recording ? .primary : .secondary }
+
+    /// State on top, the timer in the middle, the stop mark centred below.
     private var smallActive: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(spacing: 0) {
             WidgetPhaseLabel(phase: state.phase)
-            Spacer(minLength: 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 2)
             WidgetDuration(state: state)
-                .font(.system(size: 34, weight: .light).monospacedDigit())
-                .foregroundStyle(state.phase == .recording ? Color.primary : Color.secondary)
+                .font(.system(size: 32, weight: .light).monospacedDigit())
+                .foregroundStyle(timerColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Spacer(minLength: 4)
-            WidgetControls(phase: state.phase, size: 44)
+                .frame(maxWidth: .infinity)
+            Spacer(minLength: 2)
+            WidgetStopButton(phase: state.phase, size: 58)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// Timer on the left, controls on the right.
+    /// State and timer on the leading side, the stop mark on the trailing side.
     private var mediumActive: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 WidgetPhaseLabel(phase: state.phase)
                 WidgetDuration(state: state)
-                    .font(.system(size: 44, weight: .light).monospacedDigit())
-                    .foregroundStyle(state.phase == .recording ? Color.primary : Color.secondary)
+                    .font(.system(size: 46, weight: .light).monospacedDigit())
+                    .foregroundStyle(timerColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.55)
             }
             Spacer(minLength: 0)
-            WidgetControls(phase: state.phase, size: 56)
+            WidgetStopButton(phase: state.phase, size: 84)
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 6)
     }
 }
 
-/// Pause or resume, and stop & save. Hidden while starting or saving (nothing to control yet).
-struct WidgetControls: View {
+/// Stop & save: the record mark in its stop form (white ring, red rounded square), as in the app.
+/// While starting or saving there is nothing to stop yet: the mark shows the disc, not as a button.
+struct WidgetStopButton: View {
     var phase: SharedRecorderState.Phase
     var size: CGFloat
 
     var body: some View {
-        HStack(spacing: size * 0.25) {
-            if phase == .recording || phase == .paused || phase == .interrupted {
-                PauseResumeButton(phase: phase, size: size)
-                if size < 50 { Spacer(minLength: 0) }
-                WidgetIntentButton(intent: StopRecordingIntent(), systemImage: "stop.fill",
-                                   label: "Stop and save recording", size: size, tint: WidgetStyle.red)
-            } else {
-                // Starting or saving: nothing to control yet (widgets cannot animate a spinner).
-                Color.clear.frame(width: size, height: size)
+        if phase == .recording || phase == .paused || phase == .interrupted {
+            Button(intent: StopRecordingIntent()) {
+                RecordGlyph(isStop: true, size: size, red: WidgetStyle.red)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Stop and save recording"))
+        } else {
+            RecordGlyph(isStop: false, size: size, red: WidgetStyle.red)
+                .opacity(0.5)
+                .accessibilityHidden(true)
         }
     }
 }
@@ -120,7 +127,7 @@ struct WidgetControls: View {
 /// Starts a recording. Runs the intent in the background when iOS allows it; otherwise (microphone
 /// not yet allowed, Live Activities off, or a background start already failed on this build — see
 /// `WidgetStartRoute`) opens Sonaro, which starts recording at once with no second tap.
-/// Only the face changed in 1.0 (7); the route logic is the one confirmed on device in 1.0 (6).
+/// Only the face changed in 1.0 (7) and 1.0 (8); the route logic is the one confirmed on device in 1.0 (6).
 struct StartButton: View {
     var state: SharedRecorderState
     var wide: Bool
@@ -143,7 +150,7 @@ struct StartButton: View {
         Group {
             if wide {
                 HStack(spacing: 18) {
-                    WidgetRecordFace(size: 84)
+                    RecordGlyph(isStop: false, size: 88, red: WidgetStyle.red)
                     Text("Record")
                         .font(.title2.weight(.semibold))
                         .lineLimit(1)
@@ -152,30 +159,11 @@ struct StartButton: View {
                 }
                 .padding(.horizontal, 8)
             } else {
-                WidgetRecordFace(size: 96)
+                RecordGlyph(isStop: false, size: 100, red: WidgetStyle.red)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
-    }
-}
-
-/// The record button as drawn in the app: a red disc in a thin ring. Accentable, so it follows a
-/// tinted or clear Home Screen.
-struct WidgetRecordFace: View {
-    var size: CGFloat
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .strokeBorder(.secondary.opacity(0.35), lineWidth: max(2, size * 0.035))
-            Circle()
-                .fill(WidgetStyle.red)
-                .padding(size * 0.1)
-                .widgetAccentable()
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
     }
 }
 
@@ -189,7 +177,8 @@ struct WidgetPhaseLabel: View {
                 Circle().fill(WidgetStyle.red).frame(width: 8, height: 8)
                 Text("Recording")
             case .paused, .interrupted:
-                Image(systemName: "pause.circle.fill")
+                Image(systemName: "pause.fill")
+                    .font(.caption.weight(.bold))
                 Text("Paused")
             case .saving:
                 Text("Saving…")
@@ -222,45 +211,6 @@ struct WidgetDuration: View {
         }
         .multilineTextAlignment(.center)
         .environment(\.layoutDirection, .leftToRight)
-    }
-}
-
-struct PauseResumeButton: View {
-    var phase: SharedRecorderState.Phase
-    var size: CGFloat
-
-    var body: some View {
-        if phase == .recording {
-            WidgetIntentButton(intent: PauseRecordingIntent(), systemImage: "pause.fill", label: "Pause recording", size: size)
-        } else {
-            WidgetIntentButton(intent: ResumeRecordingIntent(), systemImage: "play.fill", label: "Resume recording", size: size)
-        }
-    }
-}
-
-struct WidgetIntentButton<Intent: AppIntent>: View {
-    var intent: Intent
-    var systemImage: String
-    var label: LocalizedStringKey
-    var size: CGFloat
-    var tint: Color?
-
-    var body: some View {
-        Button(intent: intent) {
-            Image(systemName: systemImage)
-                .font(.system(size: size * 0.36, weight: .semibold))
-                .foregroundStyle(tint == nil ? Color.primary : Color.white)
-                .frame(width: size, height: size)
-                .background {
-                    if let tint {
-                        Circle().fill(tint).widgetAccentable()
-                    } else {
-                        Circle().fill(.fill.secondary)
-                    }
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(label))
     }
 }
 

@@ -8,7 +8,7 @@ enum LibraryIndexError: Error, Equatable {
     case unreadable
 }
 
-/// The user's organisation of the library (titles, folders, tags, favourites, Recently Deleted),
+/// The user's organisation of the library (titles, folders, favourites, Recently Deleted),
 /// kept in one encrypted file. No plaintext metadata ever reaches the disk.
 ///
 /// File `index.snri`, version 1:

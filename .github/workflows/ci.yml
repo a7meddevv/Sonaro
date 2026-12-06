@@ -26,6 +26,9 @@ jobs:
       - name: Localization check (ten languages)
         run: python3 Scripts/check-localizations.py .
 
+      - name: Removed-feature check (tags, pages, widget pause/resume)
+        run: python3 Scripts/check-removed-features.py .
+
       - name: Select newest stable Xcode
         run: |
           XCODE=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -1)

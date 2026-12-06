@@ -59,60 +59,198 @@
         }
       }
     },
-    "Add tag": {
+    "%lld flags": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld flag"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld flags"
+                }
+              }
+            }
+          }
+        },
         "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إضافة وسم"
+          "variations": {
+            "plural": {
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا علامات"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "علامة واحدة"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "علامتان"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld علامات"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld علامة"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld علامة"
+                }
+              }
+            }
           }
         },
         "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加标签"
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 个标记"
+                }
+              }
+            }
           }
         },
         "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "टैग जोड़ें"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld निशान"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld निशान"
+                }
+              }
+            }
           }
         },
         "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir etiqueta"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld marca"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld marcas"
+                }
+              }
+            }
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter un tag"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld repère"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld repères"
+                }
+              }
+            }
           }
         },
         "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ট্যাগ যোগ করুন"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld টি চিহ্ন"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld টি চিহ্ন"
+                }
+              }
+            }
           }
         },
         "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adicionar tag"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld marca"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld marcas"
+                }
+              }
+            }
           }
         },
         "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tambah tag"
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tanda"
+                }
+              }
+            }
           }
         },
         "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ٹیگ شامل کریں"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld نشان"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld نشان"
+                }
+              }
+            }
           }
         }
       }
@@ -1534,64 +1672,6 @@
         }
       }
     },
-    "Edit Details": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعديل التفاصيل"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编辑详细信息"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "विवरण संपादित करें"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editar detalles"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier les détails"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "বিস্তারিত সম্পাদনা"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editar detalhes"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit Detail"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تفصیلات میں ترمیم"
-          }
-        }
-      }
-    },
     "Empty Folder": {
       "localizations": {
         "ar": {
@@ -2194,60 +2274,118 @@
         }
       }
     },
-    "Folder": {
+    "Flag at %@": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "المجلد"
+            "value": "علامة عند %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "文件夹"
+            "value": "%@ 处的标记"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "फ़ोल्डर"
+            "value": "%@ पर निशान"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carpeta"
+            "value": "Marca en %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dossier"
+            "value": "Repère à %@"
           }
         },
         "bn": {
           "stringUnit": {
             "state": "translated",
-            "value": "ফোল্ডার"
+            "value": "%@-এ চিহ্ন"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pasta"
+            "value": "Marca em %@"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Folder"
+            "value": "Tanda di %@"
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "فولڈر"
+            "value": "%@ پر نشان"
+          }
+        }
+      }
+    },
+    "Flag this moment": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضع علامة على هذه اللحظة"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标记此刻"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस पल को चिह्नित करें"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar este momento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marquer ce moment"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এই মুহূর্ত চিহ্নিত করুন"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar este momento"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tandai momen ini"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس لمحے پر نشان لگائیں"
           }
         }
       }
@@ -3467,6 +3605,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "نام"
+          }
+        }
+      }
+    },
+    "Names and folders were reset. Your recordings are not affected. The unreadable file was kept.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُعيد ضبط الأسماء والمجلدات. تسجيلاتك لم تتأثر. احتُفظ بالملف غير المقروء."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称和文件夹已重置。你的录音未受影响。无法读取的文件已保留。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नाम और फ़ोल्डर रीसेट कर दिए गए। आपकी रिकॉर्डिंग पर कोई असर नहीं पड़ा। न पढ़ी जा सकने वाली फ़ाइल रखी गई है।"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se restablecieron los nombres y las carpetas. Tus grabaciones no se han visto afectadas. Se conservó el archivo ilegible."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les noms et les dossiers ont été réinitialisés. Vos enregistrements ne sont pas touchés. Le fichier illisible a été conservé."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "নাম ও ফোল্ডার রিসেট করা হয়েছে। আপনার রেকর্ডিং প্রভাবিত হয়নি। অপঠনযোগ্য ফাইলটি রাখা হয়েছে।"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os nomes e as pastas foram redefinidos. Suas gravações não foram afetadas. O arquivo ilegível foi mantido."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nama dan folder telah diatur ulang. Rekaman Anda tidak terpengaruh. File yang tidak dapat dibaca tetap disimpan."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نام اور فولڈر ری سیٹ کر دیے گئے۔ آپ کی ریکارڈنگز متاثر نہیں ہوئیں۔ ناقابلِ مطالعہ فائل محفوظ رکھی گئی ہے۔"
           }
         }
       }
@@ -6315,64 +6511,6 @@
         }
       }
     },
-    "Remove tag %@": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إزالة الوسم %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除标签 %@"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "टैग %@ हटाएँ"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quitar etiqueta %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retirer le tag %@"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ট্যাগ %@ সরান"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remover tag %@"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hapus tag %@"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ٹیگ %@ ہٹائیں"
-          }
-        }
-      }
-    },
     "Rename": {
       "localizations": {
         "ar": {
@@ -8869,64 +9007,6 @@
         }
       }
     },
-    "Tags": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الوسوم"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "标签"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "टैग"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etiquetas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tags"
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ট্যাগ"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tags"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tag"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ٹیگز"
-          }
-        }
-      }
-    },
     "Tap the record button to start.": {
       "localizations": {
         "ar": {
@@ -9503,64 +9583,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس ریکارڈنگ میں کوئی آڈیو نہیں۔"
-          }
-        }
-      }
-    },
-    "Titles, folders and tags were reset. Your recordings are not affected. The unreadable file was kept.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أُعيد ضبط العناوين والمجلدات والوسوم. لم تتأثر تسجيلاتك، واحتُفظ بالملف غير المقروء."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "标题、文件夹和标签已重置。你的录音不受影响，无法读取的文件已保留。"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "शीर्षक, फ़ोल्डर और टैग रीसेट हो गए। आपकी रिकॉर्डिंग पर असर नहीं पड़ा। न पढ़ी जा सकने वाली फ़ाइल रखी गई है।"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se restablecieron los títulos, carpetas y etiquetas. Tus grabaciones no se ven afectadas. Se conservó el archivo ilegible."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les titres, dossiers et tags ont été réinitialisés. Vos enregistrements ne sont pas touchés. Le fichier illisible a été conservé."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "শিরোনাম, ফোল্ডার ও ট্যাগ রিসেট হয়েছে। আপনার রেকর্ডিং প্রভাবিত হয়নি। অপাঠযোগ্য ফাইলটি রাখা হয়েছে।"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Títulos, pastas e tags foram redefinidos. Suas gravações não foram afetadas. O arquivo ilegível foi mantido."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Judul, folder, dan tag diatur ulang. Rekaman Anda tidak terpengaruh. File yang tidak terbaca disimpan."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عنوانات، فولڈرز اور ٹیگز ری سیٹ ہو گئے۔ آپ کی ریکارڈنگز متاثر نہیں ہوئیں۔ ناقابلِ مطالعہ فائل رکھ لی گئی ہے۔"
           }
         }
       }
@@ -10493,60 +10515,60 @@
         }
       }
     },
-    "Your last change to titles, folders or tags may be lost when the app closes.": {
+    "Your last change to names or folders may be lost when the app closes.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "قد يضيع آخر تغيير على العناوين أو المجلدات أو الوسوم عند إغلاق التطبيق."
+            "value": "قد تُفقد آخر تغييراتك على الأسماء أو المجلدات عند إغلاق التطبيق."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关闭 App 时，你对标题、文件夹或标签的最后一次更改可能会丢失。"
+            "value": "关闭 App 时，你对名称或文件夹的最近更改可能会丢失。"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ऐप बंद होने पर शीर्षक, फ़ोल्डर या टैग में आपका आख़िरी बदलाव खो सकता है।"
+            "value": "ऐप बंद होने पर नामों या फ़ोल्डरों में आपका पिछला बदलाव खो सकता है।"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu último cambio en títulos, carpetas o etiquetas podría perderse al cerrar la app."
+            "value": "Es posible que tu último cambio en nombres o carpetas se pierda al cerrar la app."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre dernière modification des titres, dossiers ou tags pourrait être perdue à la fermeture de l’app."
+            "value": "Votre dernière modification des noms ou des dossiers risque d’être perdue à la fermeture de l’app."
           }
         },
         "bn": {
           "stringUnit": {
             "state": "translated",
-            "value": "অ্যাপ বন্ধ হলে শিরোনাম, ফোল্ডার বা ট্যাগে আপনার শেষ পরিবর্তন হারিয়ে যেতে পারে।"
+            "value": "অ্যাপ বন্ধ হলে নাম বা ফোল্ডারে আপনার শেষ পরিবর্তন হারিয়ে যেতে পারে।"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sua última alteração em títulos, pastas ou tags pode se perder quando o app fechar."
+            "value": "Sua última alteração em nomes ou pastas pode ser perdida quando o app for fechado."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Perubahan terakhir Anda pada judul, folder, atau tag mungkin hilang saat app ditutup."
+            "value": "Perubahan terakhir Anda pada nama atau folder mungkin hilang saat app ditutup."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "ایپ بند ہونے پر عنوانات، فولڈرز یا ٹیگز میں آپ کی آخری تبدیلی ضائع ہو سکتی ہے۔"
+            "value": "ایپ بند ہونے پر ناموں یا فولڈرز میں آپ کی آخری تبدیلی ضائع ہو سکتی ہے۔"
           }
         }
       }

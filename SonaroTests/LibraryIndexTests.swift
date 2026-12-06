@@ -93,11 +93,8 @@ struct LibraryIndexTests {
         #expect(index.expired(now: now) == [old])
     }
 
-    @Test func tagsAreTrimmedAndDeduplicated() {
-        #expect(LibraryIndex.normalizedTags([" Work ", "work", "", "  ", "عربي", "Ideas"]) == ["Work", "عربي", "Ideas"])
-    }
-
-    @Test func searchMatchesTitleTagsAndFolder() {
+    /// Tags from builds before 1.0 (8) stay in the index (nothing is lost) but are no longer searched.
+    @Test func searchMatchesTitleAndFolderNotOldTags() {
         var summary = RecordingSummary(id: UUID(),
                                        metadata: RecordingMetadata(createdAt: Date(), name: "Recording 1", mode: .maximumQuality,
                                                                    inputName: "iPhone Microphone", inputPortType: "MicrophoneBuiltIn"),
@@ -106,7 +103,7 @@ struct LibraryIndexTests {
         summary.info = RecordingUserInfo(title: "Lecture", tags: ["physics"])
         #expect(summary.title == "Lecture")
         #expect(summary.matches("lect", folderName: nil))
-        #expect(summary.matches("PHYS", folderName: nil))
+        #expect(!summary.matches("PHYS", folderName: nil))
         #expect(summary.matches("uni", folderName: "University"))
         #expect(!summary.matches("Recording 1", folderName: nil))
     }

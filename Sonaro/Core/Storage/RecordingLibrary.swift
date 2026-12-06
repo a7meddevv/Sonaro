@@ -4,7 +4,7 @@ import LocalAuthentication
 import Observation
 
 /// Decrypted view of the recording library. Exists in memory only while the app is unlocked.
-/// Organisation (titles, folders, tags, favourites, Recently Deleted) lives in the encrypted
+/// Organisation (titles, folders, favourites, Recently Deleted) lives in the encrypted
 /// library index; the recording files themselves are never rewritten.
 @MainActor
 @Observable
@@ -45,10 +45,6 @@ final class RecordingLibrary {
 
     var recentlyDeleted: [RecordingSummary] {
         recordings.filter(\.isDeleted).sorted { ($0.info.deletedAt ?? .distantPast) > ($1.info.deletedAt ?? .distantPast) }
-    }
-
-    var allTags: [String] {
-        LibraryIndex.normalizedTags(active.flatMap(\.info.tags)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     func folder(_ id: UUID?) -> RecordingFolder? {
@@ -246,10 +242,6 @@ final class RecordingLibrary {
     func move(_ ids: Set<UUID>, to folderID: UUID?) {
         guard folderID == nil || folder(folderID) != nil else { return }
         update(ids) { $0.folderID = folderID }
-    }
-
-    func setTags(_ id: UUID, _ tags: [String]) {
-        update([id]) { $0.tags = LibraryIndex.normalizedTags(tags) }
     }
 
     /// Moves recordings to Recently Deleted. Nothing is erased yet.

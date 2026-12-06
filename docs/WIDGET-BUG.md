@@ -1,7 +1,7 @@
 # Widget record button did nothing (TestFlight 1.0 (4), still in 1.0 (5))
 
 Status: **confirmed fixed on the owner's iPhone in 1.0 (6)** (recording from the widget works).
-1.0 (7) redesigns the widget's look only: the intents, the Live-Activity-before-microphone order
+1.0 (7) and 1.0 (8) change the widget's look only (1.0 (8): record mark with a white ring, no pause/resume buttons on widgets): the intents, the Live-Activity-before-microphone order
 and the self-correcting open-app route are unchanged. The Diagnostics page was removed in 1.0 (7);
 the same stages still go to the unified log (Console on a Mac). Widgets, Live Activities and background audio cannot be exercised
 in the CI Simulator.

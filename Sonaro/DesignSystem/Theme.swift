@@ -54,10 +54,15 @@ enum RecordButtonPhase: Equatable {
     case saving
 }
 
-/// One plain red circle: no ring, border, gradient, shadow or glow. While recording a white rounded
-/// square (stop) grows inside it; starting and saving show a small spinner instead, so the button
-/// never claims a recording that has not started. Instant press feedback and a light haptic on
-/// tap; the morph is a short spring, or a cross-fade with Reduce Motion.
+/// Sonaro's signature record button, the same component on the home screen and in the recorder:
+/// a white ring that never moves or resizes, and a red disc that morphs into a red rounded square
+/// (stop) once the engine really records, and back into a disc when it stops (`RecordGlyph`).
+///
+/// The tap gets an instant answer (press scale and a light haptic) and the action starts at once;
+/// nothing waits for an animation. While starting, the disc shrinks slightly under a spinner, so the
+/// button never claims a recording that has not started; if starting fails the phase returns to
+/// idle and the disc grows back. When recording really begins the ring gives one short pulse.
+/// With Reduce Motion the morph is a quick cross-fade-length change and there is no pulse.
 struct RecordButton: View {
     var phase: RecordButtonPhase
     var size: CGFloat = 76
@@ -66,6 +71,7 @@ struct RecordButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
     @State private var taps = 0
+    @State private var starts = 0
 
     var body: some View {
         Button {
@@ -73,13 +79,8 @@ struct RecordButton: View {
             action()
         } label: {
             ZStack {
-                Circle()
-                    .fill(Theme.record)
-                RoundedRectangle(cornerRadius: size * 0.07, style: .continuous)
-                    .fill(.white)
-                    .frame(width: size * 0.3, height: size * 0.3)
-                    .scaleEffect(phase == .recording ? 1 : (reduceMotion ? 1 : 0.2))
-                    .opacity(phase == .recording ? 1 : 0)
+                RecordGlyph(isStop: phase == .recording, size: size, red: Theme.record)
+                    .scaleEffect(phase == .starting && !reduceMotion ? 0.96 : 1)
                 if phase == .starting || phase == .saving {
                     ProgressView()
                         .tint(.white)
@@ -87,15 +88,25 @@ struct RecordButton: View {
                         .transition(.opacity)
                 }
             }
+            .keyframeAnimator(initialValue: 1.0, trigger: starts) { content, scale in
+                content.scaleEffect(scale)
+            } keyframes: { _ in
+                SpringKeyframe(1.05, duration: 0.12)
+                SpringKeyframe(1.0, duration: 0.24)
+            }
             .frame(width: size, height: size)
             .opacity(isEnabled || phase != .idle ? 1 : 0.4)
             .contentShape(Circle())
         }
         .buttonStyle(PressableStyle())
-        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.3, dampingFraction: 0.8), value: phase)
+        .animation(reduceMotion ? .easeInOut(duration: 0.12) : .spring(response: 0.28, dampingFraction: 0.82), value: phase)
+        .onChange(of: phase) { old, new in
+            if new == .recording, old != .recording, !reduceMotion { starts += 1 }
+        }
         .sensoryFeedback(.impact(weight: .light), trigger: taps)
         .accessibilityLabel(label)
         .accessibilityIdentifier("record-button")
+        .accessibilityValue(phase == .recording ? Text("Recording") : Text(verbatim: ""))
     }
 
     private var label: Text {
@@ -122,6 +133,7 @@ struct RoundControl: View {
     var systemImage: String
     var label: LocalizedStringKey
     var size: CGFloat = 54
+    var identifier: String?
     var action: () -> Void
 
     var body: some View {
@@ -135,7 +147,7 @@ struct RoundControl: View {
         .buttonStyle(PressableStyle())
         .foregroundStyle(.primary)
         .accessibilityLabel(Text(label))
-        .accessibilityIdentifier(systemImage)
+        .accessibilityIdentifier(identifier ?? systemImage)
     }
 }
 

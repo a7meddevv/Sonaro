@@ -13,6 +13,11 @@ final class ProfessionalAudioEngine {
     private(set) var input: InputDescription?
     private(set) var captureFormat: CaptureWriter.Format?
     private(set) var segmentCount = 0
+    /// Flags added to the current recording (drives the flag button's confirmation only).
+    private(set) var markerCount = 0
+    /// True once real samples of the current recording reached the capture ring. The record button
+    /// shows stop only from then on, never on the engine's word alone.
+    private(set) var hasAudio = false
     var mode: RecordingMode = .maximumQuality
 
     let monitor = LevelMonitor()
@@ -135,7 +140,10 @@ final class ProfessionalAudioEngine {
             input = description
             captureFormat = format
             segmentCount = 1
+            markerCount = 0
+            hasAudio = false
             transition(to: .recording)
+            watchForFirstSamples()
         } catch let failure as EngineFailure {
             AudioSessionConfigurator.deactivate()
             transition(to: .failed(failure))
@@ -181,6 +189,15 @@ final class ProfessionalAudioEngine {
             store.upgradeProtection(id)
             onRecordingSaved?(id)
         }
+    }
+
+    /// Flags the current moment of the recording. The writer stores it as an encrypted `.marker`
+    /// event at the number of frames captured so far (pauses excluded), on its own queue: the audio
+    /// tap, the timer and the waveform are not touched.
+    func addMarker() {
+        guard state == .recording || state == .paused else { return }
+        writer?.record(.marker)
+        markerCount += 1
     }
 
     func acknowledgeFailure() {
@@ -390,7 +407,20 @@ final class ProfessionalAudioEngine {
         return true
     }
 
+    /// Polls (main actor, every 10 ms) until the tap has delivered audio or the recording ended.
+    /// Never touches the tap.
+    private func watchForFirstSamples() {
+        Task { @MainActor [weak self] in
+            while true {
+                guard let self, self.state.isActive else { return }
+                if self.capturedSeconds > 0 { self.hasAudio = true; return }
+                try? await Task.sleep(for: .milliseconds(10))
+            }
+        }
+    }
+
     private func clearActiveRecording() {
+        hasAudio = false
         writer = nil
         ring = nil
         clock.reset()

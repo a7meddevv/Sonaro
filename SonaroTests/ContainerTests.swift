@@ -233,6 +233,11 @@ struct LoaderTests {
         #expect(abs(summary.duration - 3.0) < 0.0001)
         #expect(summary.segmentCount == 2)
         #expect(summary.events.count == 2)
+        // Flags land on the recording's own timeline: segment 1 starts after segment 0's two seconds.
+        let flags = summary.events.filter { $0.event.kind == .marker }.map(\.seconds).sorted()
+        #expect(flags.count == 2)
+        #expect(abs(flags[0] - 10.0 / 48_000) < 0.0001)
+        #expect(abs(flags[1] - (2.0 + 10.0 / 48_000)) < 0.0001)
     }
 
     @Test func unfinishedRecordingIsReportedAsRecovered() throws {

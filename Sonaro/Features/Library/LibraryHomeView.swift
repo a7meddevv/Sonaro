@@ -159,12 +159,12 @@ private struct LibraryStatusAlerts: ViewModifier {
             .alert("Your library organisation could not be read", isPresented: $library.indexWasReset) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Titles, folders and tags were reset. Your recordings are not affected. The unreadable file was kept.")
+                Text("Names and folders were reset. Your recordings are not affected. The unreadable file was kept.")
             }
             .alert("Changes could not be saved", isPresented: $library.saveFailed) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Your last change to titles, folders or tags may be lost when the app closes.")
+                Text("Your last change to names or folders may be lost when the app closes.")
             }
     }
 }

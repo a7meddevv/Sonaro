@@ -21,7 +21,7 @@ struct SegmentFinal: Codable, Equatable, Sendable {
 /// Something that happened during a recording. Nothing is hidden from the user.
 struct RecordingEvent: Codable, Equatable, Sendable, Identifiable {
     enum Kind: String, Codable, Sendable {
-        /// Written by builds before 1.0 (7). Still read (older recordings keep their data), never shown.
+        /// A flag added while recording (the flag button). Shown as a small tick on the player's waveform.
         case marker
         case paused
         case resumed
@@ -93,7 +93,7 @@ struct RecordingSummary: Identifiable, Equatable, Sendable {
     var events: [TimelineEvent]
     /// Description of structural damage found while scanning, if any.
     var damageNote: String?
-    /// Organisation from the encrypted library index (title, folder, tags, favourite, deleted).
+    /// Organisation from the encrypted library index (title, folder, favourite, deleted).
     var info = RecordingUserInfo()
 }
 
@@ -104,6 +104,8 @@ struct RecordingUserInfo: Codable, Equatable, Sendable {
     /// Replaces the name stored in the recording; nil keeps the original.
     var title: String?
     var folderID: UUID?
+    /// Tags written by builds before 1.0 (8). Kept so older index files decode unchanged; never shown,
+    /// searched or edited.
     var tags: [String] = []
     var isFavorite = false
     /// Set when moved to Recently Deleted; the recording is erased 30 days later.
@@ -131,17 +133,6 @@ struct LibraryIndex: Codable, Equatable, Sendable {
         }
     }
 
-    /// Trims, de-duplicates (case-insensitively) and drops empty tags, keeping the user's order.
-    static func normalizedTags(_ tags: [String]) -> [String] {
-        var seen = Set<String>()
-        var result: [String] = []
-        for tag in tags {
-            let trimmed = tag.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty, seen.insert(trimmed.lowercased()).inserted else { continue }
-            result.append(trimmed)
-        }
-        return result
-    }
 }
 
 extension RecordingSummary {
@@ -149,9 +140,9 @@ extension RecordingSummary {
     var title: String { info.title ?? metadata.name }
     var isDeleted: Bool { info.deletedAt != nil }
 
-    /// Case- and diacritic-insensitive match on title, tags, folder name and input name.
+    /// Case- and diacritic-insensitive match on title, folder name and input name.
     func matches(_ query: String, folderName: String?) -> Bool {
-        let fields = [title, metadata.inputName] + info.tags + [folderName].compactMap { $0 }
+        let fields = [title, metadata.inputName] + [folderName].compactMap { $0 }
         return fields.contains { $0.localizedStandardContains(query) }
     }
 }

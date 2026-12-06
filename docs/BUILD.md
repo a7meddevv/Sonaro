@@ -72,6 +72,13 @@ Report results back; they go into `docs/ROADMAP.md` as Device-tested.
 - **UI tests, 1.0 (7)**: full tours EN/AR light/dark, a short tour per other language (zh-Hans, hi,
   es, fr, bn, pt-BR, id, ur, and ur dark), inline player (open/play/seek/speed, only one row open and
   playing, every list, 60 recordings with an open player, share from the inline player).
+- **1.0 (8) additions**: `testRecordButtonMorphAndFlag` (button label idle → stop only after audio →
+  idle after saving, two flags added while recording without stopping it, pause/resume in the app,
+  element screenshots of the button kept as a frame sequence), flags under the inline waveform and
+  tap-to-seek on a seeded flag, no tags item in the actions menu; unit tests for flag positions on the
+  recording timeline across segments and the record mark's proportions;
+  `Scripts/check-removed-features.py` (CI) fails if tags, the player/Timeline/Diagnostics/Advanced
+  pages or widget pause/resume come back, or if the flag button or in-app pause/resume disappear.
 - **Widget snapshots (CI)**: `SonaroWidgetSnapshots` renders the Home Screen, Lock Screen and Live
   Activity views (idle/recording/paused) in all ten languages, plus dark for en/ar/ur, as
   screenshots. These are pictures of the SwiftUI views, not of a real Home Screen.
@@ -79,7 +86,20 @@ Report results back; they go into `docs/ROADMAP.md` as Device-tested.
   recording, Secure Enclave and Face ID, file protection, real microphone levels, smoothness at
   120 Hz, the share sheet's targets. Screenshots are not proof of smooth motion.
 
-## 7. Device checklist for 1.0 (7)
+## 7. Device checklist for 1.0 (8) (includes 1.0 (7))
+- Record button: on the home screen and in the recorder the white ring stays still; tapping record
+  gives instant feedback, the disc turns into the red rounded square only when recording really
+  starts, and turns back into a disc after saving. Check light mode (the ring must stay visible),
+  dark mode, and with Reduce Motion on (no pulse, quick change).
+- Flag: while recording, tap the flag (left of stop) several times: the flag bounces and its count
+  grows; timer and waveform keep going. Open the recording: small red flags under the waveform at
+  those moments; tapping one jumps there. Note: iOS mutes haptics while recording, so there is no
+  vibration.
+- Tags: nowhere (menus, rows, search). An older recording that had tags still opens and plays.
+- Widgets: no pause or resume on any widget size; while recording: state, timer and the stop mark.
+  Pause in the app → the widget shows Paused with the recorded length and still offers stop.
+  The Live Activity still has pause/resume. Recording from the widget must still start with one tap.
+
 - Widget: the checklist in `docs/WIDGET-BUG.md` (recording from the widget must still start with one
   tap); check the new look on light, dark and tinted Home Screens, small and medium, idle/recording/paused.
 - Inline player: tap a recording → it opens in place; tap the header again → it closes. Open another

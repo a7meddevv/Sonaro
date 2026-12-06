@@ -110,7 +110,7 @@ private struct DurationText: View {
     }
 }
 
-/// Round controls: pause or resume, and stop & save.
+/// Pause or resume (kept here: only the widgets dropped them), and stop & save.
 private struct ActivityControls: View {
     var phase: RecordingActivityAttributes.ContentState.Phase
     var size: CGFloat
@@ -125,8 +125,12 @@ private struct ActivityControls: View {
                     RoundIntentButton(intent: ResumeRecordingIntent(), systemImage: "play.fill",
                                       label: "Resume", size: size)
                 }
-                RoundIntentButton(intent: StopRecordingIntent(), systemImage: "stop.fill", label: "Stop",
-                                  size: size, tint: WidgetStyle.red)
+                // Stop & save in Sonaro's own form: the record mark with its rounded square.
+                Button(intent: StopRecordingIntent()) {
+                    RecordGlyph(isStop: true, size: size, red: WidgetStyle.red)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Stop"))
             }
         }
     }

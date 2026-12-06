@@ -20,7 +20,6 @@ struct RecordingsListView: View {
     @State private var folderName = ""
     @State private var moveTargets = Set<UUID>()
     @State private var showingSettings = false
-    @State private var editingDetails: UUID?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var library: RecordingLibrary { services.library }
@@ -100,9 +99,6 @@ struct RecordingsListView: View {
             .refreshable { await services.refreshLibrary() }
             .toolbar { toolbarContent }
             .sheet(isPresented: $showingSettings) { SettingsView() }
-            .sheet(isPresented: present($editingDetails)) {
-                if let id = editingDetails { EditRecordingView(recordingID: id) }
-            }
             .onChange(of: scope) { selection.removeAll() }
             .onChange(of: isEditing) { _, editing in
                 if editing { services.inline.collapse(services: services) }
@@ -332,12 +328,6 @@ struct RecordingsListView: View {
             }
             moveMenu(for: [recording.id])
             Button {
-                editingDetails = recording.id
-            } label: {
-                Label("Tags", systemImage: "number")
-            }
-            .accessibilityIdentifier("edit-details")
-            Button {
                 services.sharing.share(recording, services: services)
             } label: {
                 Label("Share", systemImage: "square.and.arrow.up")
@@ -399,9 +389,11 @@ struct RecordingsListView: View {
         return count > 1 ? Text("Delete \(count) recordings?") : Text("Delete recording?")
     }
 
-    /// Opens or closes the row's player with a short animation (none with Reduce Motion).
+    /// Opens or closes the row's player: one short spring (about 0.3 s, no bounce) moves the rows
+    /// below and fades the controls in or out together; opening another row closes the previous one
+    /// in the same animation. Reduce Motion: a quick fade, no movement of the controls.
     private func toggle(_ recording: RecordingSummary) {
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.3, dampingFraction: 0.9)) {
             services.inline.toggle(recording, services: services)
         }
     }

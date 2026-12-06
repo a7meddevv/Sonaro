@@ -65,9 +65,10 @@ enum DebugSeed {
         var daysAgo: Double
         var favorite = false
         var folder: Int?
+        /// Tags as written before 1.0 (8): kept in the index, never shown.
         var tags: [String] = []
         var deleted = false
-        /// Marker events as written before 1.0 (7): the player must still open these recordings.
+        /// Flags (marker events), shown as marks under the player's waveform.
         var markers: [Double] = []
     }
 

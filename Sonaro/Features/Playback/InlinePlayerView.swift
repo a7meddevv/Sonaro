@@ -12,6 +12,8 @@ struct RecordingCell<Menu: View>: View {
     var onToggle: () -> Void
     @ViewBuilder var menu: () -> Menu
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
@@ -19,7 +21,11 @@ struct RecordingCell<Menu: View>: View {
                 InlinePlayerPanel(recording: recording)
                     .padding(.top, 14)
                     .padding(.bottom, 4)
-                    .transition(.opacity)
+                    // The controls settle in from just under the name while the row grows, and fade
+                    // out in place while it shrinks: nothing pops or jumps.
+                    .transition(reduceMotion ? .opacity
+                                : .asymmetric(insertion: .opacity.combined(with: .offset(y: -8)),
+                                              removal: .opacity))
             }
         }
         .padding(.vertical, 4)
@@ -127,6 +133,11 @@ private struct InlinePlayerPanel: View {
         }
     }
 
+    /// Flags added while recording, in seconds from the start.
+    private var flags: [TimelineEvent] {
+        recording.events.filter { $0.event.kind == .marker }
+    }
+
     private var timeline: some View {
         let duration = isLoaded ? player.duration : recording.duration
         let current = scrubFraction.map { $0 * duration } ?? (isLoaded ? player.currentTime : 0)
@@ -153,6 +164,11 @@ private struct InlinePlayerPanel: View {
                 }
             }
             .accessibilityIdentifier("player-waveform")
+            if !flags.isEmpty {
+                FlagStrip(flags: flags, duration: duration, isEnabled: isLoaded && !blocked) { seconds in
+                    player.seek(to: seconds)
+                }
+            }
             HStack {
                 Text(verbatim: current.clockString)
                     .accessibilityLabel(Text("Current time \(current.clockString)"))
@@ -373,5 +389,39 @@ struct EditableTitle: View {
         isEditing = false
         focused = false
         cancelled = false
+    }
+}
+
+/// Flags from the recording, as small marks under the waveform at their moment. Tapping one jumps
+/// there. Nothing else: no list, no separate timeline screen.
+private struct FlagStrip: View {
+    var flags: [TimelineEvent]
+    var duration: TimeInterval
+    var isEnabled: Bool
+    var onSelect: (TimeInterval) -> Void
+
+    var body: some View {
+        GeometryReader { geo in
+            ForEach(flags) { flag in
+                let fraction = CGFloat(duration > 0 ? min(1, max(0, flag.seconds / duration)) : 0)
+                Button {
+                    onSelect(flag.seconds)
+                } label: {
+                    Image(systemName: "flag.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Theme.record)
+                        .frame(width: 28, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .disabled(!isEnabled)
+                .position(x: WaveformStyle.barWidth / 2 + fraction * (geo.size.width - WaveformStyle.barWidth), y: 11)
+                .accessibilityLabel(Text("Flag at \(flag.seconds.clockString)"))
+                .accessibilityIdentifier("flag-mark")
+            }
+        }
+        .frame(height: 22)
+        .padding(.top, -4)
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
