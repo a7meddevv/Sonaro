@@ -63,7 +63,8 @@ final class EncryptedAudioPlayer {
     @ObservationIgnored private var feeder: PlaybackFeeder?
     @ObservationIgnored private var outputFormat: AVAudioFormat?
     @ObservationIgnored private var baseSeconds: TimeInterval = 0
-    @ObservationIgnored private var pausedSeconds: TimeInterval = 0
+    /// Observed: a seek or skip while paused must move the shown position at once.
+    private var pausedSeconds: TimeInterval = 0
     @ObservationIgnored private var ownsSession = false
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var engineObserver: NSObjectProtocol?

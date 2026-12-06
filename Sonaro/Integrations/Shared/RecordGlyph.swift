@@ -36,7 +36,7 @@ struct RecordGlyph: View {
 
     private var edge: Color? {
         guard colorScheme == .light else { return nil }
-        return Color.black.opacity(contrast == .increased ? 0.35 : 0.14)
+        return Color.black.opacity(contrast == .increased ? 0.4 : 0.2)
     }
 }
 
