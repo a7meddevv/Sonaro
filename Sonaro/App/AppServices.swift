@@ -1,6 +1,7 @@
 import Foundation
 import LocalAuthentication
 import Observation
+import UIKit
 
 /// Composition root. One engine, one library, one player for the whole app.
 @MainActor
@@ -17,6 +18,8 @@ final class AppServices {
     let lock: AppLock
     let keyStore: LibraryKeyStore
     let preferences = AppPreferences()
+    /// Lossless copies for the share sheet (temporary, see `AudioExporter`).
+    let sharing = RecordingShareController()
 
     /// Face ID (or Touch ID / passcode) protects the library. Off by default.
     private(set) var faceIDEnabled = false
@@ -40,6 +43,8 @@ final class AppServices {
             // device cannot store anything, and continuing would risk losing recordings.
             fatalError("Recording storage unavailable: \(error)")
         }
+        // Copies left by an earlier share (the app ended while the sheet was open) are deleted.
+        AudioExporter.removeAll()
         let keyStore = LibraryKeyStore(secureEnclave: !DebugSeed.skipsAuthentication)
         self.keyStore = keyStore
         DebugSeed.prepare(store: store, keyStore: keyStore, indexStore: indexStore, keyringStore: keyringStore) // Debug + UI tests only
@@ -86,6 +91,7 @@ final class AppServices {
 
     /// Locks the library (Face ID on only). An active recording keeps running: it needs only the public key.
     func lockNow() {
+        sharing.cancel()
         player.unload()
         library.clear()
         lock.lock()
@@ -176,11 +182,42 @@ final class AppServices {
 
     // MARK: - Recording
 
-    /// `nil` records in the default mode from Settings.
-    func startRecording(mode: RecordingMode? = nil) async {
+    /// Shows the Live Activity before a background start (see `RecordingCommands.start`).
+    func beginLiveActivityForBackgroundStart() throws {
+        try liveActivity.beginStarting()
+    }
+
+    /// `nil` records in the default mode from Settings. `command` names the surface that asked
+    /// (for the local diagnostics only).
+    func startRecording(mode: RecordingMode? = nil, command: String = "RecordButton") async {
         // Never wrap a new recording to a key that is about to be replaced.
         while isChangingKey { try? await Task.sleep(for: .milliseconds(50)) }
         player.releaseSessionForRecording()
         await engine.start(mode: mode ?? preferences.defaultMode)
+        let appState = UIApplication.shared.applicationState == .active ? "foreground" : "background"
+        switch engine.state {
+        case .failed(let failure):
+            liveActivity.end()
+            RecordingDiagnostics.record(failure.diagnosticStage, command: command, appState: appState,
+                                        code: failure.diagnosticCode)
+        case .recording:
+            RecordingDiagnostics.record(.engineStarted, command: command, appState: appState)
+            Task { await confirmFirstSamples(command: command) }
+        default:
+            break
+        }
+    }
+
+    /// Notes whether real audio reached the capture ring within two seconds of starting.
+    private func confirmFirstSamples(command: String) async {
+        for _ in 0..<20 {
+            if engine.capturedSeconds > 0 {
+                RecordingDiagnostics.record(.firstSamples, command: command)
+                return
+            }
+            guard engine.state.isActive else { return }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        if engine.state == .recording { RecordingDiagnostics.record(.noSamples, command: command) }
     }
 }

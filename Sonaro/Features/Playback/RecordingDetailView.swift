@@ -106,6 +106,16 @@ struct RecordingDetailView: View {
         if !recording.isDeleted {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
+                    services.sharing.share(recording, services: services)
+                } label: {
+                    ShareButtonLabel(busy: services.sharing.isBusy(with: recordingID))
+                }
+                .disabled(recording.integrity == .unreadable || services.sharing.phase != .idle)
+                .accessibilityLabel(Text("Share"))
+                .accessibilityIdentifier("share")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
                     services.library.setFavorite([recordingID], !recording.info.isFavorite)
                 } label: {
                     Image(systemName: recording.info.isFavorite ? "star.fill" : "star")
@@ -209,7 +219,7 @@ private struct PlayerHeader: View {
                     scrubFraction = fraction
                 }
             }
-            .frame(height: 88)
+            .frame(height: 56)
             .accessibilityElement()
             .accessibilityLabel(Text("Playback position"))
             .accessibilityValue(Text(current.clockString))

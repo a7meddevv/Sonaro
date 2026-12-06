@@ -1,14 +1,12 @@
 import ActivityKit
 import Foundation
 
-/// Mirrors the engine's real state into one Live Activity (lock screen + Dynamic Island).
+/// Mirrors the engine's real state into one Live Activity (Lock Screen + Dynamic Island).
 /// Local updates only — no push token is ever requested. Required by AudioRecordingIntent: a
-/// recording started from a shortcut or control must have a Live Activity or iOS stops it.
+/// recording started from a widget, control or shortcut must have a Live Activity or iOS stops it.
 @MainActor
 final class LiveActivityController {
     private var activity: Activity<RecordingActivityAttributes>?
-    /// Why the last request failed (kept for diagnostics; never shown with private data).
-    private(set) var lastRequestError: String?
 
     var isRunning: Bool { activity != nil }
 
@@ -18,6 +16,22 @@ final class LiveActivityController {
         Task {
             for activity in stale { await activity.end(nil, dismissalPolicy: .immediate) }
         }
+    }
+
+    enum StartError: Error {
+        case disabled
+    }
+
+    /// Background start: shows "Starting…" before the microphone is switched on, so the activity that
+    /// iOS requires for a background recording already exists when audio begins. Throws when iOS
+    /// refuses (Live Activities off, or not allowed in this context): then nothing is recorded.
+    func beginStarting() throws {
+        guard activity == nil else { return }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { throw StartError.disabled }
+        let content = ActivityContent(
+            state: RecordingActivityAttributes.ContentState(phase: .starting, timerStart: Date(), elapsed: 0),
+            staleDate: nil)
+        activity = try Activity.request(attributes: RecordingActivityAttributes(), content: content, pushType: nil)
     }
 
     func engineDidChange(state: RecorderState, recordedSeconds: TimeInterval) {
@@ -40,23 +54,14 @@ final class LiveActivityController {
 
         if let activity {
             Task { await activity.update(content) }
-        } else if phase == .recording {
-            // Requested synchronously while the start command is still running, so the command can
-            // tell whether iOS will let a background recording continue.
-            guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-                lastRequestError = "Live Activities are turned off"
-                return
-            }
-            do {
-                activity = try Activity.request(attributes: RecordingActivityAttributes(), content: content, pushType: nil)
-                lastRequestError = nil
-            } catch {
-                lastRequestError = String(describing: error)
-            }
+        } else if phase == .recording, ActivityAuthorizationInfo().areActivitiesEnabled {
+            // Started in the app: the activity is a convenience (the app is on screen), so a refusal
+            // is not an error here.
+            activity = try? Activity.request(attributes: RecordingActivityAttributes(), content: content, pushType: nil)
         }
     }
 
-    private func end() {
+    func end() {
         guard let activity else { return }
         self.activity = nil
         Task { await activity.end(nil, dismissalPolicy: .immediate) }

@@ -83,6 +83,8 @@ private struct PhaseLabel: View {
             case .saving:
                 Image(systemName: "checkmark.circle")
                 Text("Saving…")
+            case .starting:
+                Text("Starting…")
             }
         }
         .font(.subheadline.weight(.semibold))
@@ -114,7 +116,7 @@ private struct ActivityControls: View {
     var size: CGFloat
 
     var body: some View {
-        if phase != .saving {
+        if phase != .saving && phase != .starting {
             HStack(spacing: 10) {
                 if phase == .recording {
                     RoundIntentButton(intent: PauseRecordingIntent(), systemImage: "pause.fill",

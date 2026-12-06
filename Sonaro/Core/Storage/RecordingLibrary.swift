@@ -146,6 +146,16 @@ final class RecordingLibrary {
         }.value
     }
 
+    /// A fresh source for exporting `id`, opened off the main actor. Only while the library is open
+    /// (with Face ID on, that means after authentication).
+    func exportSource(for id: UUID) async throws -> PlaybackSource {
+        let store = store
+        guard let keys else { throw KeyStoreError.inconsistentKeyState }
+        return try await Task.detached(priority: .utility) {
+            try PlaybackSource(id: id, store: store, keys: keys)
+        }.value
+    }
+
     /// Peaks for the player waveform: from the encrypted cache, or computed once from the audio.
     func overview(for id: UUID) async throws -> [Float] {
         let store = store

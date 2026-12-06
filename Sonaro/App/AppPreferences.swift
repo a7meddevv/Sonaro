@@ -8,6 +8,7 @@ final class AppPreferences {
     private enum Key {
         static let defaultMode = "recording.defaultMode"
         static let autoLock = "security.autoLock"
+        static let removed = ["recording.showsTechnicalDetails"]
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -26,6 +27,8 @@ final class AppPreferences {
         self.defaults = defaults
         defaultMode = defaults.string(forKey: Key.defaultMode).flatMap(RecordingMode.init(rawValue:)) ?? .maximumQuality
         autoLock = AutoLock(rawValue: defaults.integer(forKey: Key.autoLock)) ?? .immediately
+        // Builds before 1.0 (4) stored a "show technical details" switch; the Advanced page is gone.
+        for key in Key.removed { defaults.removeObject(forKey: key) }
     }
 }
 

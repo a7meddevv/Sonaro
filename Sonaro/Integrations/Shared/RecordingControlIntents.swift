@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import WidgetKit
 
 // These intents are compiled into both the app and the widget extension so widgets, controls and the
 // Live Activity can reference them.
@@ -23,7 +24,14 @@ struct RecordingIntentError: Error, CustomLocalizedStringResourceConvertible {
     static let wrongProcess = RecordingIntentError(localizedStringResource: "Open Sonaro to record.")
 
     /// Called by the extension copy of an intent, which has no engine: fail loudly, never fake success.
-    static func refuseInExtension() throws {
+    /// Records where the tap went, and switches the Home Screen widget to opening Sonaro (which
+    /// records at once), so the next tap works even if iOS keeps sending the command here.
+    static func refuseInExtension(_ command: String, isStart: Bool = false) throws {
+        RecordingDiagnostics.record(.ranInWidgetExtension, command: command)
+        if isStart {
+            WidgetStartRoute.useOpeningApp()
+            WidgetCenter.shared.reloadTimelines(ofKind: SharedRecorderState.widgetKind)
+        }
         throw wrongProcess
     }
 }
@@ -35,7 +43,7 @@ enum RecordingModeOption: String, AppEnum {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Recording Mode"
     static let caseDisplayRepresentations: [RecordingModeOption: DisplayRepresentation] = [
         .maximumQuality: "Standard",
-        .studioPure: "Measurement",
+        .studioPure: "Unprocessed",
     ]
 }
 
@@ -55,9 +63,9 @@ struct StartRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         #if WIDGET_EXTENSION
-        try RecordingIntentError.refuseInExtension()
+        try RecordingIntentError.refuseInExtension("StartRecording", isStart: true)
         #else
-        try await RecordingCommands.start(mode)
+        try await RecordingCommands.start(mode, command: "StartRecording")
         #endif
         return .result()
     }
@@ -71,9 +79,9 @@ struct ToggleRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         #if WIDGET_EXTENSION
-        try RecordingIntentError.refuseInExtension()
+        try RecordingIntentError.refuseInExtension("ToggleRecording", isStart: true)
         #else
-        try await RecordingCommands.toggle()
+        try await RecordingCommands.toggle(command: "ToggleRecording")
         #endif
         return .result()
     }
@@ -91,12 +99,12 @@ struct SetRecordingIntent: SetValueIntent, AudioRecordingIntent, LiveActivityInt
 
     func perform() async throws -> some IntentResult {
         #if WIDGET_EXTENSION
-        try RecordingIntentError.refuseInExtension()
+        try RecordingIntentError.refuseInExtension("ControlToggle", isStart: value)
         #else
         if value {
-            try await RecordingCommands.start(nil)
+            try await RecordingCommands.start(nil, command: "ControlToggle")
         } else {
-            await RecordingCommands.stop()
+            await RecordingCommands.stop(command: "ControlToggle")
         }
         #endif
         return .result()
@@ -111,9 +119,9 @@ struct StopRecordingIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         #if WIDGET_EXTENSION
-        try RecordingIntentError.refuseInExtension()
+        try RecordingIntentError.refuseInExtension("StopRecording")
         #else
-        await RecordingCommands.stop()
+        await RecordingCommands.stop(command: "StopRecording")
         #endif
         return .result()
     }
@@ -126,9 +134,9 @@ struct PauseRecordingIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         #if WIDGET_EXTENSION
-        try RecordingIntentError.refuseInExtension()
+        try RecordingIntentError.refuseInExtension("PauseRecording")
         #else
-        await RecordingCommands.pause()
+        await RecordingCommands.pause(command: "PauseRecording")
         #endif
         return .result()
     }
@@ -141,9 +149,9 @@ struct ResumeRecordingIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         #if WIDGET_EXTENSION
-        try RecordingIntentError.refuseInExtension()
+        try RecordingIntentError.refuseInExtension("ResumeRecording")
         #else
-        await RecordingCommands.resume()
+        await RecordingCommands.resume(command: "ResumeRecording")
         #endif
         return .result()
     }
@@ -157,9 +165,9 @@ struct AddMarkerIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         #if WIDGET_EXTENSION
-        try RecordingIntentError.refuseInExtension()
+        try RecordingIntentError.refuseInExtension("AddMarker")
         #else
-        await RecordingCommands.addMarker()
+        await RecordingCommands.addMarker(command: "AddMarker")
         #endif
         return .result()
     }

@@ -81,16 +81,6 @@
         }
       }
     },
-    "Measurement": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "قياس"
-          }
-        }
-      }
-    },
     "Mode": {
       "localizations": {
         "ar": {
@@ -256,7 +246,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "قياسي"
+            "value": "عادي"
           }
         }
       }
@@ -417,6 +407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اضغط للتسجيل"
+          }
+        }
+      }
+    },
+    "Unprocessed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون معالجة"
           }
         }
       }

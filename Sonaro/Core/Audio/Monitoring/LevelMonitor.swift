@@ -15,7 +15,7 @@ final class LevelMonitor: @unchecked Sendable {
         var rmsDBFS: [Float]
         var peakHoldDBFS: Float
         var clipCount: Int
-        /// Linear peak values (0…1), oldest first. Each entry covers `barFrames` frames (about 25 ms).
+        /// Linear peak values (0…1), oldest first. Each entry covers `barFrames` frames (50 ms).
         var waveform: [Float]
         var hasSignal: Bool
         /// Bars completed since the recording started; the last entry of `waveform` is bar `totalBars - 1`.
@@ -54,17 +54,31 @@ final class LevelMonitor: @unchecked Sendable {
     /// Called from the input tap with non-interleaved channel data. Never blocks.
     func process(channels: UnsafePointer<UnsafeMutablePointer<Float>>, channelCount: Int, frames: Int,
                  barFrames: Int = 1024) {
-        guard frames > 0 else { return }
         let count = min(channelCount, Self.maxChannels)
+        process(count: count, frames: frames, barFrames: barFrames) { c in (UnsafePointer(channels[c]), 1) }
+    }
+
+    /// Called from the input tap with interleaved data (some external interfaces deliver it).
+    /// Same result as the non-interleaved form: every captured buffer reaches the waveform.
+    func process(interleaved data: UnsafePointer<Float>, channelCount: Int, frames: Int, barFrames: Int = 1024) {
+        let count = min(channelCount, Self.maxChannels)
+        process(count: count, frames: frames, barFrames: barFrames) { c in (data + c, channelCount) }
+    }
+
+    /// `channel(c)` gives the first sample of channel `c` and the distance between its samples.
+    private func process(count: Int, frames: Int, barFrames: Int,
+                         channel: (Int) -> (UnsafePointer<Float>, Int)) {
+        guard frames > 0, count > 0 else { return }
         let block = max(1, barFrames)
         _ = state.withLockIfAvailable { s in
             s.channelCount = count
             var bufferPeak: Float = 0
             for c in 0..<count {
+                let (base, stride) = channel(c)
                 var peak: Float = 0
                 var rms: Float = 0
-                vDSP_maxmgv(channels[c], 1, &peak, vDSP_Length(frames))
-                vDSP_rmsqv(channels[c], 1, &rms, vDSP_Length(frames))
+                vDSP_maxmgv(base, vDSP_Stride(stride), &peak, vDSP_Length(frames))
+                vDSP_rmsqv(base, vDSP_Stride(stride), &rms, vDSP_Length(frames))
                 s.peak[c] = peak
                 s.rms[c] = rms
                 bufferPeak = max(bufferPeak, peak)
@@ -82,8 +96,9 @@ final class LevelMonitor: @unchecked Sendable {
                 let length = min(block - s.pendingFrames, frames - start)
                 var spanPeak: Float = 0
                 for c in 0..<count {
+                    let (base, stride) = channel(c)
                     var peak: Float = 0
-                    vDSP_maxmgv(channels[c] + start, 1, &peak, vDSP_Length(length))
+                    vDSP_maxmgv(base + start * stride, vDSP_Stride(stride), &peak, vDSP_Length(length))
                     spanPeak = max(spanPeak, peak)
                 }
                 s.pendingPeak = max(s.pendingPeak, spanPeak)
@@ -118,6 +133,32 @@ final class LevelMonitor: @unchecked Sendable {
                             pendingFrames: s.pendingFrames,
                             barFrames: s.barFrames)
         }
+    }
+
+    /// Only what the live waveform needs, for every display frame. The copy is made into memory
+    /// allocated before the lock is taken, so the audio thread is never kept waiting by an allocation
+    /// and never has to copy the ring itself.
+    struct WaveformSnapshot: Equatable {
+        /// Linear peaks (0…1), oldest first; the last entry is bar `totalBars - 1`.
+        var peaks: [Float]
+        var totalBars: Int
+        var pendingFrames: Int
+        var barFrames: Int
+    }
+
+    func waveformSnapshot() -> WaveformSnapshot {
+        var peaks = [Float](repeating: 0, count: Self.waveformLength)
+        let (filled, total, pending, bar) = peaks.withUnsafeMutableBufferPointer { destination in
+            state.withLock { s in
+                let start = (s.waveformWrite - s.waveformFilled + Self.waveformLength) % Self.waveformLength
+                s.waveform.withUnsafeBufferPointer { source in
+                    for i in 0..<s.waveformFilled { destination[i] = source[(start + i) % Self.waveformLength] }
+                }
+                return (s.waveformFilled, s.totalBars, s.pendingFrames, s.barFrames)
+            }
+        }
+        peaks.removeLast(Self.waveformLength - filled)
+        return WaveformSnapshot(peaks: peaks, totalBars: total, pendingFrames: pending, barFrames: bar)
     }
 
     static func dbfs(_ linear: Float) -> Float {

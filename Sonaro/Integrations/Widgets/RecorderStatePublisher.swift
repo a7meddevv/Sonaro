@@ -32,6 +32,10 @@ enum RecorderStatePublisher {
         guard shared != last else { return }
         last = shared
         shared.write()
+        reloadWidgets()
+    }
+
+    static func reloadWidgets() {
         WidgetCenter.shared.reloadTimelines(ofKind: SharedRecorderState.widgetKind)
         WidgetCenter.shared.reloadTimelines(ofKind: SharedRecorderState.lockScreenKind)
         ControlCenter.shared.reloadControls(ofKind: SharedRecorderState.controlKind)

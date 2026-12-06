@@ -132,6 +132,49 @@ final class PlaybackSource: @unchecked Sendable {
         return peaks
     }
 
+    // MARK: - Export
+
+    /// Frames stored in one segment (from the authenticated chunk lengths).
+    func frameCount(segment s: Int) -> Int {
+        let channels = Int(segments[s].format.channelCount)
+        return segments[s].audio.reduce(0) { $0 + AudioPayload.frameCount(sealedLength: $1.sealedLength, channelCount: channels) }
+    }
+
+    /// Groups of consecutive segments that share sample rate and channel count. A route change to an
+    /// input with another format starts a new group; groups are exported as separate files, because
+    /// joining them would need resampling or channel conversion.
+    var formatRuns: [Range<Int>] {
+        var runs: [Range<Int>] = []
+        var start = 0
+        for s in segments.indices.dropFirst() {
+            let a = segments[s - 1].format, b = segments[s].format
+            if a.sampleRate != b.sampleRate || a.channelCount != b.channelCount {
+                runs.append(start..<s)
+                start = s
+            }
+        }
+        if !segments.isEmpty { runs.append(start..<segments.count) }
+        return runs
+    }
+
+    /// Decrypts the audio chunks of one segment in order, one at a time, and passes each chunk's
+    /// interleaved little-endian Float32 samples exactly as recorded. Only one chunk is in memory at
+    /// a time.
+    func forEachSampleBlock(segment s: Int, isCancelled: () -> Bool = { false },
+                            _ body: (UnsafeRawBufferPointer) throws -> Void) throws {
+        let segment = segments[s]
+        let channels = Int(segment.format.channelCount)
+        for location in segment.audio {
+            if isCancelled() { throw CancellationError() }
+            let plaintext = try segment.reader.open(location, key: key)
+            let frames = (plaintext.count - AudioPayload.headerLength) / (4 * channels)
+            guard frames > 0 else { continue }
+            try plaintext.withUnsafeBytes { raw in
+                try body(UnsafeRawBufferPointer(rebasing: raw[AudioPayload.headerLength ..< AudioPayload.headerLength + frames * channels * 4]))
+            }
+        }
+    }
+
     // MARK: - Encrypted waveform cache
 
     /// Bins kept for the player waveform: enough for any screen width, reduced when drawn.

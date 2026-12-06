@@ -91,12 +91,13 @@ struct RecordWidgetView: View {
 }
 
 /// Starts a recording. Runs the intent in the background when iOS allows it; otherwise (microphone
-/// not yet allowed, or Live Activities off) opens Sonaro, which starts recording at once.
+/// not yet allowed, Live Activities off, or a background start already failed on this build — see
+/// `WidgetStartRoute`) opens Sonaro, which starts recording at once with no second tap.
 private struct StartButton: View {
     var state: SharedRecorderState
 
     var body: some View {
-        if state.canRecordInBackground {
+        if state.startsInBackground {
             Button(intent: StartRecordingIntent()) { face }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Start recording"))

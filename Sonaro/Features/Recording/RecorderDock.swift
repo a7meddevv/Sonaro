@@ -24,17 +24,16 @@ struct RecorderDock: View {
     }
 
     private var idleButton: some View {
-        RecordButton(isRecording: false) {
+        RecordButton(phase: .idle) {
             Task { await services.startRecording() }
         }
-        .padding(10)
-        .glassSurface(in: Circle())
-        .padding(.bottom, 8)
-        .padding(.top, 4)
+        .padding(.bottom, 12)
+        .padding(.top, 6)
     }
 }
 
-/// Recording in progress. Timer and waveform each redraw in their own `TimelineView` from the
+/// Recording in progress, kept minimal: timer, live waveform, marker, stop/save, pause/resume, and a
+/// status line or warning only when there is something to say. Timer and waveform each redraw in their own `TimelineView` from the
 /// engine's captured-frame clock; the rest of the panel (and the screen behind it) redraws only
 /// when the recorder state changes. The engine itself is never driven by this view.
 private struct ActiveRecorderView: View {
@@ -44,13 +43,16 @@ private struct ActiveRecorderView: View {
     private var isPaused: Bool { engine.state == .paused || engine.state == .interrupted }
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
+            // Recording needs no label: the moving timer and waveform say it. Other states do.
             StatusBadge(state: engine.state)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .opacity(engine.state == .recording ? 0 : 1)
+                .accessibilityHidden(engine.state == .recording)
             LiveTimerText(engine: engine, isPaused: isPaused)
             LiveWaveformView(engine: engine, color: isPaused ? Color.secondary : Theme.record,
                              isRunning: engine.state == .recording)
-                .frame(height: 56)
+                .frame(height: 44)
             ProblemNotice(engine: engine)
             controls
         }
@@ -59,9 +61,18 @@ private struct ActiveRecorderView: View {
         .padding(.bottom, 12)
         // A content panel, not a control: an opaque material keeps the timer legible over any list.
         .background(.thickMaterial, in: RoundedRectangle(cornerRadius: Theme.dockCorner, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 18, y: 6)
         .padding(.horizontal, 10)
         .padding(.bottom, 4)
+    }
+
+    /// Follows the engine: the stop square only once it records.
+    private var buttonPhase: RecordButtonPhase {
+        switch engine.state {
+        case .preparing: .starting
+        case .finalizing: .saving
+        case .recording, .paused, .interrupted: .recording
+        case .idle, .failed: .idle
+        }
     }
 
     private var controls: some View {
@@ -70,7 +81,7 @@ private struct ActiveRecorderView: View {
                 .disabled(!(engine.state == .recording || engine.state == .paused))
                 .sensoryFeedback(.impact(weight: .light), trigger: engine.markerCount)
             Spacer()
-            RecordButton(isRecording: true) {
+            RecordButton(phase: buttonPhase) {
                 Task { await engine.stop() }
             }
             .disabled(engine.state == .preparing || engine.state == .finalizing)

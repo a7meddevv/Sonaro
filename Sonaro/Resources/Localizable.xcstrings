@@ -81,16 +81,6 @@
         }
       }
     },
-    "Advanced": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "متقدّم"
-          }
-        }
-      }
-    },
     "After 1 minute": {
       "localizations": {
         "ar": {
@@ -131,32 +121,12 @@
         }
       }
     },
-    "As delivered by the microphone": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كما يقدّمها الميكروفون"
-          }
-        }
-      }
-    },
     "Audio": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "الصوت"
-          }
-        }
-      }
-    },
-    "Audio format": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "صيغة الصوت"
           }
         }
       }
@@ -501,16 +471,6 @@
         }
       }
     },
-    "Excluded": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مستبعد"
-          }
-        }
-      }
-    },
     "Face ID": {
       "localizations": {
         "ar": {
@@ -731,26 +691,6 @@
         }
       }
     },
-    "Key storage": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تخزين المفتاح"
-          }
-        }
-      }
-    },
-    "Keychain (Simulator)": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سلسلة المفاتيح (المحاكي)"
-          }
-        }
-      }
-    },
     "Levels": {
       "localizations": {
         "ar": {
@@ -767,16 +707,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "المكتبة"
-          }
-        }
-      }
-    },
-    "Library access": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الوصول إلى المكتبة"
           }
         }
       }
@@ -827,16 +757,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "أعلى جودة"
-          }
-        }
-      }
-    },
-    "Measurement": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "قياس"
           }
         }
       }
@@ -917,26 +837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "الاسم"
-          }
-        }
-      }
-    },
-    "Needs authentication": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يتطلب المصادقة"
-          }
-        }
-      }
-    },
-    "Network access": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الوصول إلى الشبكة"
           }
         }
       }
@@ -1037,16 +937,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "لا يوجد رمز دخول"
-          }
-        }
-      }
-    },
-    "None": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا يوجد"
           }
         }
       }
@@ -1431,16 +1321,6 @@
         }
       }
     },
-    "Recordings are always encrypted on this iPhone. Face ID decides only whether opening them also needs authentication.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "التسجيلات مشفّرة دائمًا على هذا الـ iPhone. يحدّد Face ID فقط ما إذا كان فتحها يتطلب المصادقة أيضًا."
-          }
-        }
-      }
-    },
     "Recordings are encrypted on this iPhone from the first sample, with a key protected by the Secure Enclave. Sonaro never connects to the internet and is not included in iCloud backups.": {
       "localizations": {
         "ar": {
@@ -1641,16 +1521,6 @@
         }
       }
     },
-    "Sample rate and channels": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "معدل العيّنات والقنوات"
-          }
-        }
-      }
-    },
     "Save": {
       "localizations": {
         "ar": {
@@ -1697,26 +1567,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "ابحث في العناوين والوسوم والمجلدات"
-          }
-        }
-      }
-    },
-    "Secure Enclave": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secure Enclave"
-          }
-        }
-      }
-    },
-    "Security": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الأمان"
           }
         }
       }
@@ -1866,7 +1716,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "قياسي"
+            "value": "عادي"
           }
         }
       }
@@ -2351,16 +2201,6 @@
         }
       }
     },
-    "When iPhone is unlocked": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عندما يكون الـ iPhone غير مقفل"
-          }
-        }
-      }
-    },
     "Write failure": {
       "localizations": {
         "ar": {
@@ -2401,12 +2241,192 @@
         }
       }
     },
-    "iCloud backup": {
+    "Unprocessed": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "نسخ iCloud الاحتياطي"
+            "value": "بدون معالجة"
+          }
+        }
+      }
+    },
+    "Diagnostics": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التشخيص"
+          }
+        }
+      }
+    },
+    "No commands recorded yet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تُسجَّل أي أوامر بعد."
+          }
+        }
+      }
+    },
+    "Steps of recent recording commands from widgets, controls, shortcuts and the app. Contains no audio, names or keys and never leaves this iPhone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خطوات أوامر التسجيل الأخيرة من الأدوات وعناصر التحكم والاختصارات والتطبيق. لا تحتوي على صوت أو أسماء أو مفاتيح ولا تغادر هذا الـiPhone أبداً."
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخ"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم النسخ"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح"
+          }
+        }
+      }
+    },
+    "Clear diagnostics?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح سجل التشخيص؟"
+          }
+        }
+      }
+    },
+    "Live waveform": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الموجة الصوتية المباشرة"
+          }
+        }
+      }
+    },
+    "Starting recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ بدء التسجيل"
+          }
+        }
+      }
+    },
+    "Saving recording": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ حفظ التسجيل"
+          }
+        }
+      }
+    },
+    "Share": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مشاركة"
+          }
+        }
+      }
+    },
+    "Sharing failed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت المشاركة"
+          }
+        }
+      }
+    },
+    "Share a copy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مشاركة نسخة"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متابعة"
+          }
+        }
+      }
+    },
+    "Preparing audio…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ تجهيز الصوت…"
+          }
+        }
+      }
+    },
+    "Sonaro shares an unencrypted copy in its original quality. Once shared, that copy is not protected by Sonaro.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يشارك Sonaro نسخة غير مشفّرة بجودتها الأصلية. بعد مشاركتها لا تكون هذه النسخة محمية بواسطة Sonaro."
+          }
+        }
+      }
+    },
+    "Not enough free space to prepare this recording for sharing. It needs about %@.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد مساحة كافية لتجهيز هذا التسجيل للمشاركة. يحتاج إلى نحو %@."
+          }
+        }
+      }
+    },
+    "The recording could not be prepared for sharing. The original is unchanged.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر تجهيز التسجيل للمشاركة. التسجيل الأصلي لم يتغيّر."
           }
         }
       }

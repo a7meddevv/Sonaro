@@ -44,7 +44,7 @@ struct RecordingEvent: Codable, Equatable, Sendable, Identifiable {
 enum RecordingMode: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Default session mode, no optional processing. Raw value kept for stored metadata.
     case maximumQuality
-    /// Measurement session mode: minimal system processing.
+    /// "Unprocessed": measurement session mode, minimal system processing. Raw value kept for stored metadata.
     case studioPure
 
     var id: String { rawValue }
@@ -52,7 +52,7 @@ enum RecordingMode: String, Codable, CaseIterable, Sendable, Identifiable {
     var title: LocalizedStringResource {
         switch self {
         case .maximumQuality: "Standard"
-        case .studioPure: "Measurement"
+        case .studioPure: "Unprocessed"
         }
     }
 

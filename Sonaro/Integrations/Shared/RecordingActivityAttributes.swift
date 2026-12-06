@@ -6,6 +6,9 @@ import Foundation
 struct RecordingActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         enum Phase: String, Codable, Hashable {
+            /// Shown for the moment between a background start command and the first audio: iOS
+            /// requires the Live Activity of an `AudioRecordingIntent` to exist when recording begins.
+            case starting
             case recording
             case paused
             case interrupted

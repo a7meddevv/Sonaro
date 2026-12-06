@@ -50,7 +50,38 @@ struct SharedRecorderState: Codable, Equatable, Sendable {
         defaults.set(data, forKey: Self.key)
     }
 
+    /// What a widget's record button does now: run the start command in the background (one tap, no
+    /// app), or open Sonaro, which starts recording at once. Background is used only while iOS allows
+    /// it and no background start has failed on this build (see `WidgetStartRoute`).
+    var startsInBackground: Bool { canRecordInBackground && !WidgetStartRoute.opensApp }
+
     static let widgetKind = "com.sonaro.recorder.widget.record"
     static let lockScreenKind = "com.sonaro.recorder.widget.lockscreen"
     static let controlKind = "com.sonaro.recorder.control.record"
+}
+
+/// Self-correcting route for the widget record button. If a background start fails on this iPhone —
+/// the command reached the widget extension instead of the app, or iOS refused to start the
+/// microphone or the Live Activity from the background — the widget switches to opening Sonaro
+/// (which records at once), so a tap never silently does nothing twice. Reset by a new build, or by
+/// a background start that succeeds (from a control, the Action Button or Shortcuts).
+/// Stores only a flag and the build number.
+enum WidgetStartRoute {
+    private static let key = "widget.start.opensApp.build"
+
+    private static var build: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+    }
+
+    static var opensApp: Bool {
+        UserDefaults(suiteName: SharedRecorderState.appGroup)?.string(forKey: key) == build
+    }
+
+    static func useOpeningApp() {
+        UserDefaults(suiteName: SharedRecorderState.appGroup)?.set(build, forKey: key)
+    }
+
+    static func useBackground() {
+        UserDefaults(suiteName: SharedRecorderState.appGroup)?.removeObject(forKey: key)
+    }
 }

@@ -1,7 +1,7 @@
 import LocalAuthentication
 import SwiftUI
 
-/// Few settings on purpose. Technical facts live under Advanced, out of the way.
+/// Few settings on purpose. No technical options: Sonaro always records the best the input delivers.
 struct SettingsView: View {
     @Environment(AppServices.self) private var services
     @Environment(\.dismiss) private var dismiss
@@ -63,11 +63,11 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink {
-                        AdvancedSettingsView()
+                        DiagnosticsView()
                     } label: {
-                        Text("Advanced")
+                        Text("Diagnostics")
                     }
-                    .accessibilityIdentifier("advanced")
+                    .accessibilityIdentifier("diagnostics")
                     LabeledContent("Version", value: version)
                 }
             }
@@ -140,36 +140,5 @@ struct SettingsView: View {
         case .opticID: String(localized: "Optic ID")
         default: String(localized: "Passcode")
         }
-    }
-}
-
-/// Facts for people who want them; nothing here is needed to use Sonaro.
-private struct AdvancedSettingsView: View {
-    @Environment(AppServices.self) private var services
-
-    var body: some View {
-        Form {
-            Section {
-                LabeledContent("Audio format", value: String(localized: "Linear PCM, 32-bit float"))
-                LabeledContent("Sample rate and channels", value: String(localized: "As delivered by the microphone"))
-            } header: {
-                Text("Recording")
-            }
-            Section {
-                LabeledContent("Encryption") { Text(verbatim: "AES-256-GCM") }
-                LabeledContent("Key storage", value: services.keyStore.usesSecureEnclave
-                               ? String(localized: "Secure Enclave") : String(localized: "Keychain (Simulator)"))
-                LabeledContent("Library access", value: services.faceIDEnabled
-                               ? String(localized: "Needs authentication") : String(localized: "When iPhone is unlocked"))
-                LabeledContent("Network access", value: String(localized: "None"))
-                LabeledContent("iCloud backup", value: String(localized: "Excluded"))
-            } header: {
-                Text("Security")
-            } footer: {
-                Text("Recordings are always encrypted on this iPhone. Face ID decides only whether opening them also needs authentication.")
-            }
-        }
-        .navigationTitle("Advanced")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

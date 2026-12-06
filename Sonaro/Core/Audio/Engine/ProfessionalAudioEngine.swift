@@ -88,11 +88,11 @@ final class ProfessionalAudioEngine {
 
             let description: InputDescription
             do { description = try AudioSessionConfigurator.activateForRecording(mode: mode) }
-            catch { throw EngineFailure.audioSession(String(describing: error)) }
+            catch { throw EngineFailure.audioSession(RecordingDiagnostics.code(for: error)) }
 
             let publicKey: P256.KeyAgreement.PublicKey
             do { publicKey = try keyStore.publicKey() }
-            catch { throw EngineFailure.keyUnavailable(String(describing: error)) }
+            catch { throw EngineFailure.keyUnavailable(RecordingDiagnostics.code(for: error)) }
 
             let hardwareFormat = engine.inputNode.outputFormat(forBus: 0)
             guard hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
@@ -110,7 +110,7 @@ final class ProfessionalAudioEngine {
                                               format: format, metadata: metadata)
             } catch {
                 try? store.delete(id)
-                throw EngineFailure.storage(String(describing: error))
+                throw EngineFailure.storage(RecordingDiagnostics.code(for: error))
             }
             newWriter.onFailure = { [weak self] error in
                 Task { @MainActor in self?.handleWriteFailure(error) }
@@ -127,7 +127,7 @@ final class ProfessionalAudioEngine {
                 removeTap()
                 await Self.finish(newWriter)
                 try? store.delete(id) // nothing was captured
-                throw EngineFailure.audioEngine(String(describing: error))
+                throw EngineFailure.audioEngine(RecordingDiagnostics.code(for: error))
             }
             newWriter.start()
 
@@ -143,7 +143,7 @@ final class ProfessionalAudioEngine {
             transition(to: .failed(failure))
         } catch {
             AudioSessionConfigurator.deactivate()
-            transition(to: .failed(.audioEngine(String(describing: error))))
+            transition(to: .failed(.audioEngine(RecordingDiagnostics.code(for: error))))
         }
     }
 
@@ -201,12 +201,30 @@ final class ProfessionalAudioEngine {
         removeTap()
         self.ring = ring
         clock.reset()
-        // About 25 ms per waveform bar, whatever the hardware buffer size.
-        let barFrames = max(64, Int(format.sampleRate / 40))
+        // 50 ms per waveform bar, whatever the hardware buffer size.
+        let barFrames = Self.barFrames(sampleRate: format.sampleRate)
+        #if DEBUG
+        let synthetic = DebugSyntheticMeter.isRequested ? DebugSyntheticMeter(sampleRate: format.sampleRate) : nil
+        #else
+        let synthetic: Void? = nil
+        #endif
         engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: format,
-                                    block: Self.makeTapBlock(ring: ring, monitor: monitor, clock: clock, barFrames: barFrames))
+                                    block: Self.makeTapBlock(ring: ring, monitor: monitor, clock: clock, barFrames: barFrames,
+                                                             synthetic: synthetic))
         tapInstalled = true
     }
+
+    /// Frames per live waveform bar: 50 ms (20 bars a second), so the strip scrolls at a calm pace.
+    nonisolated static func barFrames(sampleRate: Double) -> Int {
+        max(64, Int(sampleRate / 20))
+    }
+
+    #if DEBUG
+    typealias SyntheticMeter = DebugSyntheticMeter
+    #else
+    /// Release builds have no synthetic meter; the parameter is always nil.
+    typealias SyntheticMeter = Void
+    #endif
 
     private func removeTap() {
         if tapInstalled { engine.inputNode.removeTap(onBus: 0) }
@@ -216,7 +234,7 @@ final class ProfessionalAudioEngine {
     /// Built outside the main actor so the block carries no actor isolation onto the audio thread.
     /// It only copies samples and updates meters: no allocation, disk, crypto or UI work.
     nonisolated private static func makeTapBlock(ring: SampleRingBuffer, monitor: LevelMonitor, clock: CaptureClock,
-                                                 barFrames: Int) -> AVAudioNodeTapBlock {
+                                                 barFrames: Int, synthetic: SyntheticMeter?) -> AVAudioNodeTapBlock {
         { buffer, when in
             let frames = Int(buffer.frameLength)
             guard frames > 0, let data = buffer.floatChannelData else { return }
@@ -230,6 +248,18 @@ final class ProfessionalAudioEngine {
                 accepted = ring.write(interleaved: data[0], frames: frames)
             } else {
                 accepted = ring.write(channels: data, frames: frames)
+            }
+            #if DEBUG
+            if let synthetic {
+                // UI tests only: the silent Simulator input is metered as a generated tone.
+                synthetic.meter(into: monitor, frames: frames, barFrames: barFrames)
+                if accepted { clock.didCapture(frames: frames, at: when) }
+                return
+            }
+            #endif
+            if buffer.format.isInterleaved {
+                monitor.process(interleaved: data[0], channelCount: channels, frames: frames, barFrames: barFrames)
+            } else {
                 monitor.process(channels: data, channelCount: channels, frames: frames, barFrames: barFrames)
             }
             if accepted { clock.didCapture(frames: frames, at: when) }
@@ -349,7 +379,7 @@ final class ProfessionalAudioEngine {
         engine.stop()
         removeTap()
         let id = activeRecordingID
-        transition(to: .failed(.storage(String(describing: error))))
+        transition(to: .failed(.storage(RecordingDiagnostics.code(for: error))))
         Task {
             await Self.finish(writer)
             clearActiveRecording()

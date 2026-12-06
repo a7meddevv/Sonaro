@@ -1,107 +1,180 @@
 import Accelerate
 import SwiftUI
 
-/// Shared look of every waveform: thin rounded bars at a fixed pitch, vertically symmetric.
+/// Shared look of every waveform, in the style of a voice note: thin, fully rounded bars, closely
+/// spaced, vertically symmetric, no frame, card, gradient, shadow or numbers. Silence is a dot.
 enum WaveformStyle {
-    static let barWidth: CGFloat = 2.5
-    static let pitch: CGFloat = 5
-    static let minimumHeight: CGFloat = 2
+    static let barWidth: CGFloat = 3
+    static let gap: CGFloat = 2.5
+    static let pitch: CGFloat = barWidth + gap
+    /// A bar never gets shorter than its width, so silence draws a round dot.
+    static let minimumHeight: CGFloat = barWidth
     /// Level range shown, in dB below full scale. Quieter than this draws the minimum height.
     static let floorDB: Float = -50
+    /// Display-only release: a bar drawn right after a louder one keeps at least this share of it, so
+    /// speech reads as words rather than flicker. Attack is instant: every real peak is drawn in full.
+    static let release: Float = 0.5
 
-    /// Converts linear peaks (0…1) to bar heights (0…1) on a dB scale, with vDSP.
+    /// Converts linear peaks (0…1) to bar heights (0…1) on a dB scale, with vDSP. Display only: the
+    /// audio is never changed or normalized.
     static func levels(_ peaks: [Float]) -> [Float] {
         guard !peaks.isEmpty else { return [] }
-        var clipped = peaks.map { max($0, 1e-6) }
-        var db = [Float](repeating: 0, count: clipped.count)
-        vDSP.convert(amplitude: clipped, toDecibels: &db, zeroReference: 1)
-        clipped = db.map { min(1, max(0, ($0 - floorDB) / -floorDB)) }
-        return clipped
+        let amplitudes = peaks.map { max($0, 1e-6) }
+        var db = [Float](repeating: 0, count: amplitudes.count)
+        vDSP.convert(amplitude: amplitudes, toDecibels: &db, zeroReference: 1)
+        // (db - floor) / -floor, clamped to 0…1.
+        let shifted = vDSP.add(-floorDB, db)
+        let scaled = vDSP.divide(shifted, -floorDB)
+        return vDSP.clip(scaled, to: 0...1)
+    }
+
+    /// Peak-preserving release across neighbouring bars (see `release`). Never raises a bar above
+    /// the loudest real peak before it, never lowers one.
+    static func released(_ levels: [Float]) -> [Float] {
+        var result = levels
+        guard result.count > 1 else { return result }
+        for i in 1..<result.count {
+            result[i] = max(result[i], result[i - 1] * release)
+        }
+        return result
+    }
+
+    /// One bar centred on the vertical middle of a strip of the given height.
+    static func barRect(x: CGFloat, level: Float, height: CGFloat) -> CGRect {
+        let h = max(minimumHeight, min(height, CGFloat(level) * height))
+        return CGRect(x: x, y: (height - h) / 2, width: barWidth, height: h)
+    }
+
+    static func barPath(_ rect: CGRect) -> Path {
+        Path(roundedRect: rect, cornerRadius: barWidth / 2, style: .continuous)
     }
 }
 
-/// Live waveform of the last seconds, from peaks of the captured samples (`LevelMonitor`).
-///
-/// Every bar is a real 25 ms peak; nothing is invented: silence draws silence, no input draws
-/// nothing. The strip scrolls continuously: its position is the number of bars captured plus the
-/// fraction the capture clock allows between input callbacks, drawn a fixed ~100 ms behind so
-/// buffers that arrive in bursts never leave a gap. Smoothing is display-only (a quick decay after
-/// each peak, never above it). Redraws only inside its own `TimelineView`; paused, it stops.
+// MARK: - Live
+
+/// What the live strip shows in one display frame. A value, recomputed for every tick of the
+/// `TimelineView`, so the canvas is redrawn whenever it changes (a canvas whose drawing closure
+/// depends on nothing that changes may never be redrawn: that was the cause of the static waveform
+/// in 1.0 (5)).
+struct LiveWaveformFrame: Equatable {
+    /// Bar heights 0…1, oldest first; the last entry is the newest complete bar.
+    var levels: [Float]
+    /// How far (in bars, 0..<1) the strip has scrolled past the newest bar.
+    var offset: Double
+    /// Display time of this frame; makes every frame distinct.
+    var date: Date
+
+    static func empty(at date: Date) -> LiveWaveformFrame { LiveWaveformFrame(levels: [], offset: 0, date: date) }
+}
+
+enum LiveWaveformLayout {
+    /// How far behind the newest captured bar the strip is drawn, so buffers that arrive in bursts
+    /// never leave a gap at the right edge.
+    static let lagBars = 4.0
+
+    /// Scroll position in bars from a monitor snapshot: whole bars captured, plus the share of the
+    /// unfinished bar, plus what the capture clock allows between input callbacks.
+    static func head(totalBars: Int, pendingFrames: Int, barFrames: Int, extrapolatedFrames: Double) -> Double {
+        let perBar = Double(max(1, barFrames))
+        return max(0, Double(totalBars) + (Double(pendingFrames) + extrapolatedFrames) / perBar - lagBars)
+    }
+
+    /// The bars visible at scroll position `head`, from the monitor's ring of linear peaks
+    /// (`waveform`, oldest first, whose last entry is bar `totalBars - 1`).
+    static func frame(waveform: [Float], totalBars: Int, head: Double, visibleBars: Int, date: Date) -> LiveWaveformFrame {
+        let newest = Int(head.rounded(.down)) - 1 // the newest bar whose right edge has entered
+        let firstInBuffer = totalBars - waveform.count
+        guard newest >= firstInBuffer, newest >= 0, visibleBars > 0, !waveform.isEmpty else { return .empty(at: date) }
+        let oldest = max(firstInBuffer, newest - visibleBars + 1)
+        let slice = Array(waveform[(oldest - firstInBuffer)...(newest - firstInBuffer)])
+        return LiveWaveformFrame(levels: WaveformStyle.released(WaveformStyle.levels(slice)),
+                                 offset: head - head.rounded(.down),
+                                 date: date)
+    }
+}
+
+/// Live waveform of the last seconds, from peaks of the real captured samples (`LevelMonitor`,
+/// one bar per 50 ms). Nothing is invented: silence draws dots, no input draws nothing but the
+/// resting dots. Scrolls continuously at display rate (ProMotion included) while recording; stops
+/// with the recording, when the app is not active (locked iPhone, background) and when off screen.
 struct LiveWaveformView: View {
     var engine: ProfessionalAudioEngine
     var color: Color
     var isRunning: Bool
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var position = WaveformScrollState()
+    @State private var isVisible = false
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: !isRunning)) { _ in
-            Canvas { context, size in
-                draw(in: &context, size: size)
+        GeometryReader { geo in
+            let visibleBars = Int(geo.size.width / WaveformStyle.pitch) + 2
+            TimelineView(.animation(minimumInterval: nil, paused: !isRunning || !isVisible || scenePhase != .active)) { timeline in
+                LiveWaveformCanvas(frame: currentFrame(visibleBars: visibleBars, date: timeline.date), color: color)
             }
         }
+        .onAppear { isVisible = true }
+        .onDisappear { isVisible = false }
         .environment(\.layoutDirection, .leftToRight) // time flows left to right in every language
-        .accessibilityHidden(true)
+        .accessibilityElement()
+        .accessibilityLabel(Text("Live waveform"))
+        .accessibilityIdentifier("live-waveform")
     }
 
-    /// How far behind the newest captured bar the strip is drawn.
-    private static let lagBars = 4.0
-
-    private func draw(in context: inout GraphicsContext, size: CGSize) {
-        let snapshot = engine.monitor.snapshot()
-        let barFrames = Double(max(1, snapshot.barFrames))
+    private func currentFrame(visibleBars: Int, date: Date) -> LiveWaveformFrame {
+        let snapshot = engine.monitor.waveformSnapshot()
         let extra = engine.displayExtrapolation() * engine.captureSampleRate
-        let raw = Double(snapshot.totalBars) + (Double(snapshot.pendingFrames) + extra) / barFrames - Self.lagBars
-        let head = position.advance(to: max(0, raw), barsAvailable: snapshot.totalBars)
+        let target = LiveWaveformLayout.head(totalBars: snapshot.totalBars, pendingFrames: snapshot.pendingFrames,
+                                             barFrames: snapshot.barFrames, extrapolatedFrames: extra)
+        let head = position.advance(to: target, barsAvailable: snapshot.totalBars)
+        return LiveWaveformLayout.frame(waveform: snapshot.peaks, totalBars: snapshot.totalBars, head: head,
+                                        visibleBars: visibleBars, date: date)
+    }
+}
 
-        let mid = size.height / 2
+/// Draws one `LiveWaveformFrame`. Its only inputs are the frame and the colour, both values, so it
+/// is redrawn exactly when they change and nothing else on screen is invalidated.
+private struct LiveWaveformCanvas: View, Equatable {
+    var frame: LiveWaveformFrame
+    var color: Color
+
+    var body: some View {
+        Canvas { [frame, color] context, size in
+            Self.draw(frame, color: color, in: &context, size: size)
+        }
+    }
+
+    private static func draw(_ frame: LiveWaveformFrame, color: Color, in context: inout GraphicsContext, size: CGSize) {
         let pitch = WaveformStyle.pitch
-        let visible = Int(size.width / pitch) + 2
-        let newestComplete = Int(head.rounded(.down)) - 1 // bar index whose right edge has entered
-        guard newestComplete >= 0, !snapshot.waveform.isEmpty else {
-            baseline(in: &context, size: size)
+        guard !frame.levels.isEmpty else {
+            // Nothing captured yet: resting dots only.
+            var x = size.width - WaveformStyle.barWidth
+            var path = Path()
+            while x > -pitch {
+                path.addPath(WaveformStyle.barPath(WaveformStyle.barRect(x: x, level: 0, height: size.height)))
+                x -= pitch
+            }
+            context.fill(path, with: .color(color.opacity(0.35)))
             return
         }
-        let firstBarInBuffer = snapshot.totalBars - snapshot.waveform.count
-        let oldest = max(firstBarInBuffer, newestComplete - visible)
-        let count = newestComplete - oldest + 1
-        guard count > 0 else { return }
-        let slice = Array(snapshot.waveform[(oldest - firstBarInBuffer)...(newestComplete - firstBarInBuffer)])
-        let levels = smoothed(WaveformStyle.levels(slice))
-        let fraction = CGFloat(head - head.rounded(.down))
-        for (offset, level) in levels.enumerated() {
-            let index = oldest + offset
-            // Bar `index` ends at position index+1; the right edge of the view is `head`.
-            let distance = CGFloat(newestComplete - index) + fraction
-            let x = size.width - distance * pitch - WaveformStyle.barWidth
+        // The newest bar's right edge sits `offset` bars left of the view's right edge.
+        let right = size.width - CGFloat(frame.offset) * pitch
+        let count = frame.levels.count
+        var path = Path()
+        for (i, level) in frame.levels.enumerated() {
+            let x = right - CGFloat(count - 1 - i) * pitch - WaveformStyle.barWidth
             guard x > -pitch else { continue }
-            let height = max(WaveformStyle.minimumHeight, CGFloat(level) * size.height)
-            let rect = CGRect(x: x, y: mid - height / 2, width: WaveformStyle.barWidth, height: height)
-            context.fill(Path(roundedRect: rect, cornerRadius: WaveformStyle.barWidth / 2), with: .color(color))
+            path.addPath(WaveformStyle.barPath(WaveformStyle.barRect(x: x, level: level, height: size.height)))
         }
-    }
-
-    private func baseline(in context: inout GraphicsContext, size: CGSize) {
-        // Before the first bar: nothing captured yet, so nothing is drawn but the resting line.
-        let mid = size.height / 2
-        var x = size.width - WaveformStyle.barWidth
-        while x > 0 {
-            let rect = CGRect(x: x, y: mid - WaveformStyle.minimumHeight / 2, width: WaveformStyle.barWidth,
-                              height: WaveformStyle.minimumHeight)
-            context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(color.opacity(0.35)))
-            x -= WaveformStyle.pitch
+        // Older dots to the left of the first bar: the resting line before the recording's start.
+        var x = right - CGFloat(count) * pitch - WaveformStyle.barWidth
+        var resting = Path()
+        while x > -pitch {
+            resting.addPath(WaveformStyle.barPath(WaveformStyle.barRect(x: x, level: 0, height: size.height)))
+            x -= pitch
         }
-    }
-
-    /// Display-only peak-preserving smoothing: a bar never drops below 70 % of the previous one,
-    /// so short dips don't flicker; every real peak is drawn at its full height.
-    private func smoothed(_ levels: [Float]) -> [Float] {
-        var result = levels
-        guard result.count > 1 else { return result }
-        for i in 1..<result.count {
-            result[i] = max(result[i], result[i - 1] * 0.7)
-        }
-        return result
+        context.fill(resting, with: .color(color.opacity(0.35)))
+        context.fill(path, with: .color(color))
     }
 }
 
@@ -121,9 +194,12 @@ final class WaveformScrollState {
     }
 }
 
-/// Whole-recording waveform for the player. Played part in the accent colour, the rest neutral,
-/// a thin playhead; drag or tap to scrub. Built from cached peak bins of the real audio, reduced
-/// to the bars that fit (each bar keeps the loudest bin it covers).
+// MARK: - Player
+
+/// Whole-recording waveform for the player, in the same style. The played part is red and the
+/// rest neutral; the boundary moves through a bar smoothly (the bar is split, not switched). Tap
+/// or drag anywhere to seek. Built from cached peak bins of the real audio, reduced to the bars
+/// that fit (each bar keeps the loudest bin it covers).
 struct OverviewWaveformView: View {
     var peaks: [Float]?
     var progress: Double
@@ -131,34 +207,30 @@ struct OverviewWaveformView: View {
     var onScrub: (Double, Bool) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         GeometryReader { geo in
-            let bars = Self.reduce(peaks, toBars: max(1, Int(geo.size.width / WaveformStyle.pitch)))
-            Canvas { context, size in
-                let mid = size.height / 2
+            let bars = Self.reduce(peaks, toBars: max(1, Int((geo.size.width + WaveformStyle.gap) / WaveformStyle.pitch)))
+            let played = Theme.record
+            let remaining = Color.secondary.opacity(contrast == .increased ? 0.6 : 0.32)
+            Canvas { [bars, progress] context, size in
                 guard let bars, !bars.isEmpty else {
-                    context.fill(Path(roundedRect: CGRect(x: 0, y: mid - 1, width: size.width, height: 2), cornerRadius: 1),
-                                 with: .color(.secondary.opacity(0.3)))
+                    var x: CGFloat = 0
+                    var path = Path()
+                    while x + WaveformStyle.barWidth <= size.width {
+                        path.addPath(WaveformStyle.barPath(WaveformStyle.barRect(x: x, level: 0, height: size.height)))
+                        x += WaveformStyle.pitch
+                    }
+                    context.fill(path, with: .color(remaining))
                     return
                 }
-                let step = size.width / CGFloat(bars.count)
-                let playedX = size.width * CGFloat(progress)
-                for (i, level) in bars.enumerated() {
-                    let x = CGFloat(i) * step + (step - WaveformStyle.barWidth) / 2
-                    let height = max(WaveformStyle.minimumHeight, CGFloat(level) * size.height)
-                    let rect = CGRect(x: x, y: mid - height / 2, width: WaveformStyle.barWidth, height: height)
-                    let played = x + WaveformStyle.barWidth / 2 <= playedX
-                    context.fill(Path(roundedRect: rect, cornerRadius: WaveformStyle.barWidth / 2),
-                                 with: .color(played ? Theme.record : Color.secondary.opacity(0.35)))
-                }
-            }
-            .overlay(alignment: .leading) {
-                Capsule()
-                    .fill(Color.primary)
-                    .frame(width: 2)
-                    .offset(x: max(0, min(geo.size.width - 2, geo.size.width * CGFloat(progress) - 1)))
-                    .opacity(isEnabled ? 1 : 0)
+                let path = Self.path(bars, size: size)
+                context.fill(path, with: .color(remaining))
+                let playedWidth = size.width * CGFloat(max(0, min(1, progress)))
+                guard playedWidth > 0 else { return }
+                context.clip(to: Path(CGRect(x: 0, y: 0, width: playedWidth, height: size.height)))
+                context.fill(path, with: .color(played))
             }
             .contentShape(Rectangle())
             .gesture(
@@ -177,16 +249,30 @@ struct OverviewWaveformView: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.35), value: peaks == nil)
     }
 
+    /// All bars, spread evenly across the width.
+    static func path(_ bars: [Float], size: CGSize) -> Path {
+        let step = bars.count > 1 ? (size.width - WaveformStyle.barWidth) / CGFloat(bars.count - 1) : 0
+        var path = Path()
+        for (i, level) in bars.enumerated() {
+            path.addPath(WaveformStyle.barPath(WaveformStyle.barRect(x: CGFloat(i) * step, level: level, height: size.height)))
+        }
+        return path
+    }
+
     /// Reduces cached bins to `count` bars (maximum of each group, so peaks survive) and maps them
     /// to heights.
     static func reduce(_ peaks: [Float]?, toBars count: Int) -> [Float]? {
         guard let peaks, !peaks.isEmpty else { return nil }
         guard peaks.count > count else { return WaveformStyle.levels(peaks) }
         var reduced = [Float](repeating: 0, count: count)
-        for bar in 0..<count {
-            let start = bar * peaks.count / count
-            let end = max(start + 1, (bar + 1) * peaks.count / count)
-            reduced[bar] = peaks[start..<end].max() ?? 0
+        peaks.withUnsafeBufferPointer { source in
+            for bar in 0..<count {
+                let start = bar * source.count / count
+                let end = max(start + 1, (bar + 1) * source.count / count)
+                var peak: Float = 0
+                vDSP_maxv(source.baseAddress! + start, 1, &peak, vDSP_Length(end - start))
+                reduced[bar] = peak
+            }
         }
         return WaveformStyle.levels(reduced)
     }

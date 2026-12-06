@@ -321,6 +321,12 @@ struct RecordingsListView: View {
                 favoriteLabel(recording.info.isFavorite)
             }
             moveMenu(for: [recording.id])
+            Button {
+                services.sharing.share(recording, services: services)
+            } label: {
+                Label("Share", systemImage: "square.and.arrow.up")
+            }
+            .disabled(recording.integrity == .unreadable)
             Divider()
             Button(role: .destructive) {
                 moveToRecentlyDeleted([recording.id])

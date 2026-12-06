@@ -25,6 +25,28 @@ enum EngineFailure: Error, Equatable, Sendable {
     }
 }
 
+extension EngineFailure {
+    /// Stage for the local diagnostics (see `RecordingDiagnostics`).
+    var diagnosticStage: RecordingDiagnostics.Stage {
+        switch self {
+        case .microphonePermissionDenied: .microphoneDenied
+        case .noInputAvailable: .noInput
+        case .audioSession: .audioSessionFailed
+        case .audioEngine: .engineFailed
+        case .keyUnavailable: .keyUnavailable
+        case .storage: .storageFailed
+        }
+    }
+
+    /// System error domain and code only (the payloads hold nothing else).
+    var diagnosticCode: String? {
+        switch self {
+        case .microphonePermissionDenied, .noInputAvailable: nil
+        case .audioSession(let code), .audioEngine(let code), .keyUnavailable(let code), .storage(let code): code
+        }
+    }
+}
+
 enum RecorderState: Equatable, Sendable {
     case idle
     case preparing

@@ -72,15 +72,17 @@ final class ScreenTourTests: XCTestCase {
             settings.tap()
             sleep(1)
             snap(app, "\(prefix)-04-settings")
-            let advanced = app.descendants(matching: .any)["advanced"].firstMatch
-            if advanced.waitForExistence(timeout: 2) {
-                advanced.tap()
+            // Advanced was removed in 1.0 (6): only Diagnostics remains below the settings.
+            XCTAssertFalse(app.descendants(matching: .any)["advanced"].firstMatch.exists, "no Advanced page")
+            let diagnostics = app.descendants(matching: .any)["diagnostics"].firstMatch
+            if diagnostics.waitForExistence(timeout: 2) {
+                diagnostics.tap()
                 sleep(1)
-                snap(app, "\(prefix)-05-settings-advanced")
+                snap(app, "\(prefix)-05-settings-diagnostics")
                 back(app)
             }
             let done = app.buttons["done"].firstMatch
-            XCTAssertTrue(done.waitForExistence(timeout: 3), "settings still open after Advanced")
+            XCTAssertTrue(done.waitForExistence(timeout: 3), "settings still open after Diagnostics")
             if done.exists { done.tap() }
             sleep(1)
         }
@@ -132,23 +134,79 @@ final class ScreenTourTests: XCTestCase {
             sleep(1)
         }
 
-        // Recording (only when the Simulator offers an input).
-        let record = app.buttons["Start recording"]
+        // Recording (only when the Simulator offers an input). The waveform shows the Debug-only
+        // synthetic level source (`-SonaroUITestSyntheticLevels`); the recorded audio is the real input.
+        let record = app.buttons["record-button"].firstMatch
         if record.waitForExistence(timeout: 3) {
             record.tap()
             sleep(3)
             snap(app, "\(prefix)-14-recording")
-            let pause = app.buttons["Pause recording"]
+            let pause = app.buttons["pause.fill"].firstMatch
             if pause.exists {
                 pause.tap()
                 sleep(1)
                 snap(app, "\(prefix)-15-recording-paused")
+                app.buttons["play.fill"].firstMatch.tap()
+                sleep(1)
             }
-            let stop = app.buttons["Stop and save recording"]
+            let stop = app.buttons["record-button"].firstMatch
             if stop.exists { stop.tap() }
             sleep(2)
             snap(app, "\(prefix)-16-after-recording")
         }
+    }
+
+    // MARK: - Live waveform, share
+
+    /// The live waveform must change while recording (the regression of 1.0 (5), where it was drawn
+    /// once and then stayed still). Compares two screenshots of the waveform element itself.
+    @MainActor func testLiveWaveformMoves() throws {
+        let app = launch(language: "en")
+        let record = app.buttons["record-button"].firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 10))
+        record.tap()
+        let wave = app.descendants(matching: .any)["live-waveform"].firstMatch
+        guard wave.waitForExistence(timeout: 10) else {
+            throw XCTSkip("This Simulator offers no audio input, so recording cannot start.")
+        }
+        sleep(2)
+        let first = wave.screenshot()
+        Thread.sleep(forTimeInterval: 0.7)
+        let second = wave.screenshot()
+        keep(first, "en-light-waveform-a")
+        keep(second, "en-light-waveform-b")
+        XCTAssertNotEqual(first.pngRepresentation, second.pngRepresentation, "live waveform redraws while recording")
+        // Paused: the strip stops.
+        app.buttons["pause.fill"].firstMatch.tap()
+        sleep(1)
+        let pausedA = wave.screenshot().pngRepresentation
+        Thread.sleep(forTimeInterval: 0.7)
+        XCTAssertEqual(pausedA, wave.screenshot().pngRepresentation, "waveform still while paused")
+        app.buttons["play.fill"].firstMatch.tap()
+        sleep(1)
+        let resumed = wave.screenshot().pngRepresentation
+        Thread.sleep(forTimeInterval: 0.7)
+        XCTAssertNotEqual(resumed, wave.screenshot().pngRepresentation, "waveform moves again after resume")
+        snap(app, "en-light-14b-recording-waveform")
+        app.buttons["record-button"].firstMatch.tap()
+    }
+
+    /// Share from the player: notice once, then the system share sheet with the exported copy.
+    @MainActor func testShareFromPlayer() {
+        let app = launch(language: "en")
+        let row = app.staticTexts["Weekly planning"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        let share = app.buttons["share"].firstMatch
+        XCTAssertTrue(share.waitForExistence(timeout: 10), "Share in the player's navigation bar")
+        share.tap()
+        let notice = app.alerts.firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 5), "one-time notice")
+        snap(app, "en-light-17-share-notice")
+        notice.buttons.element(boundBy: 0).tap()
+        sleep(3)
+        snap(app, "en-light-18-share-sheet")
+        XCTAssertFalse(app.alerts["Sharing failed"].exists, "export succeeded")
     }
 
     // MARK: - Face ID, rename, large text
@@ -261,11 +319,18 @@ final class ScreenTourTests: XCTestCase {
 
     @MainActor private func launch(language: String, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-SonaroUITestSeed",
+        app.launchArguments = ["-SonaroUITestSeed", "-SonaroUITestSyntheticLevels",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "ar" ? "ar_SA" : "en_US"] + extra
         app.launch()
         return app
+    }
+
+    @MainActor private func keep(_ screenshot: XCUIScreenshot, _ name: String) {
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     @MainActor private func snap(_ app: XCUIApplication, _ name: String) {

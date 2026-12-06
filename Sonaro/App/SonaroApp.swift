@@ -48,6 +48,7 @@ struct RootView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             RecorderDock()
         }
+        .recordingSharing()
         .preferredColorScheme(DebugSeed.forcedColorScheme) // nil (system) outside UI tests
         .overlay {
             // With Face ID on, the app switcher snapshot shows nothing private.
@@ -85,7 +86,7 @@ struct RootView: View {
             // prompt, or Live Activities off), and from Lock Screen accessories. Starting a recording
             // reveals nothing, so it never waits for authentication.
             guard url.scheme == "sonaro", url.host() == "record" else { return }
-            QuickActions.startRecording()
+            QuickActions.startRecording(command: "WidgetLink")
         }
         .task {
             guard !DebugSeed.startsLocked else { return }
@@ -110,14 +111,19 @@ enum QuickActions {
 
     static func handle(_ item: UIApplicationShortcutItem) -> Bool {
         guard item.type == recordType else { return false }
-        startRecording()
+        startRecording(command: "QuickAction")
         return true
     }
 
-    static func startRecording() {
+    static func startRecording(command: String) {
         let services = AppServices.shared
-        guard !services.engine.state.isActive else { return }
-        Task { await services.startRecording() }
+        RecordingDiagnostics.record(.openedToRecord, command: command,
+                                    appState: UIApplication.shared.applicationState == .active ? "foreground" : "background")
+        guard !services.engine.state.isActive else {
+            RecordingDiagnostics.record(.alreadyActive, command: command)
+            return
+        }
+        Task { await services.startRecording(command: command) }
     }
 }
 
