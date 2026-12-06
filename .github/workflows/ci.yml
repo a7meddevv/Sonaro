@@ -54,9 +54,14 @@ jobs:
             | last | .value
             | map(select(.name | startswith("iPhone")))
             # A standard iPhone (e.g. "iPhone 18 Pro"); not the iPhone Duo / Air form factors.
-            | (map(select(.name | test("^iPhone [0-9]+ Pro$"))) + map(select(.name | test("^iPhone [0-9]+$"))) + .)
+            | (map(select(.name | test("^iPhone [0-9]+ Pro$")))
+               + map(select(.name | test("^iPhone [0-9]+$")))
+               + map(select(.name | test("Duo|Fold|Air|mini"; "i") | not))
+               + .)
             | first | .udid')
           echo "Simulator: $UDID"
+          xcrun simctl list devices available | grep -E 'iPhone' | head -20
+          xcrun simctl list devices | grep "$UDID" || true
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 
       - name: Boot simulator and allow the microphone
@@ -97,7 +102,8 @@ jobs:
           # Toolchain actually used (public on the ci-screenshots branch: no secrets in it).
           { xcodebuild -version; swift --version 2>&1 | head -1
             echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
-            xcrun simctl list devices booted | grep -E 'iPhone|iOS' | head -3; } > shots/toolchain.txt || true
+            echo "Test device: $(xcrun simctl list devices | grep '${{ steps.sim.outputs.udid }}' | sed 's/^ *//')"
+            echo "Available iPhones:"; xcrun simctl list devices available | grep -E 'iPhone' | sed 's/ (.*//' | sort -u; } > shots/toolchain.txt || true
           if [ -d TestResults.xcresult ]; then
             xcrun xcresulttool export attachments --path TestResults.xcresult --output-path shots || true
           fi

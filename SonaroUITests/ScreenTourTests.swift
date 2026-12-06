@@ -208,7 +208,11 @@ final class ScreenTourTests: XCTestCase {
         snap(app, "en-light-21-long-list-open")
         app.swipeUp(velocity: .slow)
         app.swipeDown(velocity: .slow)
-        XCTAssertTrue(waitUntil(timeout: 3) { app.buttons["play-pause"].exists || title.exists }, "still open after scrolling")
+        // Rows scrolled out of view leave the accessibility tree: scroll back to the open row first.
+        for step in 0..<9 where !title.exists {
+            if step < 3 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+        }
+        XCTAssertTrue(waitUntil(timeout: 3) { title.exists && app.buttons["play-pause"].exists }, "still open after scrolling")
         if title.isHittable { closeOpenRow(app) }
         XCTAssertTrue(waitUntil(timeout: 5) { !app.buttons["play-pause"].exists }, "closed")
     }
@@ -655,10 +659,16 @@ final class ScreenTourTests: XCTestCase {
 
     /// Back button of a pushed screen (never the home screen's folders button), then waits for the pop.
     @MainActor private func back(_ app: XCUIApplication) {
-        // In a sheet the presenting screen's bar is still in the tree: the sheet's bar comes last.
-        guard let bar = app.navigationBars.allElementsBoundByIndex.last else { return }
-        let button = bar.buttons.element(boundBy: 0)
-        if button.exists, !["library", "settings", "done"].contains(button.identifier) { button.tap() }
+        // The system back button ("BackButton"), wherever the device draws it (the navigation bar,
+        // or a side column on wide iPhones). In a sheet the presenting screen's bar is still in the
+        // tree: the sheet's bar comes last.
+        let system = app.buttons.matching(identifier: "BackButton").allElementsBoundByIndex.last
+        if let system, system.exists, system.isHittable {
+            system.tap()
+        } else if let bar = app.navigationBars.allElementsBoundByIndex.last {
+            let button = bar.buttons.element(boundBy: 0)
+            if button.exists, !["library", "settings", "done"].contains(button.identifier) { button.tap() }
+        }
         sleep(2)
     }
 
