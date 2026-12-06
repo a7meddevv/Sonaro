@@ -257,6 +257,7 @@ final class ScreenTourTests: XCTestCase {
 
         // Folders and collections, inline on the home screen.
         XCTAssertTrue(app.descendants(matching: .any)["folders-toggle"].firstMatch.exists, "folders on the home screen")
+        setFolders(app, expanded: true)
         snap(app, "\(prefix)-02-folders")
         open(app, "scope-favorites")
         snap(app, "\(prefix)-06-favorites")
@@ -353,6 +354,7 @@ final class ScreenTourTests: XCTestCase {
             if done.exists { done.tap() }
             sleep(1)
         }
+        setFolders(app, expanded: true)
         snap(app, "\(prefix)-02-folders")
         open(app, "scope-deleted")
         XCTAssertFalse(app.buttons["record-button"].exists, "\(language): no record button in Recently Deleted")
@@ -455,14 +457,18 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 10))
         let toggle = app.descendants(matching: .any)["folders-toggle"].firstMatch
         let favorites = app.descendants(matching: .any)["scope-favorites"].firstMatch
-        XCTAssertTrue(toggle.exists && favorites.exists, "folders shown on the home screen")
+        XCTAssertTrue(toggle.exists, "folders on the home screen")
         XCTAssertFalse(app.buttons["library"].exists, "no separate Folders button")
-        toggle.tap()
-        XCTAssertTrue(waitUntil(timeout: 3) { !favorites.exists }, "folders collapse")
-        XCTAssertTrue(rowTitle(app, "Weekly planning").exists, "recordings stay")
+        XCTAssertFalse(favorites.exists, "collapsed (launch helper)")
         snap(app, "en-light-02b-folders-collapsed")
         toggle.tap()
         XCTAssertTrue(favorites.waitForExistence(timeout: 3), "folders expand")
+        XCTAssertTrue(rowTitle(app, "Weekly planning").exists, "recordings stay in view")
+        snap(app, "en-light-02c-folders-expanded")
+        toggle.tap()
+        XCTAssertTrue(waitUntil(timeout: 3) { !favorites.exists }, "folders collapse")
+        toggle.tap()
+        XCTAssertTrue(favorites.waitForExistence(timeout: 3), "folders expand again")
 
         app.descendants(matching: .any)["new-folder"].firstMatch.tap()
         let field = app.alerts.textFields.firstMatch
@@ -475,7 +481,10 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertTrue(app.buttons["record-button"].waitForExistence(timeout: 5), "record button back after typing")
 
         // Move a recording into it from the row's context menu.
-        rowTitle(app, "Lecture — Acoustics").press(forDuration: 1.0)
+        setFolders(app, expanded: false)
+        let lecture = rowTitle(app, "Lecture — Acoustics")
+        for _ in 0..<3 where !lecture.isHittable { app.swipeUp(velocity: .slow) }
+        lecture.press(forDuration: 1.0)
         let move = app.buttons["Move to Folder"].firstMatch
         XCTAssertTrue(move.waitForExistence(timeout: 5))
         move.tap()
@@ -483,6 +492,7 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertTrue(target.waitForExistence(timeout: 5))
         target.tap()
         sleep(1)
+        for _ in 0..<3 where !toggle.isHittable { app.swipeDown(velocity: .slow) }
         open(app, "folder-Ideas")
         XCTAssertTrue(rowTitle(app, "Lecture — Acoustics").waitForExistence(timeout: 5), "moved into the folder")
         XCTAssertFalse(app.buttons["record-button"].exists, "no record button in a folder")
@@ -763,6 +773,9 @@ final class ScreenTourTests: XCTestCase {
     /// Taps a library row by identifier and waits for the pushed screen.
     @MainActor private func open(_ app: XCUIApplication, _ identifier: String) {
         let row = app.descendants(matching: .any)[identifier].firstMatch
+        if (identifier.hasPrefix("scope-") || identifier.hasPrefix("folder-")) && !row.exists {
+            setFolders(app, expanded: true)
+        }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "row \(identifier)")
         row.tap()
         sleep(2)
@@ -789,7 +802,21 @@ final class ScreenTourTests: XCTestCase {
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", Self.locales[language] ?? "en_US"] + extra
         app.launch()
+        // Folders start collapsed in tests (the choice is remembered between runs), so every
+        // recording row is on screen; `open` expands them when a test opens a folder tile.
+        if !extra.contains("-SonaroUITestLocked") { setFolders(app, expanded: false) }
         return app
+    }
+
+    /// Shows or hides the folder tiles on the home screen.
+    @MainActor private func setFolders(_ app: XCUIApplication, expanded: Bool) {
+        let toggle = app.descendants(matching: .any)["folders-toggle"].firstMatch
+        guard toggle.waitForExistence(timeout: 5) else { return }
+        let tile = app.descendants(matching: .any)["scope-favorites"].firstMatch
+        if tile.exists != expanded {
+            toggle.tap()
+            _ = waitUntil(timeout: 3) { tile.exists == expanded }
+        }
     }
 
     @MainActor private func keep(_ screenshot: XCUIScreenshot, _ name: String) {

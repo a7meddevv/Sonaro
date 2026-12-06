@@ -28,8 +28,8 @@ its own: an off-white page with white layers. Contrast: secondary text on its pa
 ## Layout
 
 - Home: navigation bar (Select leading, Settings trailing; mirrored in Arabic and Urdu), search,
-  Folders (collapsible: Favorites, folders with counts, New Folder, Recently Deleted), Recordings,
-  record button at the bottom.
+  Folders (collapsible; New Folder "+" beside the title; one horizontal strip of tiles: Favorites,
+  Recently Deleted, each folder with its count), Recordings, record button at the bottom.
 - A recording row: name (2 lines max), date, duration. The whole row opens the inline player; rename
   only from the row menu, context menu or swipe.
 - Open player: one rounded surface (corner 20) under the header: waveform 40 pt with flags under it,

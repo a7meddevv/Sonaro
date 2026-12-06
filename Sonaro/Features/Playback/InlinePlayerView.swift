@@ -29,10 +29,9 @@ struct RecordingCell<Menu: View>: View {
                     .transition(panelTransition)
             }
         }
-        // Root cause of the 1.0 (9) jitter: a list cell centres its content vertically while UIKit
-        // animates the cell's height, so during the animation the name and date slid down and back.
-        // Pinned to the top, the header never moves; only the space below it grows.
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // The header is laid out first and never depends on the panel, so only the space below it
+        // grows (see `panelTransition` and `RecordingsListView.toggle`).
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     /// One transition only (the list animates the row's height): the panel fades in just behind

@@ -116,9 +116,10 @@ docs/                      spec, security, roadmap, build guide
   Select leading, Settings trailing.
 - Colours (1.0 (10)): only semantic tokens (`SonaroPalette` in Integrations/Shared, `Theme.*` in the app);
   no raw colours, no system grouped greys, no grey materials on black. See docs/DESIGN.md.
-- Opening a row (1.0 (10) jitter fix): the cell content is pinned to the top, the panel has one opacity
-  transition, the list never scrolls by itself, and player state changes run outside the animation
-  transaction. Never add a scale/slide transition or `scrollTo` to the open/close.
+- Opening a row (1.0 (10) jitter fix): the list animates the row height alone; the panel has one opacity
+  transition, the list never scrolls by itself, player state changes run outside the animation
+  transaction, and the panel has a fixed size from the first frame. Never add a scale/slide transition
+  or `scrollTo` to the open/close.
 - Record button visibility (1.0 (9)): idle button only on the main list (`RootView.dockVisibility`);
   an active recording's panel on every screen; the whole dock hidden while the keyboard is up
   (`KeyboardObserver`). Never stop or lose a recording by hiding it.

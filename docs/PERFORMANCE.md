@@ -59,8 +59,8 @@ Ten starts per source give a usable median; p95 needs about twenty.
 ## Smoothness
 
 - Opening a recording: one height animation of the list row (0.3 s, no bounce), the panel fades in;
-  header pinned to the top of the row; no automatic scroll; playback state changes outside the
-  animation transaction. UI test `testOpenRowStaysStill` checks positions after loading and while
+  no scale transition, no automatic scroll; playback state changes outside the animation transaction;
+  the panel's size is fixed from the first frame. UI test `testOpenRowStaysStill` checks positions after loading and while
   playing (Simulator).
 - Timer and waveforms redraw in their own `TimelineView`s; lists never redraw on time ticks.
 - `CADisableMinimumFrameDurationOnPhone` allows 120 Hz on ProMotion iPhones.
