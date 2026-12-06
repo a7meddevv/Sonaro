@@ -18,11 +18,12 @@ Full requirements: `docs/SPEC.md`. Security design: `docs/SECURITY.md`. Status: 
    not even temporarily. No custom crypto primitives; only CryptoKit/Security.
    Single owner-approved exception (1.0 (6)): `AudioExporter` writes a lossless copy for the share
    sheet, only on the person's Share tap, in `tmp/Export` (complete protection, no backup), deleted
-   after sharing / cancel / failure / lock / at launch. See SECURITY.md "Sharing".
+   after sharing / cancel / failure / at launch. No notice before sharing (1.0 (9), owner). See SECURITY.md "Sharing".
 4. **Keys**: per-recording random key, wrapped to the library public key (P-256 ECDH + HKDF +
-   AES-GCM). The library private key lives in the Secure Enclave (Keychain on the Simulator). Face ID
-   (user-presence on that key) is optional and OFF by default per the owner; encryption is always on.
-   Changing the mode moves keys through the sealed keyring (`LibraryKeyring`) and never loses one.
+   AES-GCM). The library private key lives in the Secure Enclave (Keychain on the Simulator).
+   There is no Face ID / app lock (removed in 1.0 (9) by the owner); encryption is always on. A Face ID
+   key left by 1.0 (4)–1.0 (8) is moved once (one system confirmation) through the sealed keyring
+   (`LibraryKeyring`), verified before any old key is deleted, never losing one. Never add a bypass.
    Keys never go to UserDefaults, files (other than wrapped/sealed), logs, SQLite, widgets or app groups.
 5. **Honesty**: never show fake waveforms/levels, never hide gaps or dropped frames, never claim a
    test ran that did not, never claim recording survives Force Quit or reboot.
@@ -42,8 +43,10 @@ Full requirements: `docs/SPEC.md`. Security design: `docs/SECURITY.md`. Status: 
   errors surface early.
 - The Xcode project is **generated** by XcodeGen from `project.yml`. Never commit or hand-edit
   `Sonaro.xcodeproj`. Add files by putting them under `Sonaro/` or `SonaroTests/`.
-- Deployment target iOS 18.0. Features newer than that need `#available` checks
-  (Liquid Glass additionally needs `#if compiler(>=6.2)`).
+- Builds use the **Xcode 27** runner image (`runs-on: xcode-27`, the standard free arm64 runner —
+  never `-xlarge`), iOS 27 SDK. Deployment target stays iOS 18.0 (do not raise it without the owner).
+  Features newer than iOS 18 need `#available` checks (iOS 27 APIs such as
+  `allowedExecutionTargets` need `@available(iOS 27.0, *)`).
 - Simulator success is **not** evidence that microphone capture, background recording, Secure
   Enclave or file protection work. Those need a real iPhone via TestFlight.
 
@@ -52,7 +55,7 @@ Full requirements: `docs/SPEC.md`. Security design: `docs/SECURITY.md`. Status: 
 ```
 Sonaro/App                 composition root, app entry
 Sonaro/Core/Audio          engine, session, ring buffer, writer, monitor, playback
-Sonaro/Core/Security       container format, key wrapping, key store, app lock
+Sonaro/Core/Security       container format, key wrapping, key store, library access (one-time key move)
 Sonaro/Core/Storage        recording directories, library loading
 Sonaro/Features            SwiftUI screens (Playback/: inline player; Sharing/: export + share sheet)
 Sonaro/DesignSystem        colors, shared components
@@ -100,8 +103,19 @@ docs/                      spec, security, roadmap, build guide
 - Live waveform: draw from a value computed per `TimelineView` tick (`LiveWaveformFrame`); a Canvas
   whose closure depends on nothing that changes is not redrawn (the 1.0 (5) static-waveform bug).
 - Debug-only UI-test helpers (`DebugSeed`, `DebugSyntheticMeter`) must stay inside `#if DEBUG`.
-- Intents that reveal recordings (open/play a recording, names, transcripts) must require the app
-  lock — never expose them to widgets, controls or the lock screen.
+- Intents that reveal recordings (open/play a recording, names, transcripts) must require the iPhone
+  to be unlocked (`authenticationPolicy = .requiresAuthentication`) — never expose them to widgets,
+  controls or the lock screen.
+- No app lock (1.0 (9)): no Face ID setting, lock screen, auto-lock or privacy cover; biometric
+  authentication only in `LibraryAccess` for the one-time key move. No notice before sharing.
+- Recording rows (1.0 (9)): the whole header opens/closes the player; tapping the name never renames
+  (Rename = row menu, context menu, swipe → `RenameRecordingSheet`). The header layout is identical
+  open and closed and reads no playback state.
+- Record button visibility (1.0 (9)): idle button only on the main list (`RootView.dockVisibility`);
+  an active recording's panel on every screen; the whole dock hidden while the keyboard is up
+  (`KeyboardObserver`). Never stop or lose a recording by hiding it.
+- Recording intents declare `allowedExecutionTargets = .main` (iOS 27); a start that iOS 18–26 runs
+  in the extension returns `OpenURLIntent(sonaro://record)`; stop/pause/resume there throw.
 
 - Update `docs/ROADMAP.md` feature matrix when a feature changes status. Use the exact status
   words: Planned / Implemented / CI-built / Simulator-tested / Device-tested / Not supported.

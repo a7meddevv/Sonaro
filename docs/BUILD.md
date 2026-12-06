@@ -60,7 +60,7 @@ Report results back; they go into `docs/ROADMAP.md` as Device-tested.
 - **Unit tests (Simulator, CI)**: container, keys, playback, library index, widget intent routing,
   live waveform from known sample levels (`LiveWaveformTests`), lossless export read back with
   AVAudioFile (`ExportTests`), per-frame cost (`PERF` lines in the log).
-- **UI tests (Simulator, CI)**: screen tour EN/AR light/dark and large text, rename, Face ID toggle,
+- **UI tests (Simulator, CI)**: screen tour EN/AR light/dark and large text, rename,
   open/play, `testLiveWaveformMoves` (two screenshots of the live waveform must differ while
   recording and match while paused), `testShareFromPlayer`. UI tests launch with
   `-SonaroUITestSeed` (synthetic library) and `-SonaroUITestSyntheticLevels` (the silent Simulator
@@ -79,14 +79,45 @@ Report results back; they go into `docs/ROADMAP.md` as Device-tested.
   recording timeline across segments and the record mark's proportions;
   `Scripts/check-removed-features.py` (CI) fails if tags, the player/Timeline/Diagnostics/Advanced
   pages or widget pause/resume come back, or if the flag button or in-app pause/resume disappear.
+- **1.0 (9) additions** (built on the Xcode 27 runner, iOS 27 SDK/Simulator): one-time move of a
+  seeded Face ID library (confirmation once, then recordings open and play, never asked again), no
+  Face ID setting, whole-row open/close with the name staying in place and no keyboard from a tap on
+  it, fast repeated open/close, rename only from the menu (sheet, name selected, EN + AR), no record
+  button in Folders or a folder, record button hidden while the keyboard is up, share without any
+  notice; unit tests for the Face ID key → open key move and "Recording" published only after real
+  samples; the removed-feature check also guards the app lock, the share notice and title-tap rename.
 - **Widget snapshots (CI)**: `SonaroWidgetSnapshots` renders the Home Screen, Lock Screen and Live
   Activity views (idle/recording/paused) in all ten languages, plus dark for en/ar/ur, as
   screenshots. These are pictures of the SwiftUI views, not of a real Home Screen.
 - **Only on a real iPhone**: widget / control / Live Activity starts, background and locked
-  recording, Secure Enclave and Face ID, file protection, real microphone levels, smoothness at
+  recording, Secure Enclave and the one-time Face ID key move, file protection, real microphone levels, smoothness at
   120 Hz, the share sheet's targets. Screenshots are not proof of smooth motion.
 
-## 7. Device checklist for 1.0 (8) (includes 1.0 (7))
+## 7. Device checklist for 1.0 (9)
+- **Update over 1.0 (8) with Face ID ON first** (the important one): before installing 1.0 (9), turn
+  Face ID on in 1.0 (8) and make a recording. Install 1.0 (9) from TestFlight (no delete, no
+  reinstall): one screen "Sonaro no longer uses Face ID" → Continue → one system prompt → the list
+  opens with every recording, old and new, playable. Quit and reopen, lock and unlock the iPhone:
+  never asked again. If you had Face ID off, nothing is asked at all.
+- No Face ID anywhere: not in Settings, no lock screen, the app opens straight to the list.
+- Rows: tap the name, the date, the duration or the empty space → the player opens under the row;
+  tap the header again → it closes. No keyboard ever appears from tapping the name. Watch the name
+  and date while opening/closing quickly, on short and long recordings, long names, Arabic and
+  English, and large text: **they must not shake** (the bug reported on 1.0 (8)).
+- Rename: row menu (…) › Rename, or touch and hold › Rename, or swipe right › Rename → small sheet,
+  the whole name selected, keyboard up; Save/Cancel; the new name everywhere.
+- Share: tap Share → no warning, the share sheet opens (a progress sheet only for long recordings).
+- Record button: shown only on the main Recordings list; not in Folders, a folder, Favorites or
+  Recently Deleted. Start a recording, go to Folders: the recording panel stays with stop.
+  Tap search / rename / new folder: the record button disappears (never above the keyboard) and
+  comes back when the keyboard closes, also with a hardware keyboard.
+- **Control Center Record control** (the bug reported on 1.0 (8)): add it, close Sonaro (swipe it
+  away), tap the control → recording starts with that one tap (on iOS 27 in the background with the
+  Live Activity; on older iOS it may open Sonaro, which then records at once). Tap again → stops and
+  saves. Tap repeatedly → only one recording. Also from the Lock Screen and the Action Button.
+- Widgets: text order (state, time, stop) on small/medium, light/dark/tinted/clear Home Screens.
+
+## 7b. Device checklist for 1.0 (8) (includes 1.0 (7))
 - Record button: on the home screen and in the recorder the white ring stays still; tapping record
   gives instant feedback, the disc turns into the red rounded square only when recording really
   starts, and turns back into a disc after saving. Check light mode (the ring must stay visible),

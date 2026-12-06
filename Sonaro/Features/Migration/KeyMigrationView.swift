@@ -25,7 +25,7 @@ struct KeyMigrationView: View {
             }
             .frame(maxWidth: 340)
             Button {
-                Task { await services.openLibrary() }
+                Task { await services.openLibrary(confirmed: true) }
             } label: {
                 Text("Continue")
                     .font(.headline)

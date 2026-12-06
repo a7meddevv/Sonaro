@@ -25,7 +25,7 @@ struct LocalizationTests {
     @Test(arguments: AppLanguage.supported.filter { $0 != "en" })
     func commonStringsAreTranslated(code: String) throws {
         let bundle = try #require(lproj(code))
-        for key in ["Recordings", "Settings", "Share", "Language", "Close player"] {
+        for key in ["Recordings", "Settings", "Share", "Language", "Closes the player"] {
             let value = bundle.localizedString(forKey: key, value: "<missing>", table: nil)
             #expect(value != "<missing>" && value != key, "\(key) is not translated in \(code)")
         }

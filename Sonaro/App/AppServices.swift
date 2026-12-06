@@ -78,9 +78,12 @@ final class AppServices {
                              excluding: engine.activeRecordingID)
     }
 
-    /// Opens the library at launch: no prompt, except the one-time confirmation of the key move.
-    func openLibrary() async {
+    /// Opens the library at launch, without a prompt. While a key from the earlier Face ID setting
+    /// exists, the key-move screen explains first and only its Continue button (`confirmed`) shows
+    /// the system prompt.
+    func openLibrary(confirmed: Bool = false) async {
         refreshKeyState()
+        if needsKeyMigration && !confirmed { return }
         await access.open(authenticate: needsKeyMigration)
         guard access.isOpen else { return }
         await refreshLibrary()

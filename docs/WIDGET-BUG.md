@@ -104,7 +104,7 @@ Record control to Control Center.
 1. App closed (swipe it away), microphone already allowed: tap the widget → a Live Activity appears
    and the widget shows a running timer within ~1 s. Open Sonaro: the recording is running.
 2. Tap Stop in the widget → recording saved, widget back to Record. It is in the list and plays.
-3. Medium widget: Pause → widget shows Paused, timer frozen; Resume → continues.
+3. (Since 1.0 (8) widgets have no Pause/Resume; check them in the Live Activity instead.)
 4. Repeat 1 with Sonaro in the background (not closed), and with the iPhone locked using the
    Control Center / Lock Screen control.
 5. Tap the widget three times quickly → one recording only.
@@ -112,7 +112,20 @@ Record control to Control Center.
    (or, from the control, an error says to turn Live Activities on). Turn them back on.
 7. Fresh install (delete + reinstall only if you are fine losing test recordings — otherwise skip):
    tap the widget before opening Sonaro → Sonaro opens, asks for the microphone, then records.
-8. Face ID on (Settings in Sonaro), then repeat 1 → records without asking for Face ID; opening the
-   recordings list asks for Face ID.
+8. (Since 1.0 (9) there is no Face ID in Sonaro: recording and opening the list never ask for it.)
 9. Touch and hold the Sonaro icon → Record → recording starts.
 Report which steps fail; nothing here is considered fixed before these pass on the iPhone.
+
+## 1.0 (9): Control Center control
+
+The owner reported that the Record control in Control Center did not start recording on 1.0 (8),
+while the Home Screen widget did. Likely cause: iOS may perform a control's `SetValueIntent` in the
+widget extension, whose copy of the intent has no engine and (by design) refused to pretend success.
+Changes in 1.0 (9), all on the documented path (no private API, no workaround of iOS limits):
+- iOS 27: every recording intent declares `allowedExecutionTargets = .main`, so the system performs
+  it only in the app process (launched in the background, AudioRecordingIntent + Live Activity).
+- iOS 18–26, or if iOS still picks the extension: a start returns `OpenURLIntent(sonaro://record)`,
+  which opens Sonaro; the app starts recording at once (no second tap). Stop/pause/resume there throw.
+- The control, widgets and Live Activity say "Recording" only once real samples arrived.
+- Repeated taps: the engine's state machine ignores a start while one is starting or running.
+This is **not solved until it passes on the owner's iPhone** (BUILD.md §7, step "Control Center").

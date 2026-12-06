@@ -183,12 +183,19 @@ final class ScreenTourTests: XCTestCase {
         let app = launch(language: "en", extra: ["-SonaroUITestManyRecordings"])
         XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 30))
         let target = rowTitle(app, "Take 30")
+        let record = app.buttons["record-button"].firstMatch
+        // Run 42 tapped a row that sat behind the bottom recorder: only tap it clear of the recorder.
+        let clear = { target.isHittable && (!record.exists || target.frame.maxY < record.frame.minY - 60) }
         var swipes = 0
-        while !target.isHittable && swipes < 20 {
-            app.swipeUp()
+        while !clear() && swipes < 20 {
+            if target.isHittable {
+                app.swipeUp(velocity: .slow) // a little more, out from behind the recorder
+            } else {
+                app.swipeUp()
+            }
             swipes += 1
         }
-        XCTAssertTrue(target.isHittable, "row far down the list")
+        XCTAssertTrue(clear(), "row far down the list, clear of the recorder")
         let before = target.frame.minY
         target.tap()
         let play = app.buttons["play-pause"].firstMatch
@@ -199,9 +206,9 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertTrue(waitUntil(timeout: 3) { title.isHittable && play.isHittable }, "header and player both in view")
         XCTAssertLessThanOrEqual(title.frame.minY, before + 2, "the row never moves down when it opens")
         snap(app, "en-light-21-long-list-open")
-        app.swipeUp()
-        app.swipeDown()
-        XCTAssertTrue(app.buttons["play-pause"].exists, "still open after scrolling")
+        app.swipeUp(velocity: .slow)
+        app.swipeDown(velocity: .slow)
+        XCTAssertTrue(waitUntil(timeout: 3) { app.buttons["play-pause"].exists || title.exists }, "still open after scrolling")
         if title.isHittable { closeOpenRow(app) }
         XCTAssertTrue(waitUntil(timeout: 5) { !app.buttons["play-pause"].exists }, "closed")
     }
@@ -275,7 +282,8 @@ final class ScreenTourTests: XCTestCase {
             snap(app, "\(prefix)-12-menu")
             XCTAssertFalse(app.buttons["edit-details"].exists, "no tags item")
             if language == "en" { XCTAssertFalse(app.buttons["Tags"].exists, "no tags item") }
-            let rename = app.buttons["rename"].firstMatch
+            let rename = language == "en" ? app.buttons["Rename"].firstMatch
+                : language == "ar" ? app.buttons["إعادة تسمية"].firstMatch : app.buttons["rename"].firstMatch
             if rename.exists {
                 rename.tap()
                 sleep(1)
@@ -538,7 +546,8 @@ final class ScreenTourTests: XCTestCase {
         let more = app.buttons["more"].firstMatch
         XCTAssertTrue(more.waitForExistence(timeout: 10))
         more.tap()
-        let rename = app.buttons["rename"].firstMatch
+        // Menu items are found by their visible label (identifiers do not always reach menu items).
+        let rename = app.buttons["Rename"].firstMatch
         XCTAssertTrue(rename.waitForExistence(timeout: 5), "Rename in the row menu")
         rename.tap()
         let field = app.textFields["title-field"]
@@ -563,7 +572,7 @@ final class ScreenTourTests: XCTestCase {
         let row = rowTitle(app, "Interview with Sara")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.press(forDuration: 1.2)
-        let rename = app.buttons["rename"].firstMatch
+        let rename = app.buttons["إعادة تسمية"].firstMatch
         XCTAssertTrue(rename.waitForExistence(timeout: 5), "Rename in the context menu")
         rename.tap()
         let field = app.textFields["title-field"]

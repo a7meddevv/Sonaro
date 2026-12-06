@@ -53,6 +53,8 @@ jobs:
             | sort_by(.key | capture("iOS-(?<maj>[0-9]+)-(?<min>[0-9]+)") | [(.maj|tonumber), (.min|tonumber)])
             | last | .value
             | map(select(.name | startswith("iPhone")))
+            # A standard iPhone (e.g. "iPhone 18 Pro"); not the iPhone Duo / Air form factors.
+            | (map(select(.name | test("^iPhone [0-9]+ Pro$"))) + map(select(.name | test("^iPhone [0-9]+$"))) + .)
             | first | .udid')
           echo "Simulator: $UDID"
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
