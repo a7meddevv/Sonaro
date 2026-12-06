@@ -39,7 +39,7 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDisplayName: Sonaro
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, ar]
+        CFBundleLocalizations: [en, zh-Hans, hi, es, ar, fr, bn, pt-BR, id, ur]
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: LaunchBackground
@@ -88,7 +88,7 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDisplayName: Sonaro
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, ar]
+        CFBundleLocalizations: [en, zh-Hans, hi, es, ar, fr, bn, pt-BR, id, ur]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
@@ -125,17 +125,38 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Sonaro
 
+  # Renders the widget and Live Activity views to images in every language (no Home Screen in CI).
+  # Compiles the widget sources and the shared intents/state into this bundle, like the extension.
+  SonaroWidgetSnapshots:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SonaroWidgetSnapshots
+      - path: SonaroWidgets/RecordWidget.swift
+      - path: SonaroWidgets/RecordingLiveActivity.swift
+      - path: SonaroWidgets/WidgetStyle.swift
+      - path: Sonaro/Integrations/Shared
+    dependencies:
+      - target: Sonaro
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sonaro.recorder.widgetsnapshots
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET_EXTENSION"
+
 schemes:
   Sonaro:
     build:
       targets:
         Sonaro: all
         SonaroTests: [test]
+        SonaroWidgetSnapshots: [test]
         SonaroUITests: [test]
     test:
       config: Debug
       targets:
         - SonaroTests
+        - SonaroWidgetSnapshots
         - SonaroUITests
     archive:
       config: Release

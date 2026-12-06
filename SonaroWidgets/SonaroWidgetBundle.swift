@@ -7,11 +7,6 @@ struct SonaroWidgetBundle: WidgetBundle {
         RecordWidget()
         LockScreenRecordWidget()
         RecordControl()
-        MarkerControl()
         RecordingLiveActivity()
     }
-}
-
-enum WidgetStyle {
-    static let red = Color(red: 1.0, green: 0.271, blue: 0.227)
 }

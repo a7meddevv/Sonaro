@@ -19,6 +19,54 @@
             "state": "translated",
             "value": "يحمي Face ID الوصول إلى تسجيلاتك عند تفعيله من الإعدادات."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“设置”中打开面容 ID 后，它会保护对你录音的访问。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सेटिंग्ज़ में चालू करने पर Face ID आपकी रिकॉर्डिंग तक पहुँच को सुरक्षित रखता है।"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID protege el acceso a tus grabaciones cuando lo activas en Ajustes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID protège l’accès à vos enregistrements quand vous l’activez dans Réglages."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "সেটিংসে চালু করলে Face ID আপনার রেকর্ডিংয়ে প্রবেশ সুরক্ষিত রাখে।"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Face ID protege o acesso às suas gravações quando ativado em Ajustes."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID melindungi akses ke rekaman Anda saat diaktifkan di Pengaturan."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سیٹنگز میں آن کرنے پر Face ID آپ کی ریکارڈنگز تک رسائی کو محفوظ رکھتا ہے۔"
+          }
         }
       }
     },
@@ -29,6 +77,54 @@
             "state": "translated",
             "value": "يستخدم Sonaro الميكروفون أثناء التسجيل فقط."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonaro 仅在你录音时使用麦克风。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonaro माइक्रोफ़ोन का इस्तेमाल सिर्फ़ रिकॉर्डिंग के दौरान करता है।"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonaro usa el micrófono solo mientras grabas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonaro utilise le micro uniquement pendant l’enregistrement."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonaro শুধু রেকর্ড করার সময় মাইক্রোফোন ব্যবহার করে।"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Sonaro usa o microfone só enquanto você grava."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonaro memakai mikrofon hanya saat Anda merekam."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonaro صرف ریکارڈنگ کے دوران مائیکروفون استعمال کرتا ہے۔"
+          }
         }
       }
     },
@@ -38,6 +134,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "تسجيل"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录音"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रिकॉर्ड"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "রেকর্ড"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gravar"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rekam"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ریکارڈ"
           }
         }
       }

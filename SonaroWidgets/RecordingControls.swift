@@ -24,15 +24,3 @@ struct RecorderControlValue: ControlValueProvider {
         SharedRecorderState.read().isActive
     }
 }
-
-struct MarkerControl: ControlWidget {
-    var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "com.sonaro.recorder.control.marker") {
-            ControlWidgetButton(action: AddMarkerIntent()) {
-                Label("Add Marker", systemImage: "flag.fill")
-            }
-        }
-        .displayName("Add Marker")
-        .description("Marks the current moment in the active recording.")
-    }
-}

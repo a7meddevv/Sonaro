@@ -4,6 +4,10 @@ import SwiftUI
 /// Idle: one record button. Recording: status, timer, live waveform and three controls.
 /// Closing or navigating screens never affects the engine.
 struct RecorderDock: View {
+    /// False in Recently Deleted: no record button there, and no space kept for it. An active
+    /// recording is always shown, wherever the person is.
+    var showsIdleButton = true
+
     @Environment(AppServices.self) private var services
 
     private var engine: ProfessionalAudioEngine { services.engine }
@@ -14,7 +18,7 @@ struct RecorderDock: View {
             if isActive {
                 ActiveRecorderView()
                     .transition(.move(edge: .bottom).combined(with: .opacity))
-            } else {
+            } else if showsIdleButton {
                 idleButton
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
             }
@@ -32,7 +36,7 @@ struct RecorderDock: View {
     }
 }
 
-/// Recording in progress, kept minimal: timer, live waveform, marker, stop/save, pause/resume, and a
+/// Recording in progress, kept minimal: timer, live waveform, pause/resume and stop/save, and a
 /// status line or warning only when there is something to say. Timer and waveform each redraw in their own `TimelineView` from the
 /// engine's captured-frame clock; the rest of the panel (and the screen behind it) redraws only
 /// when the recorder state changes. The engine itself is never driven by this view.
@@ -75,24 +79,22 @@ private struct ActiveRecorderView: View {
         }
     }
 
+    /// Two controls, centred as a pair: pause/resume and the stop button (the record button's
+    /// recording phase). Nothing else, so no gap hints at a missing control.
     private var controls: some View {
-        HStack {
-            RoundControl(systemImage: "flag.fill", label: "Add marker") { engine.addMarker() }
-                .disabled(!(engine.state == .recording || engine.state == .paused))
-                .sensoryFeedback(.impact(weight: .light), trigger: engine.markerCount)
-            Spacer()
-            RecordButton(phase: buttonPhase) {
-                Task { await engine.stop() }
-            }
-            .disabled(engine.state == .preparing || engine.state == .finalizing)
-            Spacer()
+        HStack(spacing: 36) {
             RoundControl(systemImage: isPaused ? "play.fill" : "pause.fill",
-                         label: isPaused ? "Resume recording" : "Pause recording") {
+                         label: isPaused ? "Resume recording" : "Pause recording", size: 58) {
                 isPaused ? engine.resume() : engine.pause()
             }
             .disabled(engine.state == .preparing || engine.state == .finalizing)
             .sensoryFeedback(.selection, trigger: isPaused)
+            RecordButton(phase: buttonPhase) {
+                Task { await engine.stop() }
+            }
+            .disabled(engine.state == .preparing || engine.state == .finalizing)
         }
+        .frame(maxWidth: .infinity)
     }
 }
 

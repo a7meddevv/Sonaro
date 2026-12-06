@@ -1,10 +1,12 @@
 import LocalAuthentication
 import SwiftUI
+import UIKit
 
 /// Few settings on purpose. No technical options: Sonaro always records the best the input delivers.
 struct SettingsView: View {
     @Environment(AppServices.self) private var services
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var confirmingEmpty = false
     @State private var changingFaceID = false
     @State private var faceIDError: String?
@@ -62,12 +64,25 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    NavigationLink {
-                        DiagnosticsView()
+                    // The app's language is the iOS per-app setting (Settings › Sonaro › Language):
+                    // no second language system inside Sonaro.
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     } label: {
-                        Text("Diagnostics")
+                        LabeledContent {
+                            HStack(spacing: 6) {
+                                Text(verbatim: AppLanguage.currentName)
+                                Image(systemName: "arrow.up.forward")
+                                    .font(.caption.weight(.semibold))
+                                    .accessibilityHidden(true)
+                            }
+                            .foregroundStyle(.secondary)
+                        } label: {
+                            Text("Language")
+                                .foregroundStyle(.primary)
+                        }
                     }
-                    .accessibilityIdentifier("diagnostics")
+                    .accessibilityIdentifier("language")
                     LabeledContent("Version", value: version)
                 }
             }
@@ -140,5 +155,24 @@ struct SettingsView: View {
         case .opticID: String(localized: "Optic ID")
         default: String(localized: "Passcode")
         }
+    }
+}
+
+/// The ten languages Sonaro ships, all inside the app (nothing is downloaded). iOS picks one from
+/// the person's preferred languages, or the per-app choice in Settings › Sonaro › Language;
+/// anything else falls back to English.
+enum AppLanguage {
+    static let supported = ["en", "zh-Hans", "hi", "es", "ar", "fr", "bn", "pt-BR", "id", "ur"]
+
+    /// The language the app is showing, named in that language ("العربية", "Español", "中文（简体）").
+    static var currentName: String {
+        let code = Bundle.main.preferredLocalizations.first ?? "en"
+        return name(of: code)
+    }
+
+    static func name(of code: String) -> String {
+        let locale = Locale(identifier: code)
+        let name = locale.localizedString(forIdentifier: code) ?? code
+        return name.prefix(1).uppercased(with: locale) + name.dropFirst()
     }
 }

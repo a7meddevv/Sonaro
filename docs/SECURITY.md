@@ -15,7 +15,7 @@ Recorded audio, recording metadata (name, date, input), markers/events, future t
 | Tampering with recording files | GCM tag per chunk; AAD binds header digest, segment index, chunk index, chunk type; strict index sequence | Truncation of the tail of an *unfinished* recording is detected (no final chunk) but the removed tail is unrecoverable |
 | Swapping chunks between recordings | Header digest (contains recording ID and wrapped key) in AAD; different keys per recording | — |
 | Nonce reuse | Deterministic nonce = segment index (32 bit) ‖ chunk index (64 bit) under a per-recording key that is never reused | — |
-| Bypass via widgets/intents/shortcuts | Extensions get no keys; the App Group holds only the recorder phase, duration and two permission flags; every intent runs in the app and only starts/stops/annotates the active recording (public key only) | Intents that reveal recordings must stay app-only |
+| Bypass via widgets/intents/shortcuts | Extensions get no keys; the App Group holds only the recorder phase, duration and two permission flags; every intent runs in the app and only starts/stops/pauses/resumes the active recording (public key only) | Intents that reveal recordings must stay app-only |
 | Metadata leakage | Name, date, input, events are inside encrypted chunks | Plain header reveals: recording UUID, segment index, sample rate, channel count, start frame; file sizes reveal duration |
 | Plaintext temp files | No code path writes plaintext; playback decrypts chunk-by-chunk in memory | Exported files are outside our control once shared |
 | Jailbroken / compromised device | Out of scope; we do not claim protection | Full compromise defeats any app |
@@ -103,14 +103,20 @@ elapsed seconds, microphone-granted flag, Live-Activities-enabled flag. No names
 anything about saved recordings. Widgets and controls read it to draw state; every button runs an
 intent in the app process.
 
-Also in the App Group (1.0 (6)):
+Also in the App Group:
 - `widget.start.opensApp.build`: the build number, set when a background start failed so the
   widget opens the app instead (see WIDGET-BUG.md).
-- `Diagnostics/commands.json`: at most 300 lines of command stages (`RecordingDiagnostics`): time,
-  command name, process, foreground/background, stage, system error domain + number. No audio,
-  levels, names, paths or keys. Protection `completeUntilFirstUserAuthentication` (so a command run
-  on a locked iPhone can be logged), excluded from backup, never sent; the person can view, copy
-  or clear it in Settings › Diagnostics.
+
+Diagnostics (1.0 (7)): command stages (`RecordingDiagnostics`: command name, process,
+foreground/background, stage, system error domain + number) go only to the unified log
+(`Logger`, subsystem `com.sonaro.recorder`), which iOS keeps in memory / rotates and which never
+leaves the iPhone unless the person exports a sysdiagnose themselves. No audio, levels, names,
+paths or keys. There is no file, no Diagnostics page and no export. The 1.0 (6) file
+`Diagnostics/commands.json` is deleted at launch.
+
+Languages (1.0 (7)): all ten languages are compiled into the app and the widget extension; nothing is
+downloaded. The language comes from iOS (system or per-app setting); recording names and file
+names are never translated or renamed.
 
 ## Sharing (lossless export, 1.0 (6))
 The only time Sonaro writes decrypted audio to disk, and only when the person taps Share

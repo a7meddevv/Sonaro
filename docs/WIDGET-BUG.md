@@ -1,7 +1,9 @@
 # Widget record button did nothing (TestFlight 1.0 (4), still in 1.0 (5))
 
-Status: second fix and on-device diagnostics in 1.0 (6). **Not confirmed until the owner tests it on
-an iPhone** (checklist below). Widgets, Live Activities and background audio cannot be exercised
+Status: **confirmed fixed on the owner's iPhone in 1.0 (6)** (recording from the widget works).
+1.0 (7) redesigns the widget's look only: the intents, the Live-Activity-before-microphone order
+and the self-correcting open-app route are unchanged. The Diagnostics page was removed in 1.0 (7);
+the same stages still go to the unified log (Console on a Mac). Widgets, Live Activities and background audio cannot be exercised
 in the CI Simulator.
 
 ## 1.0 (6): what changed and why
@@ -97,7 +99,7 @@ All paths reach the one engine through `RecordingCommands`; repeated taps are ig
 recording is starting or running.
 
 ## Device checklist (owner)
-Install 1.0 (6) from TestFlight. After any failing step, copy Settings › Diagnostics and send it. Add the small and medium Record widgets to the Home Screen, and the
+Install the newest build from TestFlight. After any failing step, note the step and the time. Add the small and medium Record widgets to the Home Screen, and the
 Record control to Control Center.
 1. App closed (swipe it away), microphone already allowed: tap the widget → a Live Activity appears
    and the widget shows a running timer within ~1 s. Open Sonaro: the recording is running.

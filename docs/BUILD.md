@@ -66,13 +66,31 @@ Report results back; they go into `docs/ROADMAP.md` as Device-tested.
   `-SonaroUITestSeed` (synthetic library) and `-SonaroUITestSyntheticLevels` (the silent Simulator
   input is metered as a generated tone; the recorded audio stays the real input). Both exist only in
   Debug builds (`#if DEBUG`); Release, TestFlight and App Store builds contain neither.
+- **Localization (CI)**: `Scripts/check-localizations.py` (every catalog key in all ten languages,
+  format specifiers intact, App Shortcut phrases keep `${applicationName}`) runs before the build;
+  `LocalizationTests` checks the built bundle (every `.lproj`, same keys as English, Arabic plurals).
+- **UI tests, 1.0 (7)**: full tours EN/AR light/dark, a short tour per other language (zh-Hans, hi,
+  es, fr, bn, pt-BR, id, ur, and ur dark), inline player (open/play/seek/speed, only one row open and
+  playing, every list, 60 recordings with an open player, share from the inline player).
+- **Widget snapshots (CI)**: `SonaroWidgetSnapshots` renders the Home Screen, Lock Screen and Live
+  Activity views (idle/recording/paused) in all ten languages, plus dark for en/ar/ur, as
+  screenshots. These are pictures of the SwiftUI views, not of a real Home Screen.
 - **Only on a real iPhone**: widget / control / Live Activity starts, background and locked
   recording, Secure Enclave and Face ID, file protection, real microphone levels, smoothness at
   120 Hz, the share sheet's targets. Screenshots are not proof of smooth motion.
 
-## 7. Device checklist for 1.0 (6)
-- Widget: the checklist in `docs/WIDGET-BUG.md`; send Settings › Diagnostics after any failure.
+## 7. Device checklist for 1.0 (7)
+- Widget: the checklist in `docs/WIDGET-BUG.md` (recording from the widget must still start with one
+  tap); check the new look on light, dark and tinted Home Screens, small and medium, idle/recording/paused.
+- Inline player: tap a recording → it opens in place; tap the header again → it closes. Open another
+  while one plays → the first stops. Seek on the waveform, ±15 s, speed, share. Scroll a long list
+  with a player open: smooth, position kept. Same in Favorites, a folder, search, Recently Deleted.
+- Languages: iOS Settings › Sonaro › Language → pick each language; check Arabic and Urdu are
+  right-to-left (waveform and timeline stay left-to-right), long texts in French, Hindi or Bengali
+  are not cut, widgets and the Live Activity follow the language.
+- Recording screen: only timer, waveform, pause/resume and stop; nothing missing or crowded.
 - Waveform: record and speak; bars must move continuously right to left and follow loud/quiet
   speech; pause freezes them, resume continues; also with AirPods / a USB mic (route change).
-- Share: player › Share and list › touch and hold › Share; check the file name, open it in Files:
-  same duration, sample rate and channels as the details panel. Repeat on an older recording.
+- Share: inline player › Share and list › touch and hold › Share; check the file name, open it in
+  Files. Repeat on an older recording.
+- Performance: none was measured on a device; note any stutter when opening rows or scrolling.

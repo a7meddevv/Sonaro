@@ -16,12 +16,15 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
       - name: Zero-network audit
         run: bash Scripts/network-audit.sh
+
+      - name: Localization check (ten languages)
+        run: python3 Scripts/check-localizations.py .
 
       - name: Select newest stable Xcode
         run: |

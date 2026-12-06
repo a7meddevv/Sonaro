@@ -42,50 +42,77 @@ struct RecordWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        Group {
-            if state.isActive {
-                activeView
-            } else {
-                StartButton(state: state)
+        RecordWidgetContent(state: state, family: family)
+            .containerBackground(for: .widget) {
+                Color(uiColor: .systemBackground)
             }
-        }
-        .containerBackground(for: .widget) {
-            Color(uiColor: .systemBackground)
+    }
+}
+
+/// The widget's face for one size (also rendered by the widget snapshot tests).
+struct RecordWidgetContent: View {
+    var state: SharedRecorderState
+    var family: WidgetFamily
+
+    var body: some View {
+        if state.isActive {
+            if family == .systemMedium { mediumActive } else { smallActive }
+        } else {
+            StartButton(state: state, wide: family == .systemMedium)
         }
     }
 
-    @ViewBuilder
-    private var activeView: some View {
-        if family == .systemMedium {
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 6) {
-                    WidgetPhaseLabel(phase: state.phase)
-                    WidgetDuration(state: state)
-                        .font(.system(size: 34, weight: .light).monospacedDigit())
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                }
-                Spacer(minLength: 0)
-                if state.phase == .recording || state.phase == .paused || state.phase == .interrupted {
-                    PauseResumeButton(phase: state.phase, size: 52)
-                    WidgetIntentButton(intent: StopRecordingIntent(), systemImage: "stop.fill",
-                                       label: "Stop and save recording", size: 52, tint: WidgetStyle.red)
-                }
-            }
-            .padding(.horizontal, 4)
-        } else {
-            VStack(spacing: 10) {
+    /// Phase, timer and the two controls, each in its own corner of the square.
+    private var smallActive: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            WidgetPhaseLabel(phase: state.phase)
+            Spacer(minLength: 4)
+            WidgetDuration(state: state)
+                .font(.system(size: 34, weight: .light).monospacedDigit())
+                .foregroundStyle(state.phase == .recording ? Color.primary : Color.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 4)
+            WidgetControls(phase: state.phase, size: 44)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    /// Timer on the left, controls on the right.
+    private var mediumActive: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
                 WidgetPhaseLabel(phase: state.phase)
                 WidgetDuration(state: state)
-                    .font(.system(size: 26, weight: .light).monospacedDigit())
+                    .font(.system(size: 44, weight: .light).monospacedDigit())
+                    .foregroundStyle(state.phase == .recording ? Color.primary : Color.secondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if state.phase != .saving && state.phase != .starting {
-                    WidgetIntentButton(intent: StopRecordingIntent(), systemImage: "stop.fill",
-                                       label: "Stop and save recording", size: 50, tint: WidgetStyle.red)
-                }
+                    .minimumScaleFactor(0.55)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Spacer(minLength: 0)
+            WidgetControls(phase: state.phase, size: 56)
+        }
+        .padding(.horizontal, 4)
+    }
+}
+
+/// Pause or resume, and stop & save. Hidden while starting or saving (nothing to control yet).
+struct WidgetControls: View {
+    var phase: SharedRecorderState.Phase
+    var size: CGFloat
+
+    var body: some View {
+        HStack(spacing: size * 0.25) {
+            if phase == .recording || phase == .paused || phase == .interrupted {
+                PauseResumeButton(phase: phase, size: size)
+                if size < 50 { Spacer(minLength: 0) }
+                WidgetIntentButton(intent: StopRecordingIntent(), systemImage: "stop.fill",
+                                   label: "Stop and save recording", size: size, tint: WidgetStyle.red)
+            } else {
+                // Starting or saving: nothing to control yet (widgets cannot animate a spinner).
+                Color.clear.frame(width: size, height: size)
+            }
         }
     }
 }
@@ -93,8 +120,10 @@ struct RecordWidgetView: View {
 /// Starts a recording. Runs the intent in the background when iOS allows it; otherwise (microphone
 /// not yet allowed, Live Activities off, or a background start already failed on this build — see
 /// `WidgetStartRoute`) opens Sonaro, which starts recording at once with no second tap.
-private struct StartButton: View {
+/// Only the face changed in 1.0 (7); the route logic is the one confirmed on device in 1.0 (6).
+struct StartButton: View {
     var state: SharedRecorderState
+    var wide: Bool
 
     var body: some View {
         if state.startsInBackground {
@@ -109,18 +138,44 @@ private struct StartButton: View {
         }
     }
 
+    @ViewBuilder
     private var face: some View {
-        VStack(spacing: 10) {
-            ZStack {
-                Circle().strokeBorder(.primary.opacity(0.85), lineWidth: 3)
-                Circle().fill(WidgetStyle.red).padding(7)
+        Group {
+            if wide {
+                HStack(spacing: 18) {
+                    WidgetRecordFace(size: 84)
+                    Text("Record")
+                        .font(.title2.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 8)
+            } else {
+                WidgetRecordFace(size: 96)
             }
-            .frame(width: 66, height: 66)
-            Text("Record")
-                .font(.subheadline.weight(.semibold))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
+    }
+}
+
+/// The record button as drawn in the app: a red disc in a thin ring. Accentable, so it follows a
+/// tinted or clear Home Screen.
+struct WidgetRecordFace: View {
+    var size: CGFloat
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .strokeBorder(.secondary.opacity(0.35), lineWidth: max(2, size * 0.035))
+            Circle()
+                .fill(WidgetStyle.red)
+                .padding(size * 0.1)
+                .widgetAccentable()
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -134,7 +189,7 @@ struct WidgetPhaseLabel: View {
                 Circle().fill(WidgetStyle.red).frame(width: 8, height: 8)
                 Text("Recording")
             case .paused, .interrupted:
-                Image(systemName: "pause.fill")
+                Image(systemName: "pause.circle.fill")
                 Text("Paused")
             case .saving:
                 Text("Saving…")
@@ -147,6 +202,8 @@ struct WidgetPhaseLabel: View {
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(phase == .recording ? WidgetStyle.red : .secondary)
         .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .widgetAccentable(phase == .recording)
     }
 }
 
@@ -191,12 +248,12 @@ struct WidgetIntentButton<Intent: AppIntent>: View {
     var body: some View {
         Button(intent: intent) {
             Image(systemName: systemImage)
-                .font(.system(size: size * 0.38, weight: .semibold))
+                .font(.system(size: size * 0.36, weight: .semibold))
                 .foregroundStyle(tint == nil ? Color.primary : Color.white)
                 .frame(width: size, height: size)
                 .background {
                     if let tint {
-                        Circle().fill(tint)
+                        Circle().fill(tint).widgetAccentable()
                     } else {
                         Circle().fill(.fill.secondary)
                     }
@@ -228,12 +285,27 @@ struct LockScreenRecordView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        content
+        LockScreenRecordContent(state: state, family: family)
             .widgetURL(URL(string: state.isActive ? "sonaro://" : "sonaro://record"))
             .containerBackground(for: .widget) { Color.clear }
     }
+}
 
-    private var symbol: String { state.isActive ? "waveform" : "record.circle" }
+/// Lock Screen accessory face for one family (also rendered by the widget snapshot tests).
+struct LockScreenRecordContent: View {
+    var state: SharedRecorderState
+    var family: WidgetFamily
+
+    var body: some View { content }
+
+    /// A state symbol, never a waveform (the Lock Screen has no live levels to show).
+    private var symbol: String {
+        switch state.phase {
+        case .recording, .starting, .saving: "record.circle.fill"
+        case .paused, .interrupted: "pause.circle.fill"
+        case .idle: "record.circle"
+        }
+    }
 
     @ViewBuilder
     private var content: some View {
@@ -256,7 +328,8 @@ struct LockScreenRecordView: View {
                         .widgetAccentable()
                 }
             }
-            .accessibilityLabel(state.isActive ? Text("Recording") : Text("Start recording"))
+            .accessibilityLabel(state.phase == .paused || state.phase == .interrupted ? Text("Paused")
+                                : state.isActive ? Text("Recording") : Text("Start recording"))
         case .accessoryRectangular:
             HStack(spacing: 10) {
                 Image(systemName: symbol)

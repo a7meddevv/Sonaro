@@ -45,7 +45,7 @@ struct RecordingLiveActivity: Widget {
     }
 }
 
-private struct LockScreenActivityView: View {
+struct LockScreenActivityView: View {
     var state: RecordingActivityAttributes.ContentState
 
     var body: some View {
@@ -110,7 +110,7 @@ private struct DurationText: View {
     }
 }
 
-/// Round controls: pause or resume, marker, and stop & save.
+/// Round controls: pause or resume, and stop & save.
 private struct ActivityControls: View {
     var phase: RecordingActivityAttributes.ContentState.Phase
     var size: CGFloat
@@ -125,7 +125,6 @@ private struct ActivityControls: View {
                     RoundIntentButton(intent: ResumeRecordingIntent(), systemImage: "play.fill",
                                       label: "Resume", size: size)
                 }
-                RoundIntentButton(intent: AddMarkerIntent(), systemImage: "flag.fill", label: "Marker", size: size)
                 RoundIntentButton(intent: StopRecordingIntent(), systemImage: "stop.fill", label: "Stop",
                                   size: size, tint: WidgetStyle.red)
             }

@@ -1,17 +1,36 @@
 import XCTest
 
 /// Walks every main screen with the synthetic Debug library (`-SonaroUITestSeed`) and keeps a
-/// screenshot of each, in light, dark and Arabic (right-to-left). CI publishes them for review.
-/// Also checks that a saved recording opens and plays.
+/// screenshot of each. Full tours in English and Arabic (light and dark, right-to-left); a shorter
+/// tour in each of the other eight languages. CI publishes the screenshots for review.
+/// Also checks the inline player: recordings open and play inside the list, never on another screen.
 final class ScreenTourTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = true
     }
 
+    /// The ten languages Sonaro ships, with a matching region for dates and numbers.
+    static let locales: [String: String] = [
+        "en": "en_US", "zh-Hans": "zh_CN", "hi": "hi_IN", "es": "es_ES", "ar": "ar_SA",
+        "fr": "fr_FR", "bn": "bn_BD", "pt-BR": "pt_BR", "id": "id_ID", "ur": "ur_PK",
+    ]
+
     @MainActor func testTourEnglishLight() { tour(prefix: "en-light", language: "en", dark: false) }
     @MainActor func testTourEnglishDark() { tour(prefix: "en-dark", language: "en", dark: true) }
     @MainActor func testTourArabicLight() { tour(prefix: "ar-light", language: "ar", dark: false) }
     @MainActor func testTourArabicDark() { tour(prefix: "ar-dark", language: "ar", dark: true) }
+
+    // Home, open player, settings, Recently Deleted and the recording screen in the other languages
+    // (one test each, to stay within the per-test time limit).
+    @MainActor func testShortTourChinese() { shortTour(language: "zh-Hans", dark: false) }
+    @MainActor func testShortTourHindi() { shortTour(language: "hi", dark: false) }
+    @MainActor func testShortTourSpanish() { shortTour(language: "es", dark: false) }
+    @MainActor func testShortTourFrench() { shortTour(language: "fr", dark: false) }
+    @MainActor func testShortTourBengali() { shortTour(language: "bn", dark: false) }
+    @MainActor func testShortTourPortuguese() { shortTour(language: "pt-BR", dark: false) }
+    @MainActor func testShortTourIndonesian() { shortTour(language: "id", dark: false) }
+    @MainActor func testShortTourUrduLight() { shortTour(language: "ur", dark: false) }
+    @MainActor func testShortTourUrduDark() { shortTour(language: "ur", dark: true) }
 
     @MainActor func testLockScreen() {
         let app = launch(language: "en", extra: ["-SonaroUITestLocked"])
@@ -23,26 +42,138 @@ final class ScreenTourTests: XCTestCase {
         snap(arabic, "ar-light-00-lock")
     }
 
-    /// Opens a recording and plays it: the regression for "recordings cannot be opened or played".
-    @MainActor func testOpenAndPlayRecording() {
+    // MARK: - Inline player
+
+    /// A tap opens the player inside the list (no new screen) and it plays, pauses, resumes, skips,
+    /// changes speed and seeks on the waveform.
+    @MainActor func testOpenAndPlayRecordingInline() {
         let app = launch(language: "en")
         let row = app.staticTexts["Weekly planning"]
         XCTAssertTrue(row.waitForExistence(timeout: 10), "seeded recording is listed")
+        let screensBefore = app.navigationBars.count
         row.tap()
-        let play = app.buttons["Play"]
-        XCTAssertTrue(play.waitForExistence(timeout: 10), "player opened")
+        let play = app.buttons["play-pause"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "player opened inline")
+        XCTAssertEqual(app.navigationBars.count, screensBefore, "no new screen was pushed")
+        XCTAssertTrue(app.staticTexts["Interview with Sara"].exists, "the list is still on screen")
         XCTAssertTrue(waitUntil(timeout: 10) { play.isEnabled }, "recording loaded for playback")
+        XCTAssertEqual(play.label, "Play")
         play.tap()
-        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5), "playback started")
+        XCTAssertTrue(waitUntil(timeout: 5) { play.label == "Pause" }, "playback started")
         sleep(2)
         snap(app, "en-light-play-running")
         XCTAssertFalse(app.staticTexts["Playback could not start."].exists)
         app.buttons["Forward 15 seconds"].tap()
         app.buttons["Back 15 seconds"].tap()
-        app.buttons["Pause"].tap()
-        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5), "playback paused")
-        app.buttons["Play"].tap()
-        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5), "playback resumed")
+        play.tap()
+        XCTAssertTrue(waitUntil(timeout: 5) { play.label == "Play" }, "playback paused")
+        play.tap()
+        XCTAssertTrue(waitUntil(timeout: 5) { play.label == "Pause" }, "playback resumed")
+
+        // Speed.
+        let speed = app.buttons["speed"].firstMatch
+        if speed.exists {
+            speed.tap()
+            let faster = app.buttons["1.5×"].firstMatch
+            if faster.waitForExistence(timeout: 3) {
+                faster.tap()
+                XCTAssertTrue(waitUntil(timeout: 3) { app.buttons["speed"].firstMatch.label.contains("1.5") ||
+                    app.staticTexts["1.5×"].exists }, "speed changed")
+            } else {
+                app.tap()
+            }
+        }
+
+        // Seek on the waveform: the current time jumps to the middle.
+        play.tap()
+        let wave = app.descendants(matching: .any)["player-waveform"].firstMatch
+        XCTAssertTrue(wave.exists, "player waveform")
+        wave.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(waitUntil(timeout: 3) { (wave.value as? String) != "0:00" }, "seek moved the position")
+    }
+
+    /// Opening another recording closes the first and stops its playback; a second tap on the open
+    /// row closes it.
+    @MainActor func testOnlyOneRecordingOpenAndPlaying() {
+        let app = launch(language: "en")
+        let first = app.staticTexts["Weekly planning"]
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        first.tap()
+        let play = app.buttons["play-pause"].firstMatch
+        XCTAssertTrue(waitUntil(timeout: 10) { play.exists && play.isEnabled })
+        play.tap()
+        XCTAssertTrue(waitUntil(timeout: 5) { play.label == "Pause" }, "first recording plays")
+
+        app.staticTexts["Interview with Sara"].tap()
+        XCTAssertTrue(waitUntil(timeout: 10) { app.buttons.matching(identifier: "play-pause").count == 1 },
+                      "one player open")
+        let second = app.buttons["play-pause"].firstMatch
+        XCTAssertTrue(waitUntil(timeout: 10) { second.isEnabled })
+        XCTAssertEqual(second.label, "Play", "the first recording stopped when the second opened")
+        second.tap()
+        XCTAssertTrue(waitUntil(timeout: 5) { second.label == "Pause" }, "second recording plays")
+        XCTAssertEqual(app.buttons.matching(identifier: "play-pause").count, 1, "never two players")
+
+        // A tap on the open row (outside its name, which renames) closes it.
+        closeOpenRow(app)
+        XCTAssertTrue(waitUntil(timeout: 5) { !app.buttons["play-pause"].exists }, "second tap closes the player")
+    }
+
+    /// The same inline player in Favorites, a folder, search results and Recently Deleted.
+    @MainActor func testInlinePlayerInEveryList() {
+        let app = launch(language: "en")
+        XCTAssertTrue(app.staticTexts["Weekly planning"].waitForExistence(timeout: 10))
+        open(app, "library")
+        open(app, "scope-favorites")
+        app.staticTexts["Guitar idea"].tap()
+        XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "player in Favorites")
+        back(app)
+        open(app, "folder-Interviews")
+        app.staticTexts["Interview with Sara"].tap()
+        XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "player in a folder")
+        back(app)
+        open(app, "scope-deleted")
+        XCTAssertFalse(app.buttons["record-button"].exists, "no record button in Recently Deleted")
+        snap(app, "en-light-08b-recently-deleted-no-record")
+        app.staticTexts["Old voice memo"].tap()
+        XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "preview in Recently Deleted")
+        XCTAssertFalse(app.buttons["share"].exists, "deleted recordings are not shared")
+        back(app)
+        back(app)
+        XCTAssertTrue(app.buttons["record-button"].waitForExistence(timeout: 5), "record button back on the home screen")
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("lecture")
+        let result = app.staticTexts["Lecture — Acoustics"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        result.tap()
+        XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "player in search results")
+    }
+
+    /// A long list: open a row far down, scroll with it open, then close it. The row stays where it was.
+    @MainActor func testManyRecordingsScrollWithOpenPlayer() {
+        let app = launch(language: "en", extra: ["-SonaroUITestManyRecordings"])
+        XCTAssertTrue(app.staticTexts["Weekly planning"].waitForExistence(timeout: 30))
+        let target = app.staticTexts["Take 30"]
+        var swipes = 0
+        while !target.isHittable && swipes < 20 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(target.isHittable, "row far down the list")
+        let before = target.frame.minY
+        target.tap()
+        let play = app.buttons["play-pause"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "player opened far down the list")
+        let title = app.descendants(matching: .any)["title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertLessThan(abs(title.frame.minY - before), 80, "the list did not jump when the row opened")
+        snap(app, "en-light-21-long-list-open")
+        app.swipeUp()
+        app.swipeDown()
+        XCTAssertTrue(app.buttons["play-pause"].exists, "still open after scrolling")
+        if title.isHittable { closeOpenRow(app) }
+        XCTAssertTrue(waitUntil(timeout: 5) { !app.buttons["play-pause"].exists }, "closed")
     }
 
     // MARK: - Tour
@@ -66,23 +197,19 @@ final class ScreenTourTests: XCTestCase {
             sleep(2)
         }
 
-        // Settings.
+        // Settings: no Advanced and no Diagnostics (removed in 1.0 (6) and 1.0 (7)); Language is there.
         let settings = app.buttons["settings"]
         if settings.waitForExistence(timeout: 3) {
             settings.tap()
             sleep(1)
             snap(app, "\(prefix)-04-settings")
-            // Advanced was removed in 1.0 (6): only Diagnostics remains below the settings.
             XCTAssertFalse(app.descendants(matching: .any)["advanced"].firstMatch.exists, "no Advanced page")
-            let diagnostics = app.descendants(matching: .any)["diagnostics"].firstMatch
-            if diagnostics.waitForExistence(timeout: 2) {
-                diagnostics.tap()
-                sleep(1)
-                snap(app, "\(prefix)-05-settings-diagnostics")
-                back(app)
-            }
+            XCTAssertFalse(app.descendants(matching: .any)["diagnostics"].firstMatch.exists, "no Diagnostics page")
+            XCTAssertTrue(app.descendants(matching: .any)["language"].firstMatch.exists, "Language row")
+            app.swipeUp()
+            sleep(1)
+            snap(app, "\(prefix)-05-settings-bottom")
             let done = app.buttons["done"].firstMatch
-            XCTAssertTrue(done.waitForExistence(timeout: 3), "settings still open after Diagnostics")
             if done.exists { done.tap() }
             sleep(1)
         }
@@ -97,18 +224,18 @@ final class ScreenTourTests: XCTestCase {
         snap(app, "\(prefix)-07-folder")
         back(app)
         open(app, "scope-deleted")
+        XCTAssertFalse(app.buttons["record-button"].exists, "no record button in Recently Deleted")
         snap(app, "\(prefix)-08-recently-deleted")
         back(app)
         back(app)
 
-        // Player.
-        app.cells.firstMatch.tap()
-        sleep(3)
-        snap(app, "\(prefix)-09-player")
-        app.swipeUp()
-        sleep(1)
-        snap(app, "\(prefix)-10-player-bottom")
-        app.swipeDown()
+        // Inline player: collapsed row, then open.
+        let row = app.staticTexts["Weekly planning"]
+        if row.waitForExistence(timeout: 5) {
+            row.tap()
+            sleep(3)
+            snap(app, "\(prefix)-09-player-open")
+        }
 
         // Inline rename (cancelled).
         let title = app.descendants(matching: .any)["title"].firstMatch
@@ -121,18 +248,26 @@ final class ScreenTourTests: XCTestCase {
             sleep(1)
         }
 
-        // Actions menu and edit sheet.
-        app.buttons["more"].firstMatch.tap()
-        sleep(1)
-        snap(app, "\(prefix)-12-menu")
-        let edit = app.buttons["edit-details"].firstMatch
-        if edit.waitForExistence(timeout: 3) {
-            edit.tap()
+        // Actions menu and the tags sheet.
+        let more = app.buttons["more"].firstMatch
+        if more.waitForExistence(timeout: 3) {
+            more.tap()
             sleep(1)
-            snap(app, "\(prefix)-13-edit")
-            app.buttons["cancel"].firstMatch.tap()
-            sleep(1)
+            snap(app, "\(prefix)-12-menu")
+            let edit = app.buttons["edit-details"].firstMatch
+            if edit.waitForExistence(timeout: 3) {
+                edit.tap()
+                sleep(1)
+                snap(app, "\(prefix)-13-edit")
+                app.buttons["cancel"].firstMatch.tap()
+                sleep(1)
+            }
         }
+
+        // Closing the row.
+        closeOpenRow(app)
+        sleep(1)
+        snap(app, "\(prefix)-10-player-closed")
 
         // Recording (only when the Simulator offers an input). The waveform shows the Debug-only
         // synthetic level source (`-SonaroUITestSyntheticLevels`); the recorded audio is the real input.
@@ -141,6 +276,7 @@ final class ScreenTourTests: XCTestCase {
             record.tap()
             sleep(3)
             snap(app, "\(prefix)-14-recording")
+            XCTAssertFalse(app.buttons["flag.fill"].exists, "no marker button")
             let pause = app.buttons["pause.fill"].firstMatch
             if pause.exists {
                 pause.tap()
@@ -154,6 +290,46 @@ final class ScreenTourTests: XCTestCase {
             sleep(2)
             snap(app, "\(prefix)-16-after-recording")
         }
+    }
+
+    @MainActor private func shortTour(language: String, dark: Bool) {
+        let prefix = "\(language)-\(dark ? "dark" : "light")"
+        let app = launch(language: language, extra: [dark ? "-SonaroUITestDark" : "-SonaroUITestLight"])
+        let row = app.staticTexts["Weekly planning"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "\(language): library listed")
+        snap(app, "\(prefix)-01-home")
+        row.tap()
+        sleep(2)
+        XCTAssertTrue(app.buttons["play-pause"].exists, "\(language): inline player")
+        snap(app, "\(prefix)-09-player-open")
+        closeOpenRow(app)
+        sleep(1)
+        let settings = app.buttons["settings"]
+        if settings.waitForExistence(timeout: 3) {
+            settings.tap()
+            sleep(1)
+            snap(app, "\(prefix)-04-settings")
+            let done = app.buttons["done"].firstMatch
+            if done.exists { done.tap() }
+            sleep(1)
+        }
+        open(app, "library")
+        snap(app, "\(prefix)-02-folders")
+        open(app, "scope-deleted")
+        XCTAssertFalse(app.buttons["record-button"].exists, "\(language): no record button in Recently Deleted")
+        snap(app, "\(prefix)-08-recently-deleted")
+        back(app)
+        back(app)
+        let record = app.buttons["record-button"].firstMatch
+        if record.waitForExistence(timeout: 3) {
+            record.tap()
+            sleep(3)
+            snap(app, "\(prefix)-14-recording")
+            let stop = app.buttons["record-button"].firstMatch
+            if stop.exists { stop.tap() }
+            sleep(2)
+        }
+        app.terminate()
     }
 
     // MARK: - Live waveform, share
@@ -191,29 +367,30 @@ final class ScreenTourTests: XCTestCase {
         app.buttons["record-button"].firstMatch.tap()
     }
 
-    /// Share from the player: notice once, then the system share sheet with the exported copy.
-    @MainActor func testShareFromPlayer() {
+    /// Share from the open row: notice once, then the system share sheet with the exported copy;
+    /// sharing again goes straight to the sheet.
+    @MainActor func testShareFromInlinePlayer() {
         let app = launch(language: "en")
         let row = app.staticTexts["Weekly planning"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         let share = app.buttons["share"].firstMatch
-        XCTAssertTrue(share.waitForExistence(timeout: 10), "Share in the player's navigation bar")
+        XCTAssertTrue(share.waitForExistence(timeout: 10), "Share in the inline player")
         share.tap()
         let notice = app.alerts.firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 5), "one-time notice")
         snap(app, "en-light-17-share-notice")
         notice.buttons["Continue"].firstMatch.tap()
         let sheet = app.descendants(matching: .any)["share-sheet"].firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "system share sheet shown with the exported copy")
-        sleep(2)
-        snap(app, "en-light-18-share-sheet")
-        XCTAssertFalse(app.alerts["Sharing failed"].exists, "export succeeded")
         // The system sheet's own identifier is not always exposed; its actions are.
         let sheetShown = {
             sheet.exists || app.buttons["Save to Files"].exists || app.staticTexts["Save to Files"].exists
                 || app.cells["Copy"].exists || app.buttons["Copy"].exists
         }
+        XCTAssertTrue(waitUntil(timeout: 10) { sheetShown() }, "system share sheet shown with the exported copy")
+        sleep(2)
+        snap(app, "en-light-18-share-sheet")
+        XCTAssertFalse(app.alerts["Sharing failed"].exists, "export succeeded")
         // Closing the sheet ends sharing (the copy is deleted) and Share works again. A swipe that
         // starts on the sheet's actions may not close it; a tap above the sheet does.
         app.swipeDown(velocity: .fast)
@@ -257,13 +434,13 @@ final class ScreenTourTests: XCTestCase {
         app.buttons["done"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Weekly planning"].waitForExistence(timeout: 5), "recordings still listed")
         app.staticTexts["Weekly planning"].tap()
-        let play = app.buttons["Play"]
+        let play = app.buttons["play-pause"].firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 10))
         XCTAssertTrue(waitUntil(timeout: 10) { play.isEnabled }, "old recording still opens after on/off")
     }
 
-    /// Tap the title in the player: the whole name is selected, typing replaces it, Return saves.
-    @MainActor func testRenameInPlayer() {
+    /// Tap the name of the open recording: the whole name is selected, typing replaces it, Return saves.
+    @MainActor func testRenameInline() {
         let app = launch(language: "en")
         let row = app.staticTexts["Weekly planning"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
@@ -277,8 +454,6 @@ final class ScreenTourTests: XCTestCase {
         field.typeText("Team sync\n")
         XCTAssertTrue(app.descendants(matching: .any)["title"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(app.descendants(matching: .any)["title"].firstMatch.label, "Team sync", "name replaced, not appended")
-        back(app)
-        XCTAssertTrue(app.staticTexts["Team sync"].waitForExistence(timeout: 5), "list updated")
         let search = app.searchFields.firstMatch
         search.tap()
         search.typeText("team")
@@ -311,10 +486,24 @@ final class ScreenTourTests: XCTestCase {
         snap(app, "en-large-01-home")
         app.staticTexts["Weekly planning"].tap()
         sleep(2)
-        snap(app, "en-large-09-player")
+        snap(app, "en-large-09-player-open")
+        app.terminate()
+        let french = launch(language: "fr", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        sleep(2)
+        french.staticTexts["Weekly planning"].tap()
+        sleep(2)
+        snap(french, "fr-large-09-player-open")
     }
 
     // MARK: - Helpers
+
+    /// Taps the open row just below its name (the date line): closes the player. A tap on the name
+    /// itself renames.
+    @MainActor private func closeOpenRow(_ app: XCUIApplication) {
+        let title = app.descendants(matching: .any)["title"].firstMatch
+        guard title.exists else { return }
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.9)).tap()
+    }
 
     /// Taps the switch itself (a tap on a row's label does not toggle it).
     @MainActor private func flip(_ toggle: XCUIElement) {
@@ -343,7 +532,7 @@ final class ScreenTourTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-SonaroUITestSeed", "-SonaroUITestSyntheticLevels",
                                "-AppleLanguages", "(\(language))",
-                               "-AppleLocale", language == "ar" ? "ar_SA" : "en_US"] + extra
+                               "-AppleLocale", Self.locales[language] ?? "en_US"] + extra
         app.launch()
         return app
     }

@@ -55,7 +55,6 @@ enum Route: Hashable {
     /// Favorites, Recently Deleted and folders.
     case library
     case scope(LibraryScope)
-    case recording(UUID)
 }
 
 /// Which part of the library a list shows.

@@ -69,11 +69,6 @@ struct SonaroShortcuts: AppShortcutsProvider {
                     phrases: ["Toggle recording in \(.applicationName)"],
                     shortTitle: "Start or Stop",
                     systemImageName: "record.circle.fill")
-        AppShortcut(intent: AddMarkerIntent(),
-                    phrases: ["Add a marker in \(.applicationName)",
-                              "Mark this moment in \(.applicationName)"],
-                    shortTitle: "Add Marker",
-                    systemImageName: "flag")
         AppShortcut(intent: PauseRecordingIntent(),
                     phrases: ["Pause recording in \(.applicationName)"],
                     shortTitle: "Pause",

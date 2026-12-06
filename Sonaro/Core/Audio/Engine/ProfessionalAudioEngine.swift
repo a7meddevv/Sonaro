@@ -12,7 +12,6 @@ final class ProfessionalAudioEngine {
     private(set) var activeRecordingID: UUID?
     private(set) var input: InputDescription?
     private(set) var captureFormat: CaptureWriter.Format?
-    private(set) var markerCount = 0
     private(set) var segmentCount = 0
     var mode: RecordingMode = .maximumQuality
 
@@ -135,7 +134,6 @@ final class ProfessionalAudioEngine {
             activeRecordingID = id
             input = description
             captureFormat = format
-            markerCount = 0
             segmentCount = 1
             transition(to: .recording)
         } catch let failure as EngineFailure {
@@ -183,12 +181,6 @@ final class ProfessionalAudioEngine {
             store.upgradeProtection(id)
             onRecordingSaved?(id)
         }
-    }
-
-    func addMarker() {
-        guard state == .recording || state == .paused else { return }
-        writer?.record(.marker)
-        markerCount += 1
     }
 
     func acknowledgeFailure() {

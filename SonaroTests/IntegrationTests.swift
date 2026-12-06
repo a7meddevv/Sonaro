@@ -11,8 +11,7 @@ struct IntegrationTests {
     /// intent a widget, control or Live Activity button uses must be one.
     @Test func widgetIntentsRunInTheAppProcess() {
         let intents: [any AppIntent.Type] = [StartRecordingIntent.self, ToggleRecordingIntent.self, SetRecordingIntent.self,
-                                             StopRecordingIntent.self, PauseRecordingIntent.self, ResumeRecordingIntent.self,
-                                             AddMarkerIntent.self]
+                                             StopRecordingIntent.self, PauseRecordingIntent.self, ResumeRecordingIntent.self]
         for intent in intents {
             #expect(intent is any LiveActivityIntent.Type, "\(intent) must run in the app process")
         }

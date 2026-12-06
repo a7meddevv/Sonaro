@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Recordings of one collection. With `.all` this is the home screen: the list, search, and one tap
-/// to folders and settings. Selection exists only while editing, so a tap on a row always opens
-/// the recording.
+/// to folders and settings. A tap on a row opens its player inline, right below the name (one open
+/// row in the whole app); selection exists only while editing.
 struct RecordingsListView: View {
     let scope: LibraryScope
 
@@ -20,6 +20,8 @@ struct RecordingsListView: View {
     @State private var folderName = ""
     @State private var moveTargets = Set<UUID>()
     @State private var showingSettings = false
+    @State private var editingDetails: UUID?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var library: RecordingLibrary { services.library }
     private var isEditing: Bool { editMode.isEditing }
@@ -79,8 +81,10 @@ struct RecordingsListView: View {
     }
 
     private func row(for recording: RecordingSummary) -> some View {
-        NavigationLink(value: Route.recording(recording.id)) {
-            RecordingRow(recording: recording, erasureDate: library.erasureDate(of: recording))
+        RecordingCell(recording: recording, erasureDate: library.erasureDate(of: recording),
+                      isExpanded: !isEditing && services.inline.isExpanded(recording.id), isEditing: isEditing,
+                      onToggle: { toggle(recording) }) {
+            contextActions(for: recording)
         }
         .swipeActions(edge: .leading) { leadingActions(for: recording) }
         .swipeActions(edge: .trailing) { trailingActions(for: recording) }
@@ -96,7 +100,13 @@ struct RecordingsListView: View {
             .refreshable { await services.refreshLibrary() }
             .toolbar { toolbarContent }
             .sheet(isPresented: $showingSettings) { SettingsView() }
+            .sheet(isPresented: present($editingDetails)) {
+                if let id = editingDetails { EditRecordingView(recordingID: id) }
+            }
             .onChange(of: scope) { selection.removeAll() }
+            .onChange(of: isEditing) { _, editing in
+                if editing { services.inline.collapse(services: services) }
+            }
     }
 
     private var withDialogs: some View {
@@ -198,7 +208,7 @@ struct RecordingsListView: View {
     private var editingActions: some View {
         if inRecentlyDeleted {
             Button("Restore") {
-                library.restore(selection)
+                restore(selection)
                 selection.removeAll()
             }
             .disabled(selection.isEmpty)
@@ -253,7 +263,7 @@ struct RecordingsListView: View {
     private func leadingActions(for recording: RecordingSummary) -> some View {
         if recording.isDeleted {
             Button {
-                library.restore([recording.id])
+                restore([recording.id])
             } label: {
                 Label("Restore", systemImage: "arrow.uturn.backward")
             }
@@ -300,7 +310,7 @@ struct RecordingsListView: View {
     private func contextActions(for recording: RecordingSummary) -> some View {
         if recording.isDeleted {
             Button {
-                library.restore([recording.id])
+                restore([recording.id])
             } label: {
                 Label("Restore", systemImage: "arrow.uturn.backward")
             }
@@ -321,6 +331,12 @@ struct RecordingsListView: View {
                 favoriteLabel(recording.info.isFavorite)
             }
             moveMenu(for: [recording.id])
+            Button {
+                editingDetails = recording.id
+            } label: {
+                Label("Tags", systemImage: "number")
+            }
+            .accessibilityIdentifier("edit-details")
             Button {
                 services.sharing.share(recording, services: services)
             } label: {
@@ -383,14 +399,26 @@ struct RecordingsListView: View {
         return count > 1 ? Text("Delete \(count) recordings?") : Text("Delete recording?")
     }
 
+    /// Opens or closes the row's player with a short animation (none with Reduce Motion).
+    private func toggle(_ recording: RecordingSummary) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
+            services.inline.toggle(recording, services: services)
+        }
+    }
+
     private func moveToRecentlyDeleted(_ ids: Set<UUID>) {
-        if let loaded = services.player.loadedID, ids.contains(loaded) { services.player.unload() }
+        withAnimation { services.inline.forget(ids, services: services) }
         library.moveToRecentlyDeleted(ids)
         selection.subtract(ids)
     }
 
+    private func restore(_ ids: Set<UUID>) {
+        withAnimation { services.inline.forget(ids, services: services) }
+        library.restore(ids)
+    }
+
     private func erase(_ ids: Set<UUID>) {
-        if let loaded = services.player.loadedID, ids.contains(loaded) { services.player.unload() }
+        withAnimation { services.inline.forget(ids, services: services) }
         library.deletePermanently(ids)
         selection.subtract(ids)
     }

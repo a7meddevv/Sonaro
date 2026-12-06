@@ -121,9 +121,4 @@ enum RecordingCommands {
         RecordingDiagnostics.record(.resumed, command: command, appState: appState)
         services.engine.resume()
     }
-
-    static func addMarker(command: String) async {
-        RecordingDiagnostics.record(.markerAdded, command: command, appState: appState)
-        services.engine.addMarker()
-    }
 }

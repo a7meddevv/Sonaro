@@ -208,10 +208,12 @@ struct OverviewWaveformView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    /// Bars are reduced once per width, not on every playback tick.
+    @State private var cache = OverviewBarCache()
 
     var body: some View {
         GeometryReader { geo in
-            let bars = Self.reduce(peaks, toBars: max(1, Int((geo.size.width + WaveformStyle.gap) / WaveformStyle.pitch)))
+            let bars = cache.bars(peaks, count: max(1, Int((geo.size.width + WaveformStyle.gap) / WaveformStyle.pitch)))
             let played = Theme.record
             let remaining = Color.secondary.opacity(contrast == .increased ? 0.6 : 0.32)
             Canvas { [bars, progress] context, size in
@@ -280,5 +282,20 @@ struct OverviewWaveformView: View {
     private func fraction(_ x: CGFloat, width: CGFloat) -> Double {
         guard width > 0 else { return 0 }
         return Double(max(0, min(1, x / width)))
+    }
+}
+
+/// Remembers the last reduction, so the player waveform does no per-frame work beyond drawing.
+final class OverviewBarCache {
+    private var peaks: [Float]?
+    private var count = 0
+    private var bars: [Float]?
+
+    func bars(_ peaks: [Float]?, count: Int) -> [Float]? {
+        if count == self.count, peaks == self.peaks { return bars }
+        self.peaks = peaks
+        self.count = count
+        bars = OverviewWaveformView.reduce(peaks, toBars: count)
+        return bars
     }
 }

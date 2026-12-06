@@ -67,6 +67,7 @@ enum DebugSeed {
         var folder: Int?
         var tags: [String] = []
         var deleted = false
+        /// Marker events as written before 1.0 (7): the player must still open these recordings.
         var markers: [Double] = []
     }
 
@@ -76,7 +77,7 @@ enum DebugSeed {
 
         let publicKey = try keyStore.publicKey()
         let folders = [RecordingFolder(name: "Interviews"), RecordingFolder(name: "Music")]
-        let samples = [
+        let baseSamples = [
             Sample(name: "Weekly planning", seconds: 74, channels: 1, daysAgo: 0.1, favorite: true,
                    tags: ["work"], markers: [12, 40]),
             Sample(name: "Interview with Sara", seconds: 48, channels: 1, daysAgo: 1.2, folder: 0, tags: ["podcast"]),
@@ -85,6 +86,14 @@ enum DebugSeed {
             Sample(name: "Lecture — Acoustics", seconds: 96, channels: 1, daysAgo: 6),
             Sample(name: "Old voice memo", seconds: 15, channels: 1, daysAgo: 9, deleted: true),
         ]
+
+        var samples = baseSamples
+        // `-SonaroUITestManyRecordings`: a long list, for scrolling with an open player.
+        if ProcessInfo.processInfo.arguments.contains("-SonaroUITestManyRecordings") {
+            for n in 1...60 {
+                samples.append(Sample(name: "Take \(n)", seconds: 3, channels: 1, daysAgo: 10 + Double(n) * 0.1))
+            }
+        }
 
         var index = LibraryIndex()
         index.folders = folders

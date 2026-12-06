@@ -15,6 +15,8 @@ final class AppServices {
     @ObservationIgnored private let liveActivity = LiveActivityController()
     let library: RecordingLibrary
     let player: EncryptedAudioPlayer
+    /// The one open (expanded) recording in the lists and its waveform.
+    let inline = InlinePlayerController()
     let lock: AppLock
     let keyStore: LibraryKeyStore
     let preferences = AppPreferences()
@@ -45,6 +47,8 @@ final class AppServices {
         }
         // Copies left by an earlier share (the app ended while the sheet was open) are deleted.
         AudioExporter.removeAll()
+        // The 1.0 (6) diagnostics file is no longer kept (1.0 (7): unified log only).
+        RecordingDiagnostics.removeStoredLog()
         let keyStore = LibraryKeyStore(secureEnclave: !DebugSeed.skipsAuthentication)
         self.keyStore = keyStore
         DebugSeed.prepare(store: store, keyStore: keyStore, indexStore: indexStore, keyringStore: keyringStore) // Debug + UI tests only
@@ -92,6 +96,7 @@ final class AppServices {
     /// Locks the library (Face ID on only). An active recording keeps running: it needs only the public key.
     func lockNow() {
         sharing.cancel()
+        inline.reset(services: self)
         player.unload()
         library.clear()
         lock.lock()

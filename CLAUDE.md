@@ -32,7 +32,8 @@ Full requirements: `docs/SPEC.md`. Security design: `docs/SECURITY.md`. Status: 
    lifecycle. Closing a screen must never stop a recording.
 8. **No private APIs, no Apple-restriction workarounds** (no silent audio, no VoIP tricks).
 9. **Minimal dependencies**: Apple frameworks only unless the owner approves a reviewed package.
-10. **No user-facing string without localization** (English + Arabic in `Localizable.xcstrings`).
+10. **No user-facing string without localization** in all ten bundled languages (en, zh-Hans, hi, es,
+    ar, fr, bn, pt-BR, id, ur) in the String Catalogs; `Scripts/check-localizations.py` must stay green.
 
 ## Build environment
 
@@ -53,11 +54,13 @@ Sonaro/App                 composition root, app entry
 Sonaro/Core/Audio          engine, session, ring buffer, writer, monitor, playback
 Sonaro/Core/Security       container format, key wrapping, key store, app lock
 Sonaro/Core/Storage        recording directories, library loading
-Sonaro/Features            SwiftUI screens (Sharing/: export + share sheet)
+Sonaro/Features            SwiftUI screens (Playback/: inline player; Sharing/: export + share sheet)
 Sonaro/DesignSystem        colors, shared components
 Sonaro/Integrations        App Intents, Live Activity; Shared/ is compiled into the widget too
 SonaroWidgets              widget extension: widgets, controls, Live Activity UI
 SonaroTests                Swift Testing unit tests
+SonaroUITests              UI tests + screenshots (ten languages, light/dark)
+SonaroWidgetSnapshots      renders widget/Live Activity views in every language (screenshots only)
 docs/                      spec, security, roadmap, build guide
 ```
 
@@ -70,10 +73,19 @@ docs/                      spec, security, roadmap, build guide
   `AudioRecordingIntent` to start recording) so iOS runs them in the app process; the extension
   copy throws. See `docs/WIDGET-BUG.md`.
 - The App Group `group.com.sonaro.recorder` holds only `SharedRecorderState` (phase, timer, two
-  permission flags), the `WidgetStartRoute` flag and the `RecordingDiagnostics` stage log (stage
-  names and error codes only). Never recording names, keys or anything from the library.
-- Every recording command logs its stages through `RecordingDiagnostics` (Settings › Diagnostics).
-  Never log audio, levels, names, paths or keys there.
+  permission flags) and the `WidgetStartRoute` flag. Never recording names, keys or anything from
+  the library. (The 1.0 (6) diagnostics file is deleted at launch since 1.0 (7).)
+- Every recording command logs its stages through `RecordingDiagnostics`, which writes only to the
+  unified log (`Logger`, no file, no screen, no export). Never log audio, levels, names, paths or keys.
+  There is no Diagnostics page (removed in 1.0 (7)); do not reintroduce one.
+- Playback is inline: one `InlinePlayerController` (in `AppServices`) opens one row at a time in every
+  list; there is no player page. Only the open row's `TimelineView` reads playback time, so the list
+  never redraws on time ticks.
+- Markers are removed from every surface (1.0 (7)). `RecordingEvent.marker` stays readable in old
+  recordings and is never shown; do not delete the case.
+- Language: iOS chooses it (system language or the per-app setting). Settings › Language only opens
+  the system settings page. Never add an in-app language switcher, flags or downloaded strings.
+- Waveforms and the audio timeline stay left-to-right in Arabic and Urdu; everything else mirrors.
 - Settings has no Advanced page (removed in 1.0 (6), with its strings); do not reintroduce technical
   options. Mode names shown to people: `maximumQuality` = "Standard" / "عادي",
   `studioPure` = "Unprocessed" / "بدون معالجة" (raw values are stored in recordings: never rename them).

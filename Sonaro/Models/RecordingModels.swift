@@ -21,6 +21,7 @@ struct SegmentFinal: Codable, Equatable, Sendable {
 /// Something that happened during a recording. Nothing is hidden from the user.
 struct RecordingEvent: Codable, Equatable, Sendable, Identifiable {
     enum Kind: String, Codable, Sendable {
+        /// Written by builds before 1.0 (7). Still read (older recordings keep their data), never shown.
         case marker
         case paused
         case resumed

@@ -14,8 +14,9 @@ struct SonaroApp: App {
     }
 }
 
-/// Recordings list on top, the recorder always within thumb reach at the bottom. The recorder sits
-/// outside the navigation stack, so moving between screens never touches a recording.
+/// Recordings list on top (each recording plays inline in it), the recorder always within thumb reach
+/// at the bottom. The recorder sits outside the navigation stack, so moving between screens never
+/// touches a recording.
 struct RootView: View {
     @Environment(AppServices.self) private var services
     @Environment(\.scenePhase) private var scenePhase
@@ -32,8 +33,6 @@ struct RootView: View {
                                 LibraryHomeView()
                             case .scope(let scope):
                                 RecordingsListView(scope: scope)
-                            case .recording(let id):
-                                RecordingDetailView(recordingID: id)
                             }
                         }
                 }
@@ -46,7 +45,8 @@ struct RootView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            RecorderDock()
+            // Recently Deleted has no record button (an active recording stays visible and controllable).
+            RecorderDock(showsIdleButton: !(services.lock.isUnlocked && path.last == .scope(.recentlyDeleted)))
         }
         .recordingSharing()
         .preferredColorScheme(DebugSeed.forcedColorScheme) // nil (system) outside UI tests

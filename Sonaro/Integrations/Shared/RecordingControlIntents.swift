@@ -156,19 +156,3 @@ struct ResumeRecordingIntent: LiveActivityIntent {
         return .result()
     }
 }
-
-struct AddMarkerIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "Add Marker"
-    static let description = IntentDescription("Adds a marker at the current moment of the active recording.")
-
-    init() {}
-
-    func perform() async throws -> some IntentResult {
-        #if WIDGET_EXTENSION
-        try RecordingIntentError.refuseInExtension("AddMarker")
-        #else
-        await RecordingCommands.addMarker(command: "AddMarker")
-        #endif
-        return .result()
-    }
-}
