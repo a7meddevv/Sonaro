@@ -55,12 +55,18 @@ for path, text in app:
     if re.search(r'"(Diagnostics|Advanced)"', text) and os.sep + "Features" + os.sep in os.sep + path:
         problems.append(f"{path}: a Diagnostics or Advanced entry is back")
 
-    if re.search(r'(AutoLock|PrivacyCover|faceIDEnabled|setFaceID|lockNow|EditableTitle|pendingNotice|confirmNotice)', text):
+    if re.search(r'\b(AutoLock|PrivacyCover|faceIDEnabled|setFaceID|lockNow|EditableTitle|pendingNotice|confirmNotice)\b', text):
         problems.append(f"{path}: app lock, share notice or in-place title editing is back")
     if re.search(r'"(faceid-toggle|Sonaro is locked|Share a copy|Unlock with Face ID)"', text):
         problems.append(f"{path}: a removed Face ID or share-notice string is back")
     if "evaluatePolicy" in text and not path.endswith("LibraryAccess.swift"):
         problems.append(f"{path}: biometric authentication outside the one-time key move")
+
+    # 1.0 (10): folders are on the home screen (no Folders screen or button); rows never auto-scroll.
+    if re.search(r'(LibraryHomeView|Route\.library|case library\b)', text):
+        problems.append(f"{path}: the separate Folders screen or button is back")
+    if "scrollTo(" in text and path.endswith("RecordingsListView.swift"):
+        problems.append(f"{path}: the list scrolls by itself when a row opens (part of the 1.0 (9) jitter)")
 
 root_view = read("Sonaro/App/SonaroApp.swift")
 for needed, what in [("RecorderDock(visibility:", "screen-based record button visibility"),
@@ -68,6 +74,10 @@ for needed, what in [("RecorderDock(visibility:", "screen-based record button vi
                      ("path.isEmpty", "idle record button only on the main list")]:
     if needed not in root_view:
         problems.append(f"Sonaro/App/SonaroApp.swift: {what} is missing")
+
+intents = read("Sonaro/Integrations/Shared/RecordingControlIntents.swift")
+if intents.count("static var supportedModes") < 3 or "continueInForeground(" not in intents:
+    problems.append("RecordingControlIntents.swift: starting intents must continue in the foreground when a background start is refused (1.0 (10))")
 
 widget = read("SonaroWidgets/RecordWidget.swift")
 for intent in ["PauseRecordingIntent", "ResumeRecordingIntent"]:

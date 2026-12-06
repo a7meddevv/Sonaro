@@ -111,11 +111,26 @@ docs/                      spec, security, roadmap, build guide
 - Recording rows (1.0 (9)): the whole header opens/closes the player; tapping the name never renames
   (Rename = row menu, context menu, swipe → `RenameRecordingSheet`). The header layout is identical
   open and closed and reads no playback state.
+- Folders (1.0 (10)): on the home screen itself (`HomeFoldersSection`, collapsible: Favorites, folders,
+  New Folder, Recently Deleted). No Folders screen, `Route.library` or toolbar button. Home toolbar:
+  Select leading, Settings trailing.
+- Colours (1.0 (10)): only semantic tokens (`SonaroPalette` in Integrations/Shared, `Theme.*` in the app);
+  no raw colours, no system grouped greys, no grey materials on black. See docs/DESIGN.md.
+- Opening a row (1.0 (10) jitter fix): the cell content is pinned to the top, the panel has one opacity
+  transition, the list never scrolls by itself, and player state changes run outside the animation
+  transaction. Never add a scale/slide transition or `scrollTo` to the open/close.
 - Record button visibility (1.0 (9)): idle button only on the main list (`RootView.dockVisibility`);
   an active recording's panel on every screen; the whole dock hidden while the keyboard is up
   (`KeyboardObserver`). Never stop or lose a recording by hiding it.
 - Recording intents declare `allowedExecutionTargets = .main` (iOS 27); a start that iOS 18–26 runs
   in the extension returns `OpenURLIntent(sonaro://record)`; stop/pause/resume there throw.
+- Starting intents (1.0 (10)) declare `supportedModes = [.background, .foreground(.dynamic)]` (iOS 26+):
+  a refused background start continues in the foreground (`continueInForeground`) and records there.
+  Controls never fail silently. See docs/WIDGET-BUG.md.
+- Start latency (1.0 (10)): nothing may sit between the command and the microphone except permission,
+  session, key, writer and engine (`StartLatency` marks each; durations only, unified log/signposts).
+  Widget/control publishing of "Starting" runs after; "Recording" is published on the first samples.
+  Never pre-start the microphone or keep keys/plaintext to save time. See docs/PERFORMANCE.md.
 
 - Update `docs/ROADMAP.md` feature matrix when a feature changes status. Use the exact status
   words: Planned / Implemented / CI-built / Simulator-tested / Device-tested / Not supported.

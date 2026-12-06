@@ -129,3 +129,48 @@ Changes in 1.0 (9), all on the documented path (no private API, no workaround of
 - The control, widgets and Live Activity say "Recording" only once real samples arrived.
 - Repeated taps: the engine's state machine ignores a start while one is starting or running.
 This is **not solved until it passes on the owner's iPhone** (BUILD.md §7, step "Control Center").
+
+## 1.0 (10): Control Center still did nothing outside the app
+
+**Owner's report on 1.0 (9):** the Record control starts a recording while Sonaro is open, and does
+nothing when Sonaro is in the background or not running.
+
+**Why it worked only in front.** With Sonaro in front, the command takes the foreground path: the
+same start as the record button. Outside the app it takes the background path, where iOS allows the
+microphone only for an `AudioRecordingIntent` that shows a Live Activity, without a microphone prompt,
+and only if the audio session may activate from the background. When any of those is refused, the
+intent throws, and **iOS never shows an error thrown by a control**. So a refused background start
+looked exactly like "nothing happens". On iOS 18–26, where the system may also run the intent in the
+widget extension, that copy returned `OpenURLIntent(sonaro://record)`, which only takes effect while
+the app is already in front: the same symptom. Which refusal happened on the owner's iPhone cannot be
+seen without the device log; the fix below covers all of them.
+
+**Fix (official API, iOS 26+).** The starting intents (`SetRecordingIntent` for the control,
+`StartRecordingIntent`, `ToggleRecordingIntent`) declare `supportedModes = [.background,
+.foreground(.dynamic)]`. `RecordingCommands.start` tries the background start first (Live Activity,
+then the engine). If it is refused and `systemContext.currentMode.canContinueInForeground`, the
+intent calls `continueInForeground(alwaysConfirm: false)`: Sonaro comes to the front and starts at once
+(the microphone prompt can show there). One tap, never a second one; never a silent failure. The
+extension copy also asks to continue in the foreground before opening `sonaro://record`. iOS 27 keeps
+`allowedExecutionTargets = .main`.
+
+Unchanged: a second tap while starting or recording does nothing (one engine, one state machine);
+"Recording" shows only after real samples; the control's value comes from the App Group state the app
+publishes after each real transition.
+
+**Cases (what iOS allows):**
+
+| Situation | Result |
+|---|---|
+| Sonaro in front | records at once |
+| In the background / suspended / not in memory | records in the background with the Live Activity; if iOS refuses, Sonaro opens and records |
+| After Force Quit | iOS launches the app process for the intent like a cold launch (same as above). Recording never survives a Force Quit itself |
+| iPhone locked | Control Center on the Lock Screen runs the intent; a background start needs the Live Activity; opening the app needs unlocking (iOS asks) |
+| Already recording | nothing new starts; the control shows on |
+| Microphone never asked | Sonaro opens and asks (iOS 26+); before iOS 26 the control reports it |
+| Microphone denied | error (Settings › Privacy › Microphone); iOS does not allow recording |
+| Live Activities off | Sonaro opens and records (iOS 26+) |
+| iOS 18–25 | background start as before; no foreground continuation API: refused starts report an error |
+
+**Not solved until the owner confirms on the iPhone** (BUILD.md §7). Widgets, the Action Button and
+Shortcuts use the same intents and the same `RecordingCommands.start`.

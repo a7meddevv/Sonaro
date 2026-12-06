@@ -93,7 +93,27 @@ Report results back; they go into `docs/ROADMAP.md` as Device-tested.
   recording, Secure Enclave and the one-time Face ID key move, file protection, real microphone levels, smoothness at
   120 Hz, the share sheet's targets. Screenshots are not proof of smooth motion.
 
-## 7. Device checklist for 1.0 (9)
+## 7. Device checklist for 1.0 (10)
+
+1. **Control Center, Sonaro closed** (swipe it away first, then lock and unlock): tap Record once.
+   Expected: either recording starts in the background with the Live Activity, or Sonaro opens and is
+   already recording. Never nothing. Stop from the Live Activity or the control; the recording is saved
+   once (no duplicate). Repeat with Sonaro in the background, and with the iPhone locked.
+2. **Widget, Action Button, Shortcuts**: the same, one tap each.
+3. **Start speed** (needs a Mac): Console.app, filter `category:StartLatency`, one line per start
+   (docs/PERFORMANCE.md). Ten starts per source: in-app, after Force Quit, widget, Control Center,
+   Shortcuts, Action Button.
+4. **Opening a recording**: tap rows fast, open one then another, long names, Arabic, large text. The
+   name and date must not move; the list must not scroll by itself.
+5. **Colours**: dark and light, every screen: no grey panel floating on black; the open player and
+   the recorder look like part of the page.
+6. **Home**: folders above the recordings; collapse/expand; create, rename, delete a folder; move a
+   recording; Select on the left, Settings on the right (mirrored in Arabic).
+7. **Keyboard**: search, new folder, rename folder, rename recording: no record button above the
+   keyboard; it returns when the keyboard closes.
+8. Widgets in light, dark, tinted and clear; Live Activity and Dynamic Island while recording.
+
+## 7a. Device checklist for 1.0 (9)
 - **Update over 1.0 (8) with Face ID ON first** (the important one): before installing 1.0 (9), turn
   Face ID on in 1.0 (8) and make a recording. Install 1.0 (9) from TestFlight (no delete, no
   reinstall): one screen "Sonaro no longer uses Face ID" → Continue → one system prompt → the list
