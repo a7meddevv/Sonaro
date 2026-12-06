@@ -45,6 +45,25 @@ maximum. Results per CI run are in ROADMAP.md.
 There is no "before" Simulator series: the stage timer did not exist before 1.0 (10). The comparison
 before/after must come from the device.
 
+CI run #51 (iPhone Duo Simulator, iOS 27.2, Debug build, n = 6; with six samples p95 = max), in ms
+from the command:
+
+| Stage | Median | p95 / max |
+|---|---|---|
+| permission | 0.1 | 0.6 |
+| session | 161.8 | 164.4 |
+| key | 161.8 | 164.4 |
+| writer | 166.6 | 270.8 |
+| engine | 195.2 | 300.3 |
+| firstSamples ("Recording" shown) | 308.3 | 593.9 |
+| persisted (first audio on disk) | 705.1 | 822.0 |
+
+Reading: the audio session is the largest step (~160 ms here); the key costs nothing after the
+launch-time read; container creation ~5 ms; engine start ~30 ms; the first input buffer ~110 ms
+later. "persisted" includes the writer's normal chunking interval, not a wait in the start path.
+Runs #49 and #50 gave the same picture (firstSamples median 393 / 326 ms). These are Simulator
+numbers on a shared CI Mac: they do not predict an iPhone.
+
 ## How to measure on a device (owner, needs a Mac)
 
 1. Install the TestFlight build; connect the iPhone to a Mac.

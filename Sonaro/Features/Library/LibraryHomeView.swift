@@ -118,9 +118,10 @@ struct HomeFoldersSection: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8) // "Recently Deleted" fits in most languages
             }
             .padding(12)
-            .frame(width: 136, alignment: .leading)
+            .frame(width: 144, alignment: .leading)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
