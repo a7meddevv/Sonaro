@@ -1,8 +1,8 @@
 # Roadmap & Feature Matrix
 
 Status words: Planned · Implemented · CI-built · Simulator-tested · Device-tested · Not supported.
-"Implemented" means code exists but has not compiled yet. Last CI: run #38 (d9290c4) — 87/87 unit tests (including localization bundle tests), 25/25 UI tests (full tours EN/AR light/dark, a short tour in each other language, inline player in every list, 60-recording scroll, share) and the widget snapshot boards in all ten languages passed on the iOS 26 Simulator; the catalog check (all keys in ten languages) and the zero-network audit passed.
-TestFlight: 1.0 (7) uploaded from d9290c4 (TestFlight run #7, the commit CI run #38 passed), internal group only. Nothing submitted for review. **Inline player, widget redesign, the ten languages on device, and performance await the owner's device test** (BUILD.md §7); nothing was measured on a device.
+"Implemented" means code exists but has not compiled yet. Last CI: run #41 (26b9faa) — 87/87 unit tests, 26/26 UI tests (full tours EN/AR light/dark, a short tour in each other language, inline player in every list, flags under the waveform with tap-to-seek, record button morph and flag test, 60-recording scroll, share) and the widget snapshot boards in all ten languages passed on the iOS 26 Simulator; the catalog check, the removed-feature check and the zero-network audit passed. Run #40 had caught a real bug (seek while paused did not move the shown position), fixed in 26b9faa.
+TestFlight: 1.0 (8) built from 26b9faa (TestFlight run #8, the commit CI run #41 passed), internal group only; 1.0 (7) before it. Nothing submitted for review. **Flag button, record-button morph, widget redesign, inline player, the ten languages on device, and performance await the owner's device test** (BUILD.md §7); nothing was measured on a device.
 
 ## Milestones
 | # | Scope | Exit criterion |
