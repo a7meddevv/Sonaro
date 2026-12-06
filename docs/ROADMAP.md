@@ -1,8 +1,8 @@
 # Roadmap & Feature Matrix
 
 Status words: Planned · Implemented · CI-built · Simulator-tested · Device-tested · Not supported.
-"Implemented" means code exists but has not compiled yet. Last CI: run #34 (d85a52b) — 82/82 unit tests and 13/13 UI tests passed on the iOS 26 Simulator, including the live-waveform movement test, export read-back tests and the share test (notice, sheet, close, share again). Run #33 failed once on a test that run #34 passed; CI now publishes `test-summary.txt` with the screenshots.
-TestFlight: 1.0 (6) uploaded from d85a52b (TestFlight run #6, the commit CI run #34 passed), internal group only. Nothing submitted for review. **Widget and waveform fixes await the owner's device test** (WIDGET-BUG.md, BUILD.md §7); playback fix still awaits device confirmation (PLAYBACK-BUG.md).
+"Implemented" means code exists but has not compiled yet. Last CI: run #38 (d9290c4) — 87/87 unit tests (including localization bundle tests), 25/25 UI tests (full tours EN/AR light/dark, a short tour in each other language, inline player in every list, 60-recording scroll, share) and the widget snapshot boards in all ten languages passed on the iOS 26 Simulator; the catalog check (all keys in ten languages) and the zero-network audit passed.
+TestFlight: 1.0 (7) uploaded from d9290c4 (TestFlight run #7, the commit CI run #38 passed), internal group only. Nothing submitted for review. **Inline player, widget redesign, the ten languages on device, and performance await the owner's device test** (BUILD.md §7); nothing was measured on a device.
 
 ## Milestones
 | # | Scope | Exit criterion |
@@ -35,9 +35,9 @@ TestFlight: 1.0 (6) uploaded from d85a52b (TestFlight run #6, the commit CI run 
 | Live waveform (voice-note bars from real 50 ms peaks, per-tick frame) | Simulator-tested | 18 | 1.0 (5) drew once and froze (Canvas not redrawn); fixed + unit tests with known levels + UI test that it moves/pauses/resumes (synthetic Debug-only levels); real-mic smoothness **needs device** |
 | Player waveform (same style, played part red with split bar, tap/drag seek, encrypted peak cache) | Simulator-tested | 18 | no playhead |
 | Redesigned UI (library, list, edit, settings, lock, recorder dock), RTL, dark | Simulator-tested | 18 | Liquid Glass on iOS 26, material before |
-| Inline expandable player in every list (All, Favorites, folders, search, Recently Deleted preview); no player page | Implemented | 18 | 1.0 (7): one row open, one player, previous one unloaded; waveform from the encrypted peak cache, LRU of 12; only the open row reads playback time |
-| Ten languages (en, zh-Hans, hi, es, ar, fr, bn, pt-BR, id, ur), String Catalogs, plurals, RTL for ar/ur | Implemented | 18 | 1.0 (7); system / per-app language only, Settings › Language opens it; catalog check in CI; screenshots in all ten languages |
-| Recording screen: timer, waveform, pause/resume, stop only | Implemented | 18 | 1.0 (7) |
+| Inline expandable player in every list (All, Favorites, folders, search, Recently Deleted preview); no player page | Simulator-tested | 18 | 1.0 (7): one row open, one player, previous one unloaded; waveform from the encrypted peak cache, LRU of 12; only the open row reads playback time |
+| Ten languages (en, zh-Hans, hi, es, ar, fr, bn, pt-BR, id, ur), String Catalogs, plurals, RTL for ar/ur | Simulator-tested | 18 | 1.0 (7); system / per-app language only, Settings › Language opens it; catalog check in CI; screenshots in all ten languages |
+| Recording screen: timer, waveform, pause/resume, stop only | Simulator-tested | 18 | 1.0 (7) |
 | Default recording mode setting | CI-built | 18 | widgets, controls and shortcuts follow it |
 | Crash recovery (partial recordings listed honestly) | Simulator-tested | 18 | no automatic repair needed: valid chunks are playable |
 | Streaming decrypting playback, seek, speed | Simulator-tested | 18 | graph built only after the playback session is active (fix for "cannot play after recording", see PLAYBACK-BUG.md); offline render + UI open/play/pause/skip tests pass; **device confirmation pending** |
@@ -52,11 +52,11 @@ TestFlight: 1.0 (6) uploaded from d85a52b (TestFlight run #6, the commit CI run 
 | Advanced settings page | Not supported | | removed in 1.0 (6) by the owner |
 | Record button (red circle, stop square only once recording) | Simulator-tested | 18 | |
 | App Intents (start/stop/toggle/pause/resume/status/duration/open) | CI-built | 18 | control intents run in the app process (AudioRecordingIntent / LiveActivityIntent) |
-| App Shortcuts (Siri, Spotlight, Shortcuts app) — phrases in ten languages | Implemented | 18 | |
+| App Shortcuts (Siri, Spotlight, Shortcuts app) — phrases in ten languages | CI-built | 18 | |
 | Action Button / Back Tap | CI-built | 18 | via the control or any App Shortcut; user assigns it in iOS Settings |
 | Control Center control (Record toggle) | CI-built | 18 | toggle follows the engine state via the App Group; needs device test |
-| Live Activity + Dynamic Island (timer, pause/resume, stop) | Implemented | 18 | 1.0 (7): marker removed; round controls; local updates only, no push; no fake waveform |
-| Home Screen widgets (record; while active: timer, stop, pause/resume) | Implemented | 18 | 1.0 (6) recording from the widget confirmed on the owner's iPhone; 1.0 (7) redesign: small idle = red button only, system timer, accented for tinted Home Screens, recording logic unchanged; snapshot boards in every language |
+| Live Activity + Dynamic Island (timer, pause/resume, stop) | CI-built | 18 | 1.0 (7): marker removed; round controls; local updates only, no push; no fake waveform |
+| Home Screen widgets (record; while active: timer, stop, pause/resume) | CI-built | 18 | 1.0 (6) recording from the widget confirmed on the owner's iPhone; 1.0 (7) redesign: small idle = red button only, system timer, accented for tinted Home Screens, recording logic unchanged; snapshot boards in every language |
 | Lock Screen widgets (circular/rectangular/inline) | CI-built | 18 | open the app with sonaro://record (accessories cannot run audio intents) |
 | Widget/control real state (App Group `group.com.sonaro.recorder`, non-secret state only) | CI-built | 18 | |
 | Home Screen Quick Action (Record) | CI-built | 18 | needs device test |
