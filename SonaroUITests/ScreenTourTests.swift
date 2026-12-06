@@ -48,14 +48,14 @@ final class ScreenTourTests: XCTestCase {
     /// changes speed and seeks on the waveform.
     @MainActor func testOpenAndPlayRecordingInline() {
         let app = launch(language: "en")
-        let row = app.staticTexts["Weekly planning"]
+        let row = rowTitle(app, "Weekly planning")
         XCTAssertTrue(row.waitForExistence(timeout: 10), "seeded recording is listed")
         let screensBefore = app.navigationBars.count
         row.tap()
         let play = app.buttons["play-pause"].firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 10), "player opened inline")
         XCTAssertEqual(app.navigationBars.count, screensBefore, "no new screen was pushed")
-        XCTAssertTrue(app.staticTexts["Interview with Sara"].exists, "the list is still on screen")
+        XCTAssertTrue(rowTitle(app, "Interview with Sara").exists, "the list is still on screen")
         XCTAssertTrue(waitUntil(timeout: 10) { play.isEnabled }, "recording loaded for playback")
         XCTAssertEqual(play.label, "Play")
         play.tap()
@@ -96,7 +96,7 @@ final class ScreenTourTests: XCTestCase {
     /// row closes it.
     @MainActor func testOnlyOneRecordingOpenAndPlaying() {
         let app = launch(language: "en")
-        let first = app.staticTexts["Weekly planning"]
+        let first = rowTitle(app, "Weekly planning")
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         first.tap()
         let play = app.buttons["play-pause"].firstMatch
@@ -104,7 +104,7 @@ final class ScreenTourTests: XCTestCase {
         play.tap()
         XCTAssertTrue(waitUntil(timeout: 5) { play.label == "Pause" }, "first recording plays")
 
-        app.staticTexts["Interview with Sara"].tap()
+        rowTitle(app, "Interview with Sara").tap()
         XCTAssertTrue(waitUntil(timeout: 10) { app.buttons.matching(identifier: "play-pause").count == 1 },
                       "one player open")
         let second = app.buttons["play-pause"].firstMatch
@@ -122,20 +122,20 @@ final class ScreenTourTests: XCTestCase {
     /// The same inline player in Favorites, a folder, search results and Recently Deleted.
     @MainActor func testInlinePlayerInEveryList() {
         let app = launch(language: "en")
-        XCTAssertTrue(app.staticTexts["Weekly planning"].waitForExistence(timeout: 10))
+        XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 10))
         open(app, "library")
         open(app, "scope-favorites")
-        app.staticTexts["Guitar idea"].tap()
+        rowTitle(app, "Guitar idea").tap()
         XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "player in Favorites")
         back(app)
         open(app, "folder-Interviews")
-        app.staticTexts["Interview with Sara"].tap()
+        rowTitle(app, "Interview with Sara").tap()
         XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "player in a folder")
         back(app)
         open(app, "scope-deleted")
         XCTAssertFalse(app.buttons["record-button"].exists, "no record button in Recently Deleted")
         snap(app, "en-light-08b-recently-deleted-no-record")
-        app.staticTexts["Old voice memo"].tap()
+        rowTitle(app, "Old voice memo").tap()
         XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "preview in Recently Deleted")
         XCTAssertFalse(app.buttons["share"].exists, "deleted recordings are not shared")
         back(app)
@@ -144,7 +144,7 @@ final class ScreenTourTests: XCTestCase {
         let search = app.searchFields.firstMatch
         search.tap()
         search.typeText("lecture")
-        let result = app.staticTexts["Lecture — Acoustics"]
+        let result = rowTitle(app, "Lecture — Acoustics")
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         result.tap()
         XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "player in search results")
@@ -153,8 +153,8 @@ final class ScreenTourTests: XCTestCase {
     /// A long list: open a row far down, scroll with it open, then close it. The row stays where it was.
     @MainActor func testManyRecordingsScrollWithOpenPlayer() {
         let app = launch(language: "en", extra: ["-SonaroUITestManyRecordings"])
-        XCTAssertTrue(app.staticTexts["Weekly planning"].waitForExistence(timeout: 30))
-        let target = app.staticTexts["Take 30"]
+        XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 30))
+        let target = rowTitle(app, "Take 30")
         var swipes = 0
         while !target.isHittable && swipes < 20 {
             app.swipeUp()
@@ -230,12 +230,12 @@ final class ScreenTourTests: XCTestCase {
         back(app)
 
         // Inline player: collapsed row, then open.
-        let row = app.staticTexts["Weekly planning"]
-        if row.waitForExistence(timeout: 5) {
-            row.tap()
-            sleep(3)
-            snap(app, "\(prefix)-09-player-open")
-        }
+        let row = rowTitle(app, "Weekly planning")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "recording listed")
+        row.tap()
+        XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 5), "inline player opens")
+        sleep(2)
+        snap(app, "\(prefix)-09-player-open")
 
         // Inline rename (cancelled).
         let title = app.descendants(matching: .any)["title"].firstMatch
@@ -295,7 +295,7 @@ final class ScreenTourTests: XCTestCase {
     @MainActor private func shortTour(language: String, dark: Bool) {
         let prefix = "\(language)-\(dark ? "dark" : "light")"
         let app = launch(language: language, extra: [dark ? "-SonaroUITestDark" : "-SonaroUITestLight"])
-        let row = app.staticTexts["Weekly planning"]
+        let row = rowTitle(app, "Weekly planning")
         XCTAssertTrue(row.waitForExistence(timeout: 15), "\(language): library listed")
         snap(app, "\(prefix)-01-home")
         row.tap()
@@ -371,7 +371,7 @@ final class ScreenTourTests: XCTestCase {
     /// sharing again goes straight to the sheet.
     @MainActor func testShareFromInlinePlayer() {
         let app = launch(language: "en")
-        let row = app.staticTexts["Weekly planning"]
+        let row = rowTitle(app, "Weekly planning")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         let share = app.buttons["share"].firstMatch
@@ -413,7 +413,7 @@ final class ScreenTourTests: XCTestCase {
     /// Face ID is off by default: the library opens without any lock screen or prompt.
     @MainActor func testOpensWithoutAuthenticationByDefault() {
         let app = launch(language: "en")
-        XCTAssertTrue(app.staticTexts["Weekly planning"].waitForExistence(timeout: 10), "library open at launch")
+        XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 10), "library open at launch")
         XCTAssertFalse(app.staticTexts["Sonaro is locked"].exists)
         XCTAssertFalse(app.buttons["lock"].exists, "no manual lock button")
     }
@@ -421,7 +421,7 @@ final class ScreenTourTests: XCTestCase {
     /// Turning Face ID on and off in Settings keeps the library open and readable.
     @MainActor func testFaceIDToggle() {
         let app = launch(language: "en")
-        XCTAssertTrue(app.staticTexts["Weekly planning"].waitForExistence(timeout: 10))
+        XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 10))
         app.buttons["settings"].tap()
         let toggle = app.switches["faceid-toggle"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
@@ -432,8 +432,8 @@ final class ScreenTourTests: XCTestCase {
         flip(toggle)
         XCTAssertTrue(waitUntil(timeout: 10) { (toggle.value as? String) == "0" }, "turned off")
         app.buttons["done"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Weekly planning"].waitForExistence(timeout: 5), "recordings still listed")
-        app.staticTexts["Weekly planning"].tap()
+        XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 5), "recordings still listed")
+        rowTitle(app, "Weekly planning").tap()
         let play = app.buttons["play-pause"].firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 10))
         XCTAssertTrue(waitUntil(timeout: 10) { play.isEnabled }, "old recording still opens after on/off")
@@ -442,7 +442,7 @@ final class ScreenTourTests: XCTestCase {
     /// Tap the name of the open recording: the whole name is selected, typing replaces it, Return saves.
     @MainActor func testRenameInline() {
         let app = launch(language: "en")
-        let row = app.staticTexts["Weekly planning"]
+        let row = rowTitle(app, "Weekly planning")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         let title = app.descendants(matching: .any)["title"].firstMatch
@@ -457,13 +457,13 @@ final class ScreenTourTests: XCTestCase {
         let search = app.searchFields.firstMatch
         search.tap()
         search.typeText("team")
-        XCTAssertTrue(app.staticTexts["Team sync"].waitForExistence(timeout: 5), "search finds the new name")
+        XCTAssertTrue(rowTitle(app, "Team sync").waitForExistence(timeout: 5), "search finds the new name")
     }
 
     /// Rename from the list's context menu, in Arabic.
     @MainActor func testRenameFromListArabic() {
         let app = launch(language: "ar")
-        let row = app.staticTexts["Interview with Sara"]
+        let row = rowTitle(app, "Interview with Sara")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.press(forDuration: 1.2)
         let rename = app.buttons["إعادة تسمية"].firstMatch
@@ -476,7 +476,7 @@ final class ScreenTourTests: XCTestCase {
         field.typeText("مقابلة سارة")
         snap(app, "ar-light-rename-alert")
         app.alerts.buttons["rename-save"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["مقابلة سارة"].waitForExistence(timeout: 5), "Arabic name saved")
+        XCTAssertTrue(rowTitle(app, "مقابلة سارة").waitForExistence(timeout: 5), "Arabic name saved")
     }
 
     /// Largest accessibility text size: screenshots for overlap and truncation review.
@@ -484,13 +484,13 @@ final class ScreenTourTests: XCTestCase {
         let app = launch(language: "en", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
         sleep(2)
         snap(app, "en-large-01-home")
-        app.staticTexts["Weekly planning"].tap()
+        rowTitle(app, "Weekly planning").tap()
         sleep(2)
         snap(app, "en-large-09-player-open")
         app.terminate()
         let french = launch(language: "fr", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
         sleep(2)
-        french.staticTexts["Weekly planning"].tap()
+        rowTitle(french, "Weekly planning").tap()
         sleep(2)
         snap(french, "fr-large-09-player-open")
     }
@@ -499,6 +499,15 @@ final class ScreenTourTests: XCTestCase {
 
     /// Taps the open row just below its name (the date line): closes the player. A tap on the name
     /// itself renames.
+    /// A recording's name in a list: a closed row exposes it as a button (it opens the player),
+    /// the open row as the rename button, other places as text.
+    @MainActor private func rowTitle(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        let types = [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.staticText.rawValue]
+        return app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ AND elementType IN %@", name, types))
+            .firstMatch
+    }
+
     @MainActor private func closeOpenRow(_ app: XCUIApplication) {
         let title = app.descendants(matching: .any)["title"].firstMatch
         guard title.exists else { return }
