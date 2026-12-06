@@ -16,6 +16,9 @@ Full requirements: `docs/SPEC.md`. Security design: `docs/SECURITY.md`. Status: 
 3. **Encryption at rest from the first byte**: audio is written only through `SegmentWriter`
    (AES-256-GCM chunks). Never write plaintext audio, metadata, waveform or transcript to disk —
    not even temporarily. No custom crypto primitives; only CryptoKit/Security.
+   Single owner-approved exception (1.0 (6)): `AudioExporter` writes a lossless copy for the share
+   sheet, only on the person's Share tap, in `tmp/Export` (complete protection, no backup), deleted
+   after sharing / cancel / failure / lock / at launch. See SECURITY.md "Sharing".
 4. **Keys**: per-recording random key, wrapped to the library public key (P-256 ECDH + HKDF +
    AES-GCM). The library private key lives in the Secure Enclave (Keychain on the Simulator). Face ID
    (user-presence on that key) is optional and OFF by default per the owner; encryption is always on.
@@ -50,7 +53,7 @@ Sonaro/App                 composition root, app entry
 Sonaro/Core/Audio          engine, session, ring buffer, writer, monitor, playback
 Sonaro/Core/Security       container format, key wrapping, key store, app lock
 Sonaro/Core/Storage        recording directories, library loading
-Sonaro/Features            SwiftUI screens
+Sonaro/Features            SwiftUI screens (Sharing/: export + share sheet)
 Sonaro/DesignSystem        colors, shared components
 Sonaro/Integrations        App Intents, Live Activity; Shared/ is compiled into the widget too
 SonaroWidgets              widget extension: widgets, controls, Live Activity UI
@@ -67,7 +70,16 @@ docs/                      spec, security, roadmap, build guide
   `AudioRecordingIntent` to start recording) so iOS runs them in the app process; the extension
   copy throws. See `docs/WIDGET-BUG.md`.
 - The App Group `group.com.sonaro.recorder` holds only `SharedRecorderState` (phase, timer, two
-  permission flags). Never recording names, keys or anything from the library.
+  permission flags), the `WidgetStartRoute` flag and the `RecordingDiagnostics` stage log (stage
+  names and error codes only). Never recording names, keys or anything from the library.
+- Every recording command logs its stages through `RecordingDiagnostics` (Settings › Diagnostics).
+  Never log audio, levels, names, paths or keys there.
+- Settings has no Advanced page (removed in 1.0 (6), with its strings); do not reintroduce technical
+  options. Mode names shown to people: `maximumQuality` = "Standard" / "عادي",
+  `studioPure` = "Unprocessed" / "بدون معالجة" (raw values are stored in recordings: never rename them).
+- Live waveform: draw from a value computed per `TimelineView` tick (`LiveWaveformFrame`); a Canvas
+  whose closure depends on nothing that changes is not redrawn (the 1.0 (5) static-waveform bug).
+- Debug-only UI-test helpers (`DebugSeed`, `DebugSyntheticMeter`) must stay inside `#if DEBUG`.
 - Intents that reveal recordings (open/play a recording, names, transcripts) must require the app
   lock — never expose them to widgets, controls or the lock screen.
 

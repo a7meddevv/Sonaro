@@ -55,3 +55,24 @@ as an internal tester and install via the TestFlight app. This does **not** publ
 - Receive a call mid-recording → "interrupted" state, resume afterwards.
 - Force-quit while recording → on relaunch the recording appears as *Recovered* and plays up to the crash.
 Report results back; they go into `docs/ROADMAP.md` as Device-tested.
+
+## 6. Tests: what runs where
+- **Unit tests (Simulator, CI)**: container, keys, playback, library index, widget intent routing,
+  live waveform from known sample levels (`LiveWaveformTests`), lossless export read back with
+  AVAudioFile (`ExportTests`), per-frame cost (`PERF` lines in the log).
+- **UI tests (Simulator, CI)**: screen tour EN/AR light/dark and large text, rename, Face ID toggle,
+  open/play, `testLiveWaveformMoves` (two screenshots of the live waveform must differ while
+  recording and match while paused), `testShareFromPlayer`. UI tests launch with
+  `-SonaroUITestSeed` (synthetic library) and `-SonaroUITestSyntheticLevels` (the silent Simulator
+  input is metered as a generated tone; the recorded audio stays the real input). Both exist only in
+  Debug builds (`#if DEBUG`); Release, TestFlight and App Store builds contain neither.
+- **Only on a real iPhone**: widget / control / Live Activity starts, background and locked
+  recording, Secure Enclave and Face ID, file protection, real microphone levels, smoothness at
+  120 Hz, the share sheet's targets. Screenshots are not proof of smooth motion.
+
+## 7. Device checklist for 1.0 (6)
+- Widget: the checklist in `docs/WIDGET-BUG.md`; send Settings › Diagnostics after any failure.
+- Waveform: record and speak; bars must move continuously right to left and follow loud/quiet
+  speech; pause freezes them, resume continues; also with AirPods / a USB mic (route change).
+- Share: player › Share and list › touch and hold › Share; check the file name, open it in Files:
+  same duration, sample rate and channels as the details panel. Repeat on an older recording.

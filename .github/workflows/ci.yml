@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -64,7 +64,7 @@ jobs:
             -project Sonaro.xcodeproj \
             -scheme Sonaro \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            -resultBundlePath TestResults.xcresult \
+            -resultBundlePath TestResults.xcresult             -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
             > xcodebuild.log 2>&1; then
             echo "::group::Errors"

@@ -103,6 +103,31 @@ elapsed seconds, microphone-granted flag, Live-Activities-enabled flag. No names
 anything about saved recordings. Widgets and controls read it to draw state; every button runs an
 intent in the app process.
 
+Also in the App Group (1.0 (6)):
+- `widget.start.opensApp.build`: the build number, set when a background start failed so the
+  widget opens the app instead (see WIDGET-BUG.md).
+- `Diagnostics/commands.json`: at most 300 lines of command stages (`RecordingDiagnostics`): time,
+  command name, process, foreground/background, stage, system error domain + number. No audio,
+  levels, names, paths or keys. Protection `completeUntilFirstUserAuthentication` (so a command run
+  on a locked iPhone can be logged), excluded from backup, never sent; the person can view, copy
+  or clear it in Settings › Diagnostics.
+
+## Sharing (lossless export, 1.0 (6))
+The only time Sonaro writes decrypted audio to disk, and only when the person taps Share
+(`AudioExporter`, `RecordingShareController`):
+- Requires the library to be open (with Face ID on: after authentication). Locking the library
+  cancels an export and deletes the copy.
+- Written to `tmp/Export/<random>/<recording name>.wav|.caf` in the app's own sandbox — never the App
+  Group, never the recordings folder — with `FileProtectionType.complete` and excluded from backup.
+- Streamed one decrypted chunk at a time; samples copied bit for bit (no conversion).
+- Deleted when the share sheet closes (shared or cancelled), on failure or cancel, when the library
+  locks, and at every launch (in case the app ended while the sheet was open). Repeated taps never
+  create a second copy. The file name contains only the recording's current name.
+- Before the first share, a one-time notice says that the shared copy is unencrypted and, once it
+  leaves Sonaro, is not protected by Sonaro. Where it goes is the person's choice in the system
+  share sheet; Sonaro itself makes no network connection.
+- The original recording is never changed.
+
 ## File protection
 - Recording directory and active segment: `completeUnlessOpen` (new files can be created and open
   files written while locked).

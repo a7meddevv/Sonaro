@@ -1,8 +1,8 @@
 # Roadmap & Feature Matrix
 
 Status words: Planned · Implemented · CI-built · Simulator-tested · Device-tested · Not supported.
-"Implemented" means code exists but has not compiled yet. Last CI: run #27 (d6f8056) — app + widget extension built; 56/56 unit tests (incl. Face ID key modes, migration, widget intents, timer, waveform, per-frame cost) and 11/11 UI tests passed on the iOS 26 Simulator (tour EN/AR light/dark, large text, Face ID toggle, rename in player and list). Per-frame cost on the CI Simulator (a Mac, not an iPhone): live waveform 30 µs, level snapshot 25 µs, player waveform 80 µs, timer text 0.3 µs.
-TestFlight: 1.0 (5) (widget fix, optional Face ID, new timer/waveforms/home, rename) uploaded to the internal group only. Nothing submitted for review. **Widget fix awaits the owner's device test** (checklist in WIDGET-BUG.md); playback fix still awaits device confirmation (PLAYBACK-BUG.md).
+"Implemented" means code exists but has not compiled yet. Last CI: run #29 (ef1fe21) — 82/82 unit tests and 13/13 UI tests passed on the iOS 26 Simulator, including the live-waveform movement test and export read-back tests. The share-sheet presentation fix after it is checked by the next run (see below).
+TestFlight: 1.0 (5) is the last upload; 1.0 (6) follows once CI is green on the exact commit (internal group only). Nothing submitted for review. **Widget and waveform fixes await the owner's device test** (WIDGET-BUG.md, BUILD.md §7); playback fix still awaits device confirmation (PLAYBACK-BUG.md).
 
 ## Milestones
 | # | Scope | Exit criterion |
@@ -22,7 +22,7 @@ TestFlight: 1.0 (5) (widget fix, optional Face ID, new timer/waveforms/home, ren
 |---|---|---|---|
 | Float32 PCM capture at native rate/channels | CI-built | 18 | |
 | Built-in true stereo | CI-built | 18 | depends on device data sources |
-| Measurement mode | CI-built | 18 | may use one mic on some models |
+| Recording modes "Standard" (`maximumQuality`) and "Unprocessed" (`studioPure`, was "Measurement") | CI-built | 18 | raw values unchanged; Unprocessed may use one mic on some models |
 | Other recording presets | Planned | | |
 | Chunked AES-256-GCM container | Simulator-tested | 18 | bit-exact round trip, tamper/reorder/truncation/cross-recording tests pass |
 | Secure Enclave key wrapping | CI-built | 18 | wrapping scheme Simulator-tested with a software key; Secure Enclave itself needs a device |
@@ -32,8 +32,8 @@ TestFlight: 1.0 (5) (widget fix, optional Face ID, new timer/waveforms/home, ren
 | Dropped-frame detection & logging | Simulator-tested | 18 | ring-buffer overflow test |
 | Markers during recording | CI-built | 18 | |
 | Recording timer 00:00.00 / 01:00:00.00 from captured frames | Simulator-tested | 18 | pauses excluded; fixed width, truncates; display extrapolates at most one buffer |
-| Live waveform (scrolling bars from real 25 ms peaks) | Simulator-tested | 18 | unit tests for bars, silence, scroll state; smoothness needs a device |
-| Player waveform (played/remaining, scrub, encrypted peak cache) | Simulator-tested | 18 | cache encrypted with the recording key |
+| Live waveform (voice-note bars from real 50 ms peaks, per-tick frame) | Simulator-tested | 18 | 1.0 (5) drew once and froze (Canvas not redrawn); fixed + unit tests with known levels + UI test that it moves/pauses/resumes (synthetic Debug-only levels); real-mic smoothness **needs device** |
+| Player waveform (same style, played part red with split bar, tap/drag seek, encrypted peak cache) | Simulator-tested | 18 | no playhead |
 | Redesigned UI (library, list, player, edit, settings, lock, recorder dock), EN + AR, RTL, dark | Simulator-tested | 18 | Liquid Glass on iOS 26, material before |
 | Default recording mode setting | CI-built | 18 | widgets, controls and shortcuts follow it |
 | Crash recovery (partial recordings listed honestly) | Simulator-tested | 18 | no automatic repair needed: valid chunks are playable |
@@ -43,13 +43,17 @@ TestFlight: 1.0 (5) (widget fix, optional Face ID, new timer/waveforms/home, ren
 | Encrypted library index (`index.snri`) | Simulator-tested | 18 | round trip, wrong key, tampering, version, no-plaintext tests pass |
 | Recently Deleted (30 days, restore, delete permanently) | CI-built | 18 | erasing files discards the wrapped key |
 | Search (title, tags, folder, input) | CI-built | 18 | in memory only, while unlocked |
-| Export / import | Planned (M4) | | MP3 dropped, RF64 later |
+| Share: lossless WAV/CAF export (bit-exact Float32, original rate/channels, format changes → separate files) | Simulator-tested | 18 | read-back tests pass; temp copy in tmp/Export deleted after sharing/cancel/lock/launch; share sheet on device pending |
+| Import, ALAC/FLAC | Planned (M4) | | |
+| Recording diagnostics (Settings › Diagnostics, local only) | Simulator-tested | 18 | stage log for widget/control failures |
+| Advanced settings page | Not supported | | removed in 1.0 (6) by the owner |
+| Record button (red circle, stop square only once recording) | Simulator-tested | 18 | |
 | App Intents (start/stop/toggle/pause/resume/marker/status/duration/open) | CI-built | 18 | control intents run in the app process (AudioRecordingIntent / LiveActivityIntent) |
 | App Shortcuts (Siri, Spotlight, Shortcuts app) — EN + AR phrases | CI-built | 18 | |
 | Action Button / Back Tap | CI-built | 18 | via the control or any App Shortcut; user assigns it in iOS Settings |
 | Control Center controls (Record toggle, Marker) | CI-built | 18 | toggle follows the engine state via the App Group; needs device test |
 | Live Activity + Dynamic Island (timer, pause/resume, marker, stop) | CI-built | 18 | redesigned with round controls; local updates only, no push; no fake waveform |
-| Home Screen widgets (record; while active: timer, stop, pause/resume) | CI-built | 18 | intents run in the app process (WIDGET-BUG.md); **owner device test pending** |
+| Home Screen widgets (record; while active: timer, stop, pause/resume) | CI-built | 18 | 1.0 (6): Live Activity before mic, diagnostics, self-correcting open-app route (WIDGET-BUG.md); **still failing on device in 1.0 (5); owner device test pending** |
 | Lock Screen widgets (circular/rectangular/inline) | CI-built | 18 | open the app with sonaro://record (accessories cannot run audio intents) |
 | Widget/control real state (App Group `group.com.sonaro.recorder`, non-secret state only) | CI-built | 18 | |
 | Home Screen Quick Action (Record) | CI-built | 18 | needs device test |

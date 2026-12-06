@@ -203,10 +203,19 @@ final class ScreenTourTests: XCTestCase {
         let notice = app.alerts.firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 5), "one-time notice")
         snap(app, "en-light-17-share-notice")
-        notice.buttons.element(boundBy: 0).tap()
-        sleep(3)
+        notice.buttons["Continue"].firstMatch.tap()
+        let sheet = app.descendants(matching: .any)["share-sheet"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "system share sheet shown with the exported copy")
+        sleep(2)
         snap(app, "en-light-18-share-sheet")
         XCTAssertFalse(app.alerts["Sharing failed"].exists, "export succeeded")
+        // Closing the sheet ends sharing (the copy is deleted) and Share works again.
+        app.swipeDown(velocity: .fast)
+        sleep(2)
+        if sheet.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap(); sleep(2) }
+        XCTAssertTrue(waitUntil(timeout: 10) { share.isEnabled }, "Share available again after the sheet closed")
+        share.tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "second share goes straight to the sheet (notice shown once)")
     }
 
     // MARK: - Face ID, rename, large text

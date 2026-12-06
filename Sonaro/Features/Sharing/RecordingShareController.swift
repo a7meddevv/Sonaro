@@ -27,7 +27,8 @@ final class RecordingShareController {
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var exportTask: Task<(folder: URL, files: [URL]), Error>?
     @ObservationIgnored private var ready: (folder: URL, files: [URL])?
-    @ObservationIgnored private weak var sheet: UIViewController?
+    /// Held until the sheet closes, so a refused presentation can be detected and retried.
+    @ObservationIgnored private var sheet: UIViewController?
     @ObservationIgnored private var sheetShown = false
     @ObservationIgnored private let defaults: UserDefaults
     private static let noticeKey = "share.unprotectedNoticeShown"
@@ -114,11 +115,35 @@ final class RecordingShareController {
         if case .presenting = phase, ready != nil, !sheetShown { presentShareSheet() }
     }
 
-    private func presentShareSheet() {
-        guard let ready else { return finish() }
+    /// Presents the system sheet once nothing else is appearing or disappearing (UIKit silently
+    /// refuses a presentation during another one, e.g. while the notice alert is closing), then
+    /// checks that it really appeared. Gives up after about three seconds and deletes the copy.
+    private func presentShareSheet(attempt: Int = 0) {
+        guard let ready, case .presenting(let id) = phase else { return finish() }
         sheetShown = true
-        sheet = ShareSheetPresenter.present(ready.files) { [weak self] in self?.finish() }
-        if sheet == nil { finish() }
+        switch ShareSheetPresenter.present(ready.files, completion: { [weak self] in self?.finish() }) {
+        case .presented(let controller):
+            sheet = controller
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(800))
+                guard let self, self.phase == .presenting(id), let sheet = self.sheet else { return }
+                if sheet.presentingViewController == nil { self.retry(attempt, id: id) }
+            }
+        case .busy:
+            retry(attempt, id: id)
+        case .unavailable:
+            finish()
+        }
+    }
+
+    private func retry(_ attempt: Int, id: UUID) {
+        sheet = nil
+        guard attempt < 10 else { return finish() }
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard let self, self.phase == .presenting(id) else { return }
+            self.presentShareSheet(attempt: attempt + 1)
+        }
     }
 
     private func didFail(_ error: Error) {
@@ -174,22 +199,34 @@ private final class ProgressRelay: @unchecked Sendable {
 /// Presents the system share sheet over whatever is on screen.
 @MainActor
 enum ShareSheetPresenter {
-    static func present(_ files: [URL], completion: @escaping () -> Void) -> UIViewController? {
+    enum Result {
+        case presented(UIViewController)
+        /// Another presentation or dismissal is running; try again shortly.
+        case busy
+        case unavailable
+    }
+
+    static func present(_ files: [URL], completion: @escaping () -> Void) -> Result {
         guard let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive }),
-              let root = scene.keyWindow?.rootViewController else { return nil }
+              let root = scene.keyWindow?.rootViewController else { return .unavailable }
         var top = root
-        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+        while let next = top.presentedViewController {
+            if next.isBeingDismissed || next.isBeingPresented { return .busy }
+            top = next
+        }
+        if top.transitionCoordinator != nil || top.isBeingDismissed { return .busy }
         let controller = UIActivityViewController(activityItems: files, applicationActivities: nil)
         controller.completionWithItemsHandler = { _, _, _, _ in completion() }
+        controller.view.accessibilityIdentifier = "share-sheet"
         if let popover = controller.popoverPresentationController {
             popover.sourceView = top.view
             popover.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
             popover.permittedArrowDirections = []
         }
         top.present(controller, animated: true)
-        return controller
+        return .presented(controller)
     }
 }
 
