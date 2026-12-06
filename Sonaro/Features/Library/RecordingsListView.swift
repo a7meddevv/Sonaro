@@ -50,7 +50,7 @@ struct RecordingsListView: View {
         withDialogs
             .modifier(FolderDialogs(creating: $creatingFolder, renaming: $renamingFolder, deleting: $deletingFolder,
                                     name: $folderName, moving: moveTargets,
-                                    onDeleted: { _ in dismiss() }))
+                                    onDeleted: { id in if scope == .folder(id) { dismiss() } }))
             .onChange(of: creatingFolder) { _, isCreating in
                 if !isCreating {
                     selection.subtract(moveTargets)
@@ -61,33 +61,52 @@ struct RecordingsListView: View {
 
     // MARK: - Layers (kept small for the type checker)
 
+    /// The home screen shows the folders inline (1.0 (10)), above the recordings, and hides them while
+    /// searching or selecting so results and selection stay one plain list.
+    private var showsFolders: Bool { isHome && !isEditing && search.isEmpty }
+
     private var list: some View {
-        ScrollViewReader { proxy in
-            List(selection: isEditing ? $selection : nil) {
+        List(selection: isEditing ? $selection : nil) {
+            if showsFolders {
+                HomeFoldersSection(creating: $creatingFolder, renaming: $renamingFolder,
+                                   deleting: $deletingFolder, name: $folderName)
+            }
+            Section {
+                if showsFolders && !scoped.isEmpty {
+                    SectionTitle("Recordings")
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Theme.background)
+                        .listRowInsets(EdgeInsets(top: 18, leading: 20, bottom: 2, trailing: 20))
+                }
                 if inRecentlyDeleted && !scoped.isEmpty {
                     Text("Recordings are erased 30 days after you delete them. Until then you can restore them.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                         .listRowSeparator(.hidden)
+                        .listRowBackground(Theme.background)
                 }
                 ForEach(filtered) { recording in
-                    row(for: recording, proxy: proxy)
+                    row(for: recording)
                 }
             }
-            .listStyle(.plain)
-            .environment(\.editMode, $editMode)
-            .animation(.default, value: filtered.map(\.id))
         }
+        .listStyle(.plain)
+        .listSectionSeparator(.hidden)
+        .sonaroPage()
+        .environment(\.editMode, $editMode)
+        .animation(.default, value: filtered.map(\.id))
     }
 
-    private func row(for recording: RecordingSummary, proxy: ScrollViewProxy) -> some View {
+    private func row(for recording: RecordingSummary) -> some View {
         RecordingCell(recording: recording, erasureDate: library.erasureDate(of: recording),
                       isExpanded: !isEditing && services.inline.isExpanded(recording.id), isEditing: isEditing,
-                      onToggle: { toggle(recording, proxy: proxy) }) {
+                      onToggle: { toggle(recording) }) {
             contextActions(for: recording)
         }
         // The row pads itself, so its whole height (not only the text) opens it.
         .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+        .listRowBackground(Theme.background)
+        .listRowSeparatorTint(Theme.separator)
         .id(recording.id)
         .swipeActions(edge: .leading) { leadingActions(for: recording) }
         .swipeActions(edge: .trailing) { trailingActions(for: recording) }
@@ -139,13 +158,11 @@ struct RecordingsListView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
+        // Home (1.0 (10)): Select on the leading side, Settings on the trailing side (mirrored in
+        // Arabic and Urdu); folders are on the page itself, so there is no Folders button.
         if isHome {
             ToolbarItem(placement: .topBarLeading) {
-                NavigationLink(value: Route.library) {
-                    Image(systemName: "folder")
-                }
-                .accessibilityLabel(Text("Folders"))
-                .accessibilityIdentifier("library")
+                selectButton
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -156,17 +173,9 @@ struct RecordingsListView: View {
                 .accessibilityLabel(Text("Settings"))
                 .accessibilityIdentifier("settings")
             }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            if !scoped.isEmpty {
-                Button {
-                    withAnimation {
-                        editMode = isEditing ? .inactive : .active
-                        selection.removeAll()
-                    }
-                } label: {
-                    isEditing ? Text("Done").fontWeight(.semibold) : Text("Select")
-                }
+        } else {
+            ToolbarItem(placement: .topBarTrailing) {
+                selectButton
             }
         }
         if let folder {
@@ -198,6 +207,21 @@ struct RecordingsListView: View {
                     pendingErasure = Set(scoped.map(\.id))
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var selectButton: some View {
+        if !scoped.isEmpty {
+            Button {
+                withAnimation(.snappy(duration: 0.25)) {
+                    editMode = isEditing ? .inactive : .active
+                    selection.removeAll()
+                }
+            } label: {
+                isEditing ? Text("Done").fontWeight(.semibold) : Text("Select")
+            }
+            .accessibilityIdentifier("select")
         }
     }
 
@@ -390,17 +414,15 @@ struct RecordingsListView: View {
         return count > 1 ? Text("Delete \(count) recordings?") : Text("Delete recording?")
     }
 
-    /// Opens or closes the row's player in one smooth, bounce-free spring (about 0.35 s): the rows
-    /// below move, the panel unfolds from under the header, and opening another row closes the
-    /// previous one in the same transaction, so nothing jumps. If the opened row would end up partly
-    /// off screen, the list scrolls just enough to show it (a row already in view does not move).
-    /// Only the open state is animated: playback loads outside this transaction and never restarts
-    /// it. Reduce Motion: a short cross-fade.
-    private func toggle(_ recording: RecordingSummary, proxy: ScrollViewProxy) {
-        let opening = !services.inline.isExpanded(recording.id)
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.18) : .smooth(duration: 0.35)) {
+    /// Opens or closes the row's player in one short, bounce-free animation (0.3 s): the row grows
+    /// under a still header, the rows below move down, and opening another row closes the previous
+    /// one in the same transaction. The list never scrolls by itself (1.0 (10): that extra movement
+    /// was part of the jitter). Only the open state is animated: playback and the waveform load
+    /// outside this transaction (`InlinePlayerController`), into a panel whose size is fixed from the
+    /// first frame. Reduce Motion: a short fade.
+    private func toggle(_ recording: RecordingSummary) {
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.16) : .smooth(duration: 0.3)) {
             services.inline.toggle(recording, services: services)
-            if opening { proxy.scrollTo(recording.id) }
         }
     }
 

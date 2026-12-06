@@ -15,6 +15,13 @@ import WidgetKit
 // performs it only in the app process, never in the widget extension (the Record control in Control
 // Center was the surface where iOS 18–26 could still pick the extension).
 //
+// iOS 26 and later: the starting intents also support the foreground (`supportedModes` =
+// background + dynamic foreground). They try the background start first; if iOS refuses it (no Live
+// Activity, microphone not yet allowed, audio session refused), they bring Sonaro to the front with
+// `continueInForeground` and record there at once (1.0 (10) fix for "nothing happens from Control
+// Center outside the app": a control's error is never shown, so a refused background start looked
+// like nothing at all).
+//
 // The extension copy must never pretend to succeed: under WIDGET_EXTENSION there is no engine. A start
 // that lands there opens Sonaro with `sonaro://record` (the app starts recording at once, no second
 // tap); stop, pause and resume report an error. That silent success was the cause of the widget bug
@@ -73,15 +80,21 @@ struct StartRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
     @available(iOS 27.0, *)
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
+    /// iOS 26: may come to the front when a background start is refused (see the note at the top).
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
+
     init(mode: RecordingModeOption?) {
         self.mode = mode
     }
 
     func perform() async throws -> some IntentResult {
         #if WIDGET_EXTENSION
+        _ = await continueToRecordInForeground()
         return .result(opensIntent: RecordingIntentError.openAppToRecord("StartRecording"))
         #else
-        try await RecordingCommands.start(mode, command: "StartRecording")
+        try await RecordingCommands.start(mode, command: "StartRecording",
+                                          continueInForeground: { await continueToRecordInForeground() })
         return .result()
         #endif
     }
@@ -97,11 +110,17 @@ struct ToggleRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
     @available(iOS 27.0, *)
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
+    /// iOS 26: may come to the front when a background start is refused (see the note at the top).
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
+
     func perform() async throws -> some IntentResult {
         #if WIDGET_EXTENSION
+        _ = await continueToRecordInForeground()
         return .result(opensIntent: RecordingIntentError.openAppToRecord("ToggleRecording"))
         #else
-        try await RecordingCommands.toggle(command: "ToggleRecording")
+        try await RecordingCommands.toggle(command: "ToggleRecording",
+                                           continueInForeground: { await continueToRecordInForeground() })
         return .result()
         #endif
     }
@@ -121,14 +140,20 @@ struct SetRecordingIntent: SetValueIntent, AudioRecordingIntent, LiveActivityInt
     @available(iOS 27.0, *)
     static var allowedExecutionTargets: IntentExecutionTargets { .main }
 
+    /// iOS 26: may come to the front when a background start is refused (see the note at the top).
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
+
     func perform() async throws -> some IntentResult {
         #if WIDGET_EXTENSION
         // Turning on opens Sonaro to record; turning off cannot be done from here (no engine).
         guard value else { try RecordingIntentError.refuseInExtension("ControlToggle") }
+        _ = await continueToRecordInForeground()
         return .result(opensIntent: RecordingIntentError.openAppToRecord("ControlToggle"))
         #else
         if value {
-            try await RecordingCommands.start(nil, command: "ControlToggle")
+            try await RecordingCommands.start(nil, command: "ControlToggle",
+                                              continueInForeground: { await continueToRecordInForeground() })
         } else {
             await RecordingCommands.stop(command: "ControlToggle")
         }
@@ -192,5 +217,22 @@ struct ResumeRecordingIntent: LiveActivityIntent {
         await RecordingCommands.resume(command: "ResumeRecording")
         #endif
         return .result()
+    }
+}
+
+extension AppIntent {
+    /// iOS 26+: brings Sonaro to the front without asking (`alwaysConfirm: false`) when the system
+    /// allows it for this run. False before iOS 26 or when iOS does not allow it now (then the caller
+    /// reports the error instead of failing silently).
+    @MainActor
+    func continueToRecordInForeground() async -> Bool {
+        guard #available(iOS 26.0, *) else { return false }
+        guard systemContext.currentMode.canContinueInForeground else { return false }
+        do {
+            try await continueInForeground(nil, alwaysConfirm: false)
+            return true
+        } catch {
+            return false
+        }
     }
 }

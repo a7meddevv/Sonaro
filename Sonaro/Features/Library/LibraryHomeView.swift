@@ -1,99 +1,156 @@
 import SwiftUI
 
-/// Favorites, Recently Deleted and the user's folders. One tap from the recordings list.
-struct LibraryHomeView: View {
+/// The folders on the home screen (1.0 (10): no separate Folders screen). A compact, collapsible
+/// part of the recordings list: Favorites, each folder with its count, New Folder, and Recently
+/// Deleted. A row opens that collection; folders rename and delete from their swipe actions and
+/// context menu. Collapsing it is remembered (a layout preference only, nothing about recordings).
+struct HomeFoldersSection: View {
+    @Binding var creating: Bool
+    @Binding var renaming: RecordingFolder?
+    @Binding var deleting: RecordingFolder?
+    @Binding var name: String
+
     @Environment(AppServices.self) private var services
-    @State private var creatingFolder = false
-    @State private var renamingFolder: RecordingFolder?
-    @State private var deletingFolder: RecordingFolder?
-    @State private var folderName = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("home.foldersExpanded") private var expanded = true
 
     private var library: RecordingLibrary { services.library }
 
     var body: some View {
-        collections
-            .navigationTitle("Folders")
-            .refreshable { await services.refreshLibrary() }
-            .modifier(FolderDialogs(creating: $creatingFolder, renaming: $renamingFolder,
-                                    deleting: $deletingFolder, name: $folderName))
-    }
-
-    private var collections: some View {
-        List {
-            Section {
-                collectionLink(.favorites, title: "Favorites", symbol: "star.fill", tint: Theme.favorite,
-                               count: library.active.filter(\.info.isFavorite).count)
-                collectionLink(.recentlyDeleted, title: "Recently Deleted", symbol: "trash", tint: .secondary,
-                               count: library.recentlyDeleted.count)
+        Section {
+            Button {
+                withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : .snappy(duration: 0.28)) { expanded.toggle() }
+            } label: {
+                HStack {
+                    SectionTitle("Folders")
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .rotationEffect(.degrees(expanded ? 0 : -90))
+                        .flipsForRightToLeftLayoutDirection(true)
+                }
+                .contentShape(Rectangle())
             }
-            Section {
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Folders"))
+            .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
+            .accessibilityIdentifier("folders-toggle")
+            .listRowSeparator(.hidden)
+            .listRowBackground(Theme.background)
+            .listRowInsets(EdgeInsets(top: 14, leading: 20, bottom: 4, trailing: 20))
+
+            if expanded {
+                collectionLink(.favorites, title: Text("Favorites"), symbol: "star.fill", tint: Theme.favorite,
+                               count: library.active.filter(\.info.isFavorite).count)
                 ForEach(library.folders) { folder in
                     folderLink(folder)
                 }
                 Button {
-                    folderName = ""
-                    creatingFolder = true
+                    name = ""
+                    creating = true
                 } label: {
-                    Label("New Folder", systemImage: "folder.badge.plus")
+                    CollectionRow(title: Text("New Folder"), symbol: "folder.badge.plus", tint: Theme.record, count: nil)
                 }
-            } header: {
-                Text("Folders")
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("new-folder")
+                .collectionRowStyle()
+                collectionLink(.recentlyDeleted, title: Text("Recently Deleted"), symbol: "trash", tint: Theme.textSecondary,
+                               count: library.recentlyDeleted.count)
             }
         }
-        .listStyle(.insetGrouped)
     }
 
-    private func collectionLink(_ scope: LibraryScope, title: LocalizedStringKey, symbol: String, tint: Color,
-                                count: Int) -> some View {
+    private func collectionLink(_ scope: LibraryScope, title: Text, symbol: String, tint: Color, count: Int) -> some View {
         NavigationLink(value: Route.scope(scope)) {
-            LabeledContent {
-                Text(count, format: .number)
-            } label: {
-                Label {
-                    Text(title)
-                } icon: {
-                    Image(systemName: symbol).foregroundStyle(tint)
-                }
-            }
+            CollectionRow(title: title, symbol: symbol, tint: tint, count: count)
         }
         .accessibilityIdentifier("scope-\(scope.testName)")
+        .collectionRowStyle()
     }
 
     private func folderLink(_ folder: RecordingFolder) -> some View {
         NavigationLink(value: Route.scope(.folder(folder.id))) {
-            LabeledContent {
-                Text(library.active.filter { $0.info.folderID == folder.id }.count, format: .number)
-            } label: {
-                Label(folder.name, systemImage: "folder")
-            }
+            CollectionRow(title: Text(folder.name), symbol: "folder", tint: Theme.textPrimary,
+                          count: library.active.filter { $0.info.folderID == folder.id }.count)
         }
         .accessibilityIdentifier("folder-\(folder.name)")
+        .collectionRowStyle()
         .swipeActions {
             Button(role: .destructive) {
-                deletingFolder = folder
+                deleting = folder
             } label: {
                 Label("Delete Folder", systemImage: "trash")
             }
             Button {
-                folderName = folder.name
-                renamingFolder = folder
+                name = folder.name
+                renaming = folder
             } label: {
                 Label("Rename", systemImage: "pencil")
             }
         }
         .contextMenu {
             Button {
-                folderName = folder.name
-                renamingFolder = folder
+                name = folder.name
+                renaming = folder
             } label: {
                 Label("Rename Folder…", systemImage: "pencil")
             }
             Button(role: .destructive) {
-                deletingFolder = folder
+                deleting = folder
             } label: {
                 Label("Delete Folder", systemImage: "trash")
             }
         }
+    }
+}
+
+/// One compact collection row: symbol, name, count (the list adds the chevron).
+private struct CollectionRow: View {
+    var title: Text
+    var symbol: String
+    var tint: Color
+    var count: Int?
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol)
+                .font(.body.weight(.medium))
+                .foregroundStyle(tint)
+                .frame(width: 26)
+            title
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            if let count {
+                Text(count, format: .number)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .frame(minHeight: 40)
+        .contentShape(Rectangle())
+    }
+}
+
+private extension View {
+    func collectionRowStyle() -> some View {
+        listRowBackground(Theme.background)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+    }
+}
+
+/// A quiet section title inside a list (a row, not a sticky header).
+struct SectionTitle: View {
+    var key: LocalizedStringKey
+    init(_ key: LocalizedStringKey) { self.key = key }
+
+    var body: some View {
+        Text(key)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Theme.textSecondary)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

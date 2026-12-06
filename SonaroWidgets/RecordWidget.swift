@@ -44,7 +44,8 @@ struct RecordWidgetView: View {
     var body: some View {
         RecordWidgetContent(state: state, family: family)
             .containerBackground(for: .widget) {
-                Color(uiColor: .systemBackground)
+                // The app's surface colour (full-colour mode); tinted and clear modes replace it.
+                SonaroPalette.surface
             }
     }
 }
@@ -65,7 +66,7 @@ struct RecordWidgetContent: View {
         }
     }
 
-    private var timerColor: Color { state.phase == .recording ? .primary : .secondary }
+    private var timerColor: Color { state.phase == .recording ? SonaroPalette.textPrimary : SonaroPalette.textSecondary }
 
     /// Reading order by importance: the state (small, one line), the time (large, fixed-width digits so
     /// it never shifts), then the stop mark, centred where the thumb lands.

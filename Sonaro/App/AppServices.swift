@@ -56,10 +56,31 @@ final class AppServices {
         engine.onRecordingSaved = { [weak self] _ in
             Task { await self?.refreshLibrary() }
         }
-        engine.onStateChange = { [weak self] _ in
-            self?.publishRecorderState()
+        engine.onStateChange = { [weak self] state in
+            // "Starting" is published on the next main-actor turn, so the widget/control reload
+            // (App Group write, ActivityKit and WidgetKit calls) never sits between the tap and the
+            // microphone. Every other state is published at once.
+            if state == .preparing {
+                Task { @MainActor in self?.publishRecorderState() }
+            } else {
+                self?.publishRecorderState()
+            }
+        }
+        engine.onFirstSamples = { [weak self] in
+            self?.publishRecorderState() // "Starting…" becomes "Recording" everywhere, no polling
         }
         RecorderStatePublisher.publish(state: engine.state, recordedSeconds: 0, hasAudio: false)
+        prewarmLibraryKey()
+    }
+
+    /// Reads the library public key (public, not secret; it stays only in memory) off the main
+    /// thread at launch, so the first recording does not wait for the Keychain. Skipped while a key
+    /// still has to move (that key needs the one-time confirmation for nothing here, but the cache
+    /// must not hold a key that is about to be replaced).
+    private func prewarmLibraryKey() {
+        guard !needsKeyMigration else { return }
+        let keyStore = keyStore
+        Task.detached(priority: .utility) { _ = try? keyStore.publicKey() }
     }
 
     // MARK: - Library access
@@ -152,10 +173,11 @@ final class AppServices {
     /// `nil` records in the default mode from Settings. `command` names the surface that asked
     /// (for the local diagnostics only).
     func startRecording(mode: RecordingMode? = nil, command: String = "RecordButton") async {
+        let origin = ContinuousClock.now
         // Never wrap a new recording to a key that is about to be replaced.
         while isChangingKey { try? await Task.sleep(for: .milliseconds(50)) }
         player.releaseSessionForRecording()
-        await engine.start(mode: mode ?? preferences.defaultMode)
+        await engine.start(mode: mode ?? preferences.defaultMode, origin: origin)
         let appState = UIApplication.shared.applicationState == .active ? "foreground" : "background"
         switch engine.state {
         case .failed(let failure):
@@ -164,23 +186,20 @@ final class AppServices {
                                         code: failure.diagnosticCode)
         case .recording:
             RecordingDiagnostics.record(.engineStarted, command: command, appState: appState)
-            Task { await confirmFirstSamples(command: command) }
+            Task { await noteFirstSamples(command: command) }
         default:
             break
         }
     }
 
-    /// Notes whether real audio reached the capture ring within two seconds of starting.
-    private func confirmFirstSamples(command: String) async {
-        for _ in 0..<20 {
-            if engine.capturedSeconds > 0 {
-                RecordingDiagnostics.record(.firstSamples, command: command)
-                publishRecorderState() // "Starting…" becomes "Recording" everywhere
-                return
-            }
-            guard engine.state.isActive else { return }
-            try? await Task.sleep(for: .milliseconds(100))
+    /// Notes (diagnostics only) whether real audio reached the capture ring within two seconds.
+    /// Publishing "Recording" does not wait for this: `engine.onFirstSamples` does it at once.
+    private func noteFirstSamples(command: String) async {
+        try? await Task.sleep(for: .seconds(2))
+        if engine.hasAudio {
+            RecordingDiagnostics.record(.firstSamples, command: command)
+        } else if engine.state == .recording {
+            RecordingDiagnostics.record(.noSamples, command: command)
         }
-        if engine.state == .recording { RecordingDiagnostics.record(.noSamples, command: command) }
     }
 }

@@ -30,8 +30,6 @@ struct RootView: View {
                     RecordingsListView(scope: .all)
                         .navigationDestination(for: Route.self) { route in
                             switch route {
-                            case .library:
-                                LibraryHomeView()
                             case .scope(let scope):
                                 RecordingsListView(scope: scope)
                             }
@@ -42,7 +40,7 @@ struct RootView: View {
                 KeyMigrationView()
             } else {
                 // The library opens on its own in a moment; nothing to ask.
-                Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
+                Theme.background.ignoresSafeArea()
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -84,8 +82,8 @@ struct RootView: View {
     /// - while the keyboard is up: nothing (it never rides above the keyboard; an active recording
     ///   keeps running and comes back when the keyboard goes);
     /// - an active recording: its panel on every screen, so it can always be stopped;
-    /// - idle: the record button only on the main Recordings list, not in Folders, a folder,
-    ///   Favorites or Recently Deleted.
+    /// - idle: the record button only on the main Recordings list (whose folders are inline), not in
+    ///   a folder, Favorites or Recently Deleted.
     private var dockVisibility: RecorderDock.Visibility {
         if keyboard.isVisible { return .hidden }
         let onHome = !services.access.isOpen || path.isEmpty

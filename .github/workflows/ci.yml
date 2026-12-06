@@ -93,7 +93,7 @@ jobs:
             exit 1
           fi
           grep -E 'Test run with|passed|Executed' xcodebuild.log | tail -20
-          echo "::group::Per-frame cost (Simulator)"; grep -E 'PERF ' xcodebuild.log | sort -u || true; echo "::endgroup::"
+          echo "::group::Per-frame cost and start latency (Simulator)"; grep -E 'PERF ' xcodebuild.log | sort -u || true; echo "::endgroup::"
 
       - name: Export screenshots
         if: always()
@@ -103,6 +103,7 @@ jobs:
           { xcodebuild -version; swift --version 2>&1 | head -1
             echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
             echo "Test device: $(xcrun simctl list devices | grep '${{ steps.sim.outputs.udid }}' | sed 's/^ *//')"
+            echo "Simulator measurements:"; grep -E 'PERF ' xcodebuild.log | sed 's/^.*PERF /PERF /' | sort -u || true
             echo "Available iPhones:"; xcrun simctl list devices available | grep -E 'iPhone' | sed 's/ (.*//' | sort -u; } > shots/toolchain.txt || true
           if [ -d TestResults.xcresult ]; then
             xcrun xcresulttool export attachments --path TestResults.xcresult --output-path shots || true

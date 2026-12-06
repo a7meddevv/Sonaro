@@ -39,6 +39,8 @@ enum RecordingDiagnostics {
         case resumed
         /// The app opened from a widget link or Quick Action to record.
         case openedToRecord
+        /// A background start was refused; the intent brought Sonaro to the front to record (iOS 26+).
+        case continuedInForeground
         case failed
     }
 

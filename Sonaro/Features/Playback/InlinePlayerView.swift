@@ -25,18 +25,23 @@ struct RecordingCell<Menu: View>: View {
             header
             if isExpanded {
                 InlinePlayerPanel(recording: recording)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, 14)
                     .transition(panelTransition)
             }
         }
+        // Root cause of the 1.0 (9) jitter: a list cell centres its content vertically while UIKit
+        // animates the cell's height, so during the animation the name and date slid down and back.
+        // Pinned to the top, the header never moves; only the space below it grows.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    /// The panel unfolds from just under the header: a fade with a very slight grow from its top
-    /// edge (no slide, no bounce); with Reduce Motion a plain fade.
+    /// One transition only (the list animates the row's height): the panel fades in just behind
+    /// the opening edge and fades out quickly when closing. No scale or slide competing with the
+    /// height animation. Reduce Motion: the same short fade.
     private var panelTransition: AnyTransition {
         if reduceMotion { return .opacity }
-        return .asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .top)),
-                           removal: .opacity.combined(with: .scale(scale: 0.985, anchor: .top)))
+        return .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.22).delay(0.06)),
+                           removal: .opacity.animation(.easeIn(duration: 0.12)))
     }
 
     private var header: some View {
@@ -45,7 +50,7 @@ struct RecordingCell<Menu: View>: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(recording.title)
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Theme.textPrimary)
                         .lineLimit(2)
                         .accessibilityAddTraits(isEditing ? [] : .isButton)
                         .accessibilityHint(isEditing ? Text(verbatim: "")
@@ -60,7 +65,7 @@ struct RecordingCell<Menu: View>: View {
                 }
                 subtitle
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                 problem
             }
@@ -80,7 +85,7 @@ struct RecordingCell<Menu: View>: View {
     private var trailing: some View {
         Text(verbatim: recording.duration.clockString)
             .font(.subheadline.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.textSecondary)
             .environment(\.layoutDirection, .leftToRight)
             .fixedSize()
             .opacity(isExpanded ? 0 : 1)
@@ -153,9 +158,9 @@ private struct InlinePlayerPanel: View {
             transport
             notices
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 14)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 10)
         .background(Theme.playerSurface, in: RoundedRectangle(cornerRadius: Theme.playerCorner, style: .continuous))
         .geometryGroup()
     }
@@ -204,7 +209,7 @@ private struct InlinePlayerPanel: View {
                     .accessibilityLabel(Text("Duration \(duration.clockString)"))
             }
             .font(.footnote.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.textSecondary)
         }
         // Audio time runs left to right in every language.
         .environment(\.layoutDirection, .leftToRight)
@@ -224,8 +229,8 @@ private struct InlinePlayerPanel: View {
                     .font(.system(size: 22, weight: .semibold))
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 54, height: 54)
-                    .foregroundStyle(Color(uiColor: .systemBackground))
-                    .background(Color.primary, in: Circle())
+                    .foregroundStyle(Theme.surface)
+                    .background(Theme.textPrimary, in: Circle())
             }
             .buttonStyle(PressableStyle())
             .padding(.horizontal, 10)
@@ -240,7 +245,7 @@ private struct InlinePlayerPanel: View {
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderless)
-        .foregroundStyle(.primary)
+        .foregroundStyle(Theme.textPrimary)
         .disabled(!isLoaded || blocked)
         .environment(\.layoutDirection, .leftToRight) // back on the left, forward on the right, like time
     }
@@ -279,7 +284,7 @@ private struct InlinePlayerPanel: View {
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1) // never wraps "1×" onto two lines
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(.fill.secondary, in: Capsule())
+                .background(Theme.fill, in: Capsule())
         }
         .opacity(player.supportsRateChange ? 1 : 0)
         .disabled(!player.supportsRateChange)

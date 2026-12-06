@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sonaro's record red, the same in light and dark (it reads on both).
+/// Widget colours come from the app's semantic palette, so widgets match Sonaro in light and dark.
 enum WidgetStyle {
-    static let red = Color(red: 1.0, green: 0.271, blue: 0.227)
+    static let red = SonaroPalette.record
 }

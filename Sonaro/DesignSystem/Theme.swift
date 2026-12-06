@@ -1,16 +1,31 @@
 import SwiftUI
 
-/// Visual language: system fonts and colours, one accent (record red), generous spacing, and
-/// Liquid Glass only on floating controls. Everything else is standard UIKit/SwiftUI chrome, which
-/// adopts the system material of each iOS version by itself.
+/// Visual language: system fonts, one accent (record red), generous spacing, and Liquid Glass only on
+/// floating controls. Colours are semantic tokens (`SonaroPalette`, shared with the widgets): screens
+/// never use raw colours or the system's grouped greys, so light and dark stay one consistent family.
 enum Theme {
-    static let record = Color("RecordRed")
-    static let favorite = Color.yellow
-    static let dockCorner: CGFloat = 32
-    /// The open recording's player: a quiet surface one step off the list background, in light and dark.
-    static let playerSurface = Color(uiColor: .secondarySystemBackground)
-    static let playerCorner: CGFloat = 22
+    static let record = SonaroPalette.record
+    static let favorite = SonaroPalette.favorite
+    static let background = SonaroPalette.background
+    static let surface = SonaroPalette.surface
+    static let fill = SonaroPalette.fill
+    static let separator = SonaroPalette.separator
+    static let textPrimary = SonaroPalette.textPrimary
+    static let textSecondary = SonaroPalette.textSecondary
+    static let waveformRest = SonaroPalette.waveformRest
+    static let dockCorner: CGFloat = 30
+    /// The open recording's player: one layer up from the page, same family in light and dark.
+    static let playerSurface = SonaroPalette.surface
+    static let playerCorner: CGFloat = 20
     static let spacing: CGFloat = 16
+}
+
+extension View {
+    /// The page colour behind a list or form (instead of the system grouped greys).
+    func sonaroPage() -> some View {
+        scrollContentBackground(.hidden)
+            .background(Theme.background.ignoresSafeArea())
+    }
 }
 
 // MARK: - Liquid Glass (iOS 26) with a material fallback
@@ -131,7 +146,7 @@ struct PressableStyle: ButtonStyle {
     }
 }
 
-/// Round secondary control used beside the record button.
+/// Round secondary control used beside the record button: a quiet fill of the panel's family.
 struct RoundControl: View {
     var systemImage: String
     var label: LocalizedStringKey
@@ -145,10 +160,10 @@ struct RoundControl: View {
                 .font(.title3.weight(.semibold))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: size, height: size)
-                .glassSurface(in: Circle(), interactive: true)
+                .background(Theme.fill, in: Circle())
         }
         .buttonStyle(PressableStyle())
-        .foregroundStyle(.primary)
+        .foregroundStyle(Theme.textPrimary)
         .accessibilityLabel(Text(label))
         .accessibilityIdentifier(identifier ?? systemImage)
     }

@@ -215,7 +215,7 @@ struct OverviewWaveformView: View {
         GeometryReader { geo in
             let bars = cache.bars(peaks, count: max(1, Int((geo.size.width + WaveformStyle.gap) / WaveformStyle.pitch)))
             let played = Theme.record
-            let remaining = Color.secondary.opacity(contrast == .increased ? 0.6 : 0.32)
+            let remaining = Theme.waveformRest // its own Increased Contrast value
             Canvas { [bars, progress] context, size in
                 guard let bars, !bars.isEmpty else {
                     var x: CGFloat = 0

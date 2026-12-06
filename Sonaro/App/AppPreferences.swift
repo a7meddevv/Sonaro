@@ -29,8 +29,6 @@ final class AppPreferences {
 
 /// Navigation destinations inside the library.
 enum Route: Hashable {
-    /// Favorites, Recently Deleted and folders.
-    case library
     case scope(LibraryScope)
 }
 

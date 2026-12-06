@@ -25,6 +25,10 @@ final class ProfessionalAudioEngine {
     @ObservationIgnored var onRecordingSaved: ((UUID) -> Void)?
     /// Called after every state transition (Live Activity, future widget state). Never UI-specific.
     @ObservationIgnored var onStateChange: ((RecorderState) -> Void)?
+    /// Called once per recording when its first real samples arrive (state publishing, no polling).
+    @ObservationIgnored var onFirstSamples: (() -> Void)?
+    /// Stage timings of the current or last start (durations only; see `StartLatency`).
+    @ObservationIgnored let startLatency = StartLatency()
     @ObservationIgnored private var engine = AVAudioEngine()
     @ObservationIgnored private var writer: CaptureWriter?
     /// The ring the current tap writes into; its accepted-sample count is the live duration.
@@ -84,19 +88,25 @@ final class ProfessionalAudioEngine {
         if state.isActive { await stop() } else { await start() }
     }
 
-    func start(mode requestedMode: RecordingMode? = nil) async {
+    /// `origin`: when the command arrived (button tap, intent), for the latency measurements.
+    func start(mode requestedMode: RecordingMode? = nil, origin: ContinuousClock.Instant = .now) async {
+        guard state.canTransition(to: .preparing) else { return }
+        startLatency.begin(at: origin)
         guard transition(to: .preparing) else { return }
         if let requestedMode { mode = requestedMode }
         do {
             guard await Self.requestPermission() else { throw EngineFailure.microphonePermissionDenied }
+            startLatency.mark(.permission)
 
             let description: InputDescription
             do { description = try AudioSessionConfigurator.activateForRecording(mode: mode) }
             catch { throw EngineFailure.audioSession(RecordingDiagnostics.code(for: error)) }
+            startLatency.mark(.session)
 
             let publicKey: P256.KeyAgreement.PublicKey
             do { publicKey = try keyStore.publicKey() }
             catch { throw EngineFailure.keyUnavailable(RecordingDiagnostics.code(for: error)) }
+            startLatency.mark(.key)
 
             let hardwareFormat = engine.inputNode.outputFormat(forBus: 0)
             guard hardwareFormat.sampleRate > 0, hardwareFormat.channelCount > 0 else {
@@ -116,6 +126,7 @@ final class ProfessionalAudioEngine {
                 try? store.delete(id)
                 throw EngineFailure.storage(RecordingDiagnostics.code(for: error))
             }
+            startLatency.mark(.writer)
             newWriter.onFailure = { [weak self] error in
                 Task { @MainActor in self?.handleWriteFailure(error) }
             }
@@ -134,6 +145,7 @@ final class ProfessionalAudioEngine {
                 throw EngineFailure.audioEngine(RecordingDiagnostics.code(for: error))
             }
             newWriter.start()
+            startLatency.mark(.engine)
 
             writer = newWriter
             activeRecordingID = id
@@ -145,9 +157,11 @@ final class ProfessionalAudioEngine {
             transition(to: .recording)
             watchForFirstSamples()
         } catch let failure as EngineFailure {
+            startLatency.cancel()
             AudioSessionConfigurator.deactivate()
             transition(to: .failed(failure))
         } catch {
+            startLatency.cancel()
             AudioSessionConfigurator.deactivate()
             transition(to: .failed(.audioEngine(RecordingDiagnostics.code(for: error))))
         }
@@ -407,14 +421,23 @@ final class ProfessionalAudioEngine {
         return true
     }
 
-    /// Polls (main actor, every 10 ms) until the tap has delivered audio or the recording ended.
-    /// Never touches the tap.
+    /// Confirms the recording from real audio: first samples in the capture ring (then "Recording"
+    /// shows everywhere), then the first audio encrypted on disk (latency only). A short 5 ms poll
+    /// on the main actor, never on the capture thread.
     private func watchForFirstSamples() {
         Task { @MainActor [weak self] in
             while true {
-                guard let self, self.state.isActive else { return }
-                if self.capturedSeconds > 0 { self.hasAudio = true; return }
-                try? await Task.sleep(for: .milliseconds(10))
+                guard let self, self.state.isActive else { self?.startLatency.cancel(); return }
+                if !self.hasAudio, self.capturedSeconds > 0 {
+                    self.hasAudio = true
+                    self.startLatency.mark(.firstSamples)
+                    self.onFirstSamples?()
+                }
+                if self.hasAudio, self.recordedSeconds > 0 {
+                    self.startLatency.mark(.persisted)
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(5))
             }
         }
     }

@@ -25,6 +25,7 @@ struct SettingsView: View {
                 } footer: {
                     Text(preferences.defaultMode.explanation)
                 }
+                .listRowBackground(Theme.surface)
 
                 Section {
                     LabeledContent("Recordings", value: library.active.count.formatted())
@@ -36,6 +37,7 @@ struct SettingsView: View {
                     }
                     .disabled(library.recentlyDeleted.isEmpty)
                 }
+                .listRowBackground(Theme.surface)
 
                 Section {
                     // The app's language is the iOS per-app setting (Settings › Sonaro › Language):
@@ -59,7 +61,9 @@ struct SettingsView: View {
                     .accessibilityIdentifier("language")
                     LabeledContent("Version", value: version)
                 }
+                .listRowBackground(Theme.surface)
             }
+            .sonaroPage()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

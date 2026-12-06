@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 
 /// Which recording is open in a list, and its player waveform. There is one expanded row in the whole
 /// app and one `EncryptedAudioPlayer`: opening another recording stops and releases the previous one
@@ -21,6 +22,14 @@ final class InlinePlayerController {
     func isExpanded(_ id: UUID) -> Bool { expandedID == id }
 
     /// Tap on a row: opens it (closing any other), or closes it when it is the open one.
+    /// Playback state changes never ride on the open/close animation (they only swap symbols and
+    /// times inside a panel of fixed size).
+    private static func withoutAnimation(_ body: () -> Void) {
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction, body)
+    }
+
     func toggle(_ recording: RecordingSummary, services: AppServices) {
         if expandedID == recording.id {
             collapse(services: services)
@@ -31,7 +40,7 @@ final class InlinePlayerController {
 
     func expand(_ recording: RecordingSummary, services: AppServices) {
         loadTask?.cancel()
-        if let loaded = services.player.loadedID, loaded != recording.id { services.player.unload() }
+        if let loaded = services.player.loadedID, loaded != recording.id { Self.withoutAnimation { services.player.unload() } }
         expandedID = recording.id
         loadFailed = false
         let id = recording.id
@@ -44,7 +53,7 @@ final class InlinePlayerController {
         loadTask = nil
         expandedID = nil
         loadFailed = false
-        if services.player.loadedID != nil { services.player.unload() }
+        if services.player.loadedID != nil { Self.withoutAnimation { services.player.unload() } }
     }
 
     /// Recordings that left the list (deleted, erased).

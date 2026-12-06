@@ -30,8 +30,9 @@ struct RecorderDock: View {
             if visibility != .hidden {
                 if isActive {
                     ActiveRecorderView(button: button)
-                        .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 24)),
-                                                removal: .opacity.combined(with: .offset(y: 24))))
+                        .transition(reduceMotion ? .opacity
+                                    : .asymmetric(insertion: .opacity.combined(with: .offset(y: 16)),
+                                                  removal: .opacity.combined(with: .offset(y: 12))))
                 } else if visibility == .full {
                     idleButton
                         .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottom)))
@@ -39,8 +40,11 @@ struct RecorderDock: View {
             }
         }
         .frame(maxWidth: .infinity)
+        #if DEBUG
+        .overlay(alignment: .bottomLeading) { DebugStartLatency(engine: engine) }
+        #endif
         // Visual only: the engine has already started (or stopped) when this runs.
-        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.3, dampingFraction: 0.86), value: isActive)
+        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.3), value: isActive)
         .animation(.easeInOut(duration: reduceMotion ? 0.12 : 0.2), value: visibility)
     }
 
@@ -73,7 +77,7 @@ private struct ActiveRecorderView: View {
                 .opacity(engine.state == .recording ? 0 : 1)
                 .accessibilityHidden(engine.state == .recording)
             LiveTimerText(engine: engine, isPaused: isPaused)
-            LiveWaveformView(engine: engine, color: isPaused ? Color.secondary : Theme.record,
+            LiveWaveformView(engine: engine, color: isPaused ? Theme.waveformRest : Theme.record,
                              isRunning: engine.state == .recording)
                 .frame(height: 44)
             ProblemNotice(engine: engine)
@@ -82,8 +86,11 @@ private struct ActiveRecorderView: View {
         .padding(.horizontal, 22)
         .padding(.top, 16)
         .padding(.bottom, 12)
-        // A content panel, not a control: an opaque material keeps the timer legible over any list.
-        .background(.thickMaterial, in: RoundedRectangle(cornerRadius: Theme.dockCorner, style: .continuous))
+        // One opaque layer of the page's own family (1.0 (10): no grey material over black): the timer
+        // stays legible over any list, and a hairline keeps the edge in light mode.
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.dockCorner, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.dockCorner, style: .continuous)
+            .strokeBorder(Theme.separator, lineWidth: 0.5))
         .padding(.horizontal, 10)
         .padding(.bottom, 4)
     }
@@ -187,7 +194,7 @@ private struct LiveTimerText: View {
                 .font(.system(size: 56, weight: .light).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .foregroundStyle(isPaused ? Color.secondary : Color.primary)
+                .foregroundStyle(isPaused ? Theme.textSecondary : Theme.textPrimary)
                 .environment(\.layoutDirection, .leftToRight)
                 .contentTransition(.identity)
                 .accessibilityLabel(Text("Recorded \(seconds.clockString)"))
@@ -263,7 +270,7 @@ private struct StatusBadge: View {
             }
         }
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(state == .recording ? Theme.record : .secondary)
+        .foregroundStyle(state == .recording ? Theme.record : Theme.textSecondary)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .frame(height: 22)
@@ -287,3 +294,24 @@ private struct RecordingDot: View {
             .accessibilityHidden(true)
     }
 }
+
+#if DEBUG
+/// UI tests only (`-SonaroUITestSeed`, Debug builds): the last start's stage timings as an
+/// invisible element, so the Simulator start latency can be measured. Never in Release builds.
+private struct DebugStartLatency: View {
+    var engine: ProfessionalAudioEngine
+
+    var body: some View {
+        if DebugSeed.isActive {
+            // Reading `state` refreshes the value after each start and stop.
+            let summary = engine.state == .idle || engine.hasAudio ? engine.startLatency.summary : ""
+            Text(verbatim: summary)
+                .font(.system(size: 1))
+                .opacity(0.01)
+                .accessibilityIdentifier("debug-start-latency")
+                .accessibilityLabel(Text(verbatim: summary))
+                .allowsHitTesting(false)
+        }
+    }
+}
+#endif

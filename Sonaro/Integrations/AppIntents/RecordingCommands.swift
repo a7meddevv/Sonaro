@@ -28,68 +28,93 @@ enum RecordingCommands {
 
     /// `nil` uses the default mode chosen in Settings. Returns once the engine is really recording
     /// (or throws): callers never report success for a recording that did not start.
-    static func start(_ mode: RecordingModeOption?, command: String) async throws {
+    ///
+    /// From the background (Control Center, widget, Action Button, Shortcuts with Sonaro closed):
+    /// iOS allows the microphone only for an `AudioRecordingIntent` that shows a Live Activity. If any
+    /// step is refused (no Live Activity, microphone not yet allowed, audio session refused) and the
+    /// intent can continue in the foreground (iOS 26+: `continueInForeground`, passed in by the
+    /// intent), Sonaro comes to the front and records there at once: one tap, no second tap, and
+    /// never a silent failure. Only when neither is possible does the command throw.
+    static func start(_ mode: RecordingModeOption?, command: String,
+                      continueInForeground: (@MainActor () async -> Bool)? = nil) async throws {
         let engine = services.engine
-        let inForeground = UIApplication.shared.applicationState == .active
         let state = appState
         func log(_ stage: RecordingDiagnostics.Stage, _ code: String? = nil) {
             RecordingDiagnostics.record(stage, command: command, appState: state, code: code)
         }
         log(.commandReceived)
-        // A second tap while starting or recording changes nothing.
+        // A second tap while starting or recording changes nothing (no duplicate recordings).
         guard !engine.state.isActive else {
             log(.alreadyActive)
             return
         }
-        // A background launch cannot show the permission prompt.
-        switch AVAudioApplication.shared.recordPermission {
-        case .undetermined where !inForeground:
-            log(.microphoneNotDetermined)
-            backgroundStartFailed()
-            throw RecordingIntentError(localizedStringResource: "Open Sonaro once to allow microphone access, then try again.")
-        case .denied:
+        if AVAudioApplication.shared.recordPermission == .denied {
             log(.microphoneDenied)
             throw RecordingIntentError(localizedStringResource: "Sonaro has no microphone access. Allow it in Settings › Privacy & Security › Microphone.")
-        default:
-            break
         }
-
-        if !inForeground {
-            // iOS keeps a recording started from the background only while a Live Activity shows it
-            // (AudioRecordingIntent). Show it before the microphone starts; if iOS refuses, record nothing.
+        if UIApplication.shared.applicationState != .active {
             do {
-                try services.beginLiveActivityForBackgroundStart()
-                log(.liveActivityStarted)
+                try await startInBackground(mode, log: log)
+                return
             } catch {
-                log(ActivityAuthorizationInfo().areActivitiesEnabled ? .liveActivityFailed : .liveActivitiesOff,
-                    RecordingDiagnostics.code(for: error))
-                backgroundStartFailed()
-                throw RecordingIntentError(localizedStringResource: "Turn on Live Activities for Sonaro in Settings to record from widgets and controls.")
+                guard let continueInForeground, await continueInForeground() else {
+                    backgroundStartFailed()
+                    throw error
+                }
+                log(.continuedInForeground)
+                // Now in front: the same start as the record button (it may show the microphone prompt).
             }
         }
+        try await startInForeground(mode, command: command, log: log)
+    }
 
-        await services.startRecording(mode: mode?.recordingMode, command: command)
+    private static func startInBackground(_ mode: RecordingModeOption?,
+                                          log: (RecordingDiagnostics.Stage, String?) -> Void) async throws {
+        let engine = services.engine
+        // A background launch cannot show the permission prompt.
+        if AVAudioApplication.shared.recordPermission == .undetermined {
+            log(.microphoneNotDetermined, nil)
+            throw RecordingIntentError(localizedStringResource: "Open Sonaro once to allow microphone access, then try again.")
+        }
+        // iOS keeps a recording started from the background only while a Live Activity shows it
+        // (AudioRecordingIntent). Show it before the microphone starts; if iOS refuses, record nothing.
+        do {
+            try services.beginLiveActivityForBackgroundStart()
+            log(.liveActivityStarted, nil)
+        } catch {
+            log(ActivityAuthorizationInfo().areActivitiesEnabled ? .liveActivityFailed : .liveActivitiesOff,
+                RecordingDiagnostics.code(for: error))
+            throw RecordingIntentError(localizedStringResource: "Turn on Live Activities for Sonaro in Settings to record from widgets and controls.")
+        }
+        await services.startRecording(mode: mode?.recordingMode, command: "Background")
         if case .failed(let failure) = engine.state {
-            if !inForeground { backgroundStartFailed() }
             engine.acknowledgeFailure()
             throw RecordingIntentError(localizedStringResource: failure.message)
         }
         guard engine.state.isActive else {
-            log(.failed)
-            if !inForeground { backgroundStartFailed() }
+            log(.failed, nil)
             throw RecordingIntentError(localizedStringResource: "Recording could not start.")
         }
-        if !inForeground {
-            if services.isLiveActivityRunning {
-                WidgetStartRoute.useBackground()
-            } else {
-                // Should not happen (the activity was started above), but never keep a recording
-                // iOS is about to end without telling anyone.
-                log(.stoppedWithoutLiveActivity)
-                await engine.stop()
-                backgroundStartFailed()
-                throw RecordingIntentError(localizedStringResource: "Turn on Live Activities for Sonaro in Settings to record from widgets and controls.")
-            }
+        guard services.isLiveActivityRunning else {
+            // Never keep a recording iOS is about to end without telling anyone.
+            log(.stoppedWithoutLiveActivity, nil)
+            await engine.stop()
+            throw RecordingIntentError(localizedStringResource: "Turn on Live Activities for Sonaro in Settings to record from widgets and controls.")
+        }
+        WidgetStartRoute.useBackground()
+    }
+
+    private static func startInForeground(_ mode: RecordingModeOption?, command: String,
+                                          log: (RecordingDiagnostics.Stage, String?) -> Void) async throws {
+        let engine = services.engine
+        await services.startRecording(mode: mode?.recordingMode, command: command)
+        if case .failed(let failure) = engine.state {
+            engine.acknowledgeFailure()
+            throw RecordingIntentError(localizedStringResource: failure.message)
+        }
+        guard engine.state.isActive else {
+            log(.failed, nil)
+            throw RecordingIntentError(localizedStringResource: "Recording could not start.")
         }
     }
 
@@ -99,11 +124,11 @@ enum RecordingCommands {
         RecorderStatePublisher.reloadWidgets()
     }
 
-    static func toggle(command: String) async throws {
+    static func toggle(command: String, continueInForeground: (@MainActor () async -> Bool)? = nil) async throws {
         if services.engine.state.isActive {
             await stop(command: command)
         } else {
-            try await start(nil, command: command)
+            try await start(nil, command: command, continueInForeground: continueInForeground)
         }
     }
 

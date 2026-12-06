@@ -147,8 +147,7 @@ final class ScreenTourTests: XCTestCase {
     @MainActor func testInlinePlayerInEveryList() {
         let app = launch(language: "en")
         XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 10))
-        open(app, "library")
-        XCTAssertFalse(app.buttons["record-button"].exists, "no record button in Folders")
+        XCTAssertTrue(app.descendants(matching: .any)["folders-toggle"].firstMatch.exists, "folders on the home screen")
         open(app, "scope-favorites")
         rowTitle(app, "Guitar idea").tap()
         XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "player in Favorites")
@@ -165,7 +164,6 @@ final class ScreenTourTests: XCTestCase {
         rowTitle(app, "Old voice memo").tap()
         XCTAssertTrue(app.buttons["play-pause"].waitForExistence(timeout: 10), "preview in Recently Deleted")
         XCTAssertFalse(app.buttons["share"].exists, "deleted recordings are not shared")
-        back(app)
         back(app)
         XCTAssertTrue(app.buttons["record-button"].waitForExistence(timeout: 5), "record button back on the home screen")
         let search = app.searchFields.firstMatch
@@ -202,9 +200,11 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertTrue(play.waitForExistence(timeout: 10), "player opened far down the list")
         let title = app.descendants(matching: .any)["title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5))
-        // The list moves only as much as needed to show the opened player (never past its header).
-        XCTAssertTrue(waitUntil(timeout: 3) { title.isHittable && play.isHittable }, "header and player both in view")
-        XCTAssertLessThanOrEqual(title.frame.minY, before + 2, "the row never moves down when it opens")
+        // 1.0 (10): the list never scrolls by itself when a row opens; the name stays where it was.
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertEqual(title.frame.minY, before, accuracy: 1, "the row does not move when it opens")
+        for _ in 0..<3 where !play.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(waitUntil(timeout: 3) { play.isHittable }, "player reachable by scrolling")
         snap(app, "en-light-21-long-list-open")
         app.swipeUp(velocity: .slow)
         app.swipeDown(velocity: .slow)
@@ -255,8 +255,8 @@ final class ScreenTourTests: XCTestCase {
             sleep(1)
         }
 
-        // Folders and collections.
-        open(app, "library")
+        // Folders and collections, inline on the home screen.
+        XCTAssertTrue(app.descendants(matching: .any)["folders-toggle"].firstMatch.exists, "folders on the home screen")
         snap(app, "\(prefix)-02-folders")
         open(app, "scope-favorites")
         snap(app, "\(prefix)-06-favorites")
@@ -267,7 +267,6 @@ final class ScreenTourTests: XCTestCase {
         open(app, "scope-deleted")
         XCTAssertFalse(app.buttons["record-button"].exists, "no record button in Recently Deleted")
         snap(app, "\(prefix)-08-recently-deleted")
-        back(app)
         back(app)
 
         // Inline player: collapsed row, then open.
@@ -354,12 +353,10 @@ final class ScreenTourTests: XCTestCase {
             if done.exists { done.tap() }
             sleep(1)
         }
-        open(app, "library")
         snap(app, "\(prefix)-02-folders")
         open(app, "scope-deleted")
         XCTAssertFalse(app.buttons["record-button"].exists, "\(language): no record button in Recently Deleted")
         snap(app, "\(prefix)-08-recently-deleted")
-        back(app)
         back(app)
         let record = app.buttons["record-button"].firstMatch
         if record.waitForExistence(timeout: 3) {
@@ -415,6 +412,120 @@ final class ScreenTourTests: XCTestCase {
         sleep(1)
         keep(record.screenshot(), "en-light-record-button-6-saved")
         XCTAssertFalse(app.buttons["flag"].exists, "no flag button after recording")
+    }
+
+    /// Start latency in the Simulator (Debug readout, durations only): six starts from the record
+    /// button, each stage from the tap's command to the first audio on disk. Prints median / p95 / max
+    /// as PERF lines for the CI log. Simulator numbers are not iPhone numbers (docs/PERFORMANCE.md).
+    @MainActor func testStartLatencySimulator() throws {
+        let app = launch(language: "en")
+        let record = app.buttons["record-button"].firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 10))
+        let readout = app.descendants(matching: .any)["debug-start-latency"].firstMatch
+        var samples: [String: [Double]] = [:]
+        for run in 0..<6 {
+            record.tap()
+            guard waitUntil(timeout: 10, { record.label == "Stop and save recording" }) else {
+                if run == 0 { throw XCTSkip("This Simulator offers no audio input, so recording cannot start.") }
+                XCTFail("start \(run) never confirmed real audio"); return
+            }
+            sleep(1) // first audio reaches the disk
+            record.tap()
+            XCTAssertTrue(waitUntil(timeout: 15) { record.label == "Start recording" }, "saved \(run)")
+            XCTAssertTrue(waitUntil(timeout: 5) { readout.exists && readout.label.contains("persisted=") })
+            for pair in readout.label.split(separator: " ") {
+                let parts = pair.split(separator: "=")
+                if parts.count == 2, let value = Double(parts[1]) { samples[String(parts[0]), default: []].append(value) }
+            }
+        }
+        for stage in ["permission", "session", "key", "writer", "engine", "firstSamples", "persisted"] {
+            let values = (samples[stage] ?? []).sorted()
+            guard !values.isEmpty else { continue }
+            let p95 = values[min(values.count - 1, Int((Double(values.count) * 0.95).rounded(.up)) - 1)]
+            print(String(format: "PERF start %@ (Simulator, n=%d): median %.1f ms, p95 %.1f ms, max %.1f ms",
+                         stage, values.count, values[values.count / 2], p95, values.last!))
+        }
+        XCTAssertEqual(samples["firstSamples"]?.count, 6, "every start measured to the first samples")
+    }
+
+    /// Folders live on the home screen (1.0 (10)): collapse and expand them, create one in place,
+    /// move a recording into it, and open it (no record button inside).
+    @MainActor func testFoldersOnHomeScreen() {
+        let app = launch(language: "en")
+        XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 10))
+        let toggle = app.descendants(matching: .any)["folders-toggle"].firstMatch
+        let favorites = app.descendants(matching: .any)["scope-favorites"].firstMatch
+        XCTAssertTrue(toggle.exists && favorites.exists, "folders shown on the home screen")
+        XCTAssertFalse(app.buttons["library"].exists, "no separate Folders button")
+        toggle.tap()
+        XCTAssertTrue(waitUntil(timeout: 3) { !favorites.exists }, "folders collapse")
+        XCTAssertTrue(rowTitle(app, "Weekly planning").exists, "recordings stay")
+        snap(app, "en-light-02b-folders-collapsed")
+        toggle.tap()
+        XCTAssertTrue(favorites.waitForExistence(timeout: 3), "folders expand")
+
+        app.descendants(matching: .any)["new-folder"].firstMatch.tap()
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["record-button"].exists, "record button hidden while typing")
+        field.typeText("Ideas")
+        app.alerts.buttons["Create"].firstMatch.tap()
+        let ideas = app.descendants(matching: .any)["folder-Ideas"].firstMatch
+        XCTAssertTrue(ideas.waitForExistence(timeout: 5), "new folder on the home screen")
+        XCTAssertTrue(app.buttons["record-button"].waitForExistence(timeout: 5), "record button back after typing")
+
+        // Move a recording into it from the row's context menu.
+        rowTitle(app, "Lecture — Acoustics").press(forDuration: 1.0)
+        let move = app.buttons["Move to Folder"].firstMatch
+        XCTAssertTrue(move.waitForExistence(timeout: 5))
+        move.tap()
+        let target = app.buttons["Ideas"].firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        target.tap()
+        sleep(1)
+        open(app, "folder-Ideas")
+        XCTAssertTrue(rowTitle(app, "Lecture — Acoustics").waitForExistence(timeout: 5), "moved into the folder")
+        XCTAssertFalse(app.buttons["record-button"].exists, "no record button in a folder")
+        snap(app, "en-light-07c-new-folder")
+        back(app)
+    }
+
+    /// Opening a row never moves its name or date, the panel keeps its size once the waveform has
+    /// loaded, and playing moves nothing in the list (only the time and the playhead change).
+    @MainActor func testOpenRowStaysStill() {
+        let app = launch(language: "en")
+        let name = rowTitle(app, "Interview with Sara")
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        let below = rowTitle(app, "Guitar idea")
+        let before = name.frame
+        name.tap()
+        let play = app.buttons["play-pause"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        let wave = app.descendants(matching: .any)["player-waveform"].firstMatch
+        XCTAssertTrue(wave.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        let title = app.descendants(matching: .any)["title"].firstMatch
+        XCTAssertEqual(title.frame.minY, before.minY, accuracy: 1, "the name stays where it was")
+        let early = (wave: wave.frame, play: play.frame, below: below.frame)
+        sleep(2) // waveform peaks and playback are loaded by now
+        XCTAssertEqual(wave.frame, early.wave, "the waveform keeps its place and size after loading")
+        XCTAssertEqual(play.frame, early.play, "controls do not move after loading")
+        XCTAssertEqual(below.frame.minY, early.below.minY, accuracy: 1, "the next row does not move after loading")
+        play.tap()
+        sleep(2)
+        XCTAssertEqual(play.frame, early.play, "playing moves nothing")
+        XCTAssertEqual(below.frame.minY, early.below.minY, accuracy: 1, "the list stays still while playing")
+        XCTAssertEqual(title.frame.minY, before.minY, accuracy: 1, "the name stays still while playing")
+        play.tap()
+        // Open another row: the first closes in the same motion, and the new name does not move.
+        let other = rowTitle(app, "Weekly planning")
+        let otherBefore = other.frame
+        other.tap()
+        XCTAssertTrue(waitUntil(timeout: 5) { app.buttons["play-pause"].exists })
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertEqual(app.descendants(matching: .any)["title"].firstMatch.frame.minY, otherBefore.minY, accuracy: 1,
+                       "switching rows keeps the new name in place")
+        XCTAssertEqual(app.buttons.matching(identifier: "play-pause").count, 1, "one open row")
     }
 
     // MARK: - Live waveform, share
@@ -657,7 +768,7 @@ final class ScreenTourTests: XCTestCase {
         sleep(2)
     }
 
-    /// Back button of a pushed screen (never the home screen's folders button), then waits for the pop.
+    /// Back button of a pushed screen (never a home screen button), then waits for the pop.
     @MainActor private func back(_ app: XCUIApplication) {
         // The system back button ("BackButton"), wherever the device draws it (the navigation bar,
         // or a side column on wide iPhones). In a sheet the presenting screen's bar is still in the
