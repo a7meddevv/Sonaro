@@ -87,6 +87,10 @@ jobs:
           if [ -d TestResults.xcresult ]; then
             xcrun xcresulttool export attachments --path TestResults.xcresult --output-path shots || true
           fi
+          # Failing tests and errors, readable on the ci-screenshots branch without signing in.
+          if [ -f xcodebuild.log ]; then
+            { grep -E ': error: |recorded an issue|✘| failed \(|Test Case .* failed|Test run with|Executed .* tests' xcodebuild.log | sort -u | head -200; } > shots/test-summary.txt || true
+          fi
           ls shots | head -100
 
       - name: Publish screenshots to ci-screenshots branch
