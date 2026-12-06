@@ -209,18 +209,24 @@ final class ScreenTourTests: XCTestCase {
         sleep(2)
         snap(app, "en-light-18-share-sheet")
         XCTAssertFalse(app.alerts["Sharing failed"].exists, "export succeeded")
-        // Closing the sheet ends sharing (the copy is deleted) and Share works again.
-        app.swipeDown(velocity: .fast)
-        sleep(2)
-        if sheet.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap(); sleep(2) }
-        XCTAssertTrue(waitUntil(timeout: 10) { share.isEnabled }, "Share available again after the sheet closed")
-        snap(app, "en-light-19-share-closed")
-        share.tap()
-        // The system sheet's own identifier is not always exposed a second time; its actions are.
-        let again = waitUntil(timeout: 15) {
+        // The system sheet's own identifier is not always exposed; its actions are.
+        let sheetShown = {
             sheet.exists || app.buttons["Save to Files"].exists || app.staticTexts["Save to Files"].exists
                 || app.cells["Copy"].exists || app.buttons["Copy"].exists
         }
+        // Closing the sheet ends sharing (the copy is deleted) and Share works again. A swipe that
+        // starts on the sheet's actions may not close it; a tap above the sheet does.
+        app.swipeDown(velocity: .fast)
+        sleep(2)
+        for _ in 0..<3 where sheetShown() {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+            sleep(2)
+        }
+        XCTAssertFalse(sheetShown(), "share sheet closed")
+        XCTAssertTrue(waitUntil(timeout: 10) { share.isEnabled }, "Share available again after the sheet closed")
+        snap(app, "en-light-19-share-closed")
+        share.tap()
+        let again = waitUntil(timeout: 15) { sheetShown() }
         snap(app, "en-light-20-share-again")
         XCTAssertTrue(again, "second share goes straight to the sheet (notice shown once)")
     }
