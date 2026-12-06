@@ -349,6 +349,8 @@ struct EditableTitle: View {
                     .foregroundStyle(.primary)
             }
             .buttonStyle(.borderless)
+            .tint(.primary) // a name, not a red link
+            .foregroundStyle(.primary)
             .accessibilityHint(Text("Double-tap to rename"))
             .accessibilityIdentifier("title")
         }
