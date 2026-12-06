@@ -10,6 +10,8 @@ struct HomeFoldersSection: View {
     @Binding var renaming: RecordingFolder?
     @Binding var deleting: RecordingFolder?
     @Binding var name: String
+    /// Searching or selecting: the row stays in the list at zero height.
+    var isHidden = false
 
     @Environment(AppServices.self) private var services
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,19 +19,29 @@ struct HomeFoldersSection: View {
 
     private var library: RecordingLibrary { services.library }
 
+    /// One list row that is always there: collapsing changes only its height. (Inserting and
+    /// removing list rows with an animation could leave the list's collection view inconsistent and
+    /// crash; CI run 50.)
     var body: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 0) {
             header
-                .listRowSeparator(.hidden)
-                .listRowBackground(Theme.background)
-                .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 2, trailing: 12))
+                .padding(.leading, 20)
+                .padding(.trailing, 12)
             if expanded {
                 strip
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Theme.background)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                    .padding(.vertical, 6)
+                    .transition(.opacity)
             }
         }
+        .padding(.top, 10)
+        .frame(height: isHidden ? 0 : nil, alignment: .top)
+        .clipped()
+        .opacity(isHidden ? 0 : 1)
+        .accessibilityHidden(isHidden)
+        .selectionDisabled()
+        .listRowSeparator(.hidden)
+        .listRowBackground(Theme.background)
+        .listRowInsets(EdgeInsets())
     }
 
     private var header: some View {

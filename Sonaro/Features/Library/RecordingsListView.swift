@@ -67,16 +67,27 @@ struct RecordingsListView: View {
 
     private var list: some View {
         List(selection: isEditing ? $selection : nil) {
-            if showsFolders {
+            // On the home screen these two rows always exist and only collapse to zero height while
+            // searching or selecting: no row is inserted or removed (see `HomeFoldersSection`).
+            if isHome {
                 HomeFoldersSection(creating: $creatingFolder, renaming: $renamingFolder,
-                                   deleting: $deletingFolder, name: $folderName)
+                                   deleting: $deletingFolder, name: $folderName, isHidden: !showsFolders)
             }
             Section {
-                if showsFolders && !scoped.isEmpty {
+                if isHome {
                     SectionTitle("Recordings")
+                        .padding(.top, 18)
+                        .padding(.bottom, 2)
+                        .padding(.horizontal, 20)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(height: showsFolders && !scoped.isEmpty ? nil : 0, alignment: .top)
+                        .clipped()
+                        .opacity(showsFolders && !scoped.isEmpty ? 1 : 0)
+                        .accessibilityHidden(!(showsFolders && !scoped.isEmpty))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Theme.background)
-                        .listRowInsets(EdgeInsets(top: 18, leading: 20, bottom: 2, trailing: 20))
+                        .listRowInsets(EdgeInsets())
+                        .selectionDisabled()
                 }
                 if inRecentlyDeleted && !scoped.isEmpty {
                     Text("Recordings are erased 30 days after you delete them. Until then you can restore them.")
@@ -91,6 +102,7 @@ struct RecordingsListView: View {
             }
         }
         .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 0)
         .listSectionSeparator(.hidden)
         .sonaroPage()
         .environment(\.editMode, $editMode)
