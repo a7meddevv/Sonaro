@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: macos-latest
+    runs-on: xcode-27 # standard (free) arm64 runner; never the -xlarge label
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
@@ -29,12 +29,14 @@ jobs:
       - name: Removed-feature check (tags, pages, widget pause/resume)
         run: python3 Scripts/check-removed-features.py .
 
-      - name: Select newest stable Xcode
+      - name: Select newest stable Xcode 27
         run: |
           XCODE=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -1)
           echo "Using $XCODE"
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
+          swift --version
+          echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
 
       - name: Install XcodeGen
         run: brew install xcodegen

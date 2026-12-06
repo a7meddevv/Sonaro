@@ -6,7 +6,7 @@ on:
 
 jobs:
   archive-and-upload:
-    runs-on: macos-latest
+    runs-on: xcode-27 # standard (free) arm64 runner; never the -xlarge label
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -14,11 +14,13 @@ jobs:
       - name: Zero-network audit
         run: bash Scripts/network-audit.sh
 
-      - name: Select newest stable Xcode
+      - name: Select newest stable Xcode 27
         run: |
           XCODE=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -1)
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
+          swift --version
+          echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
 
       - name: Install XcodeGen and generate project
         run: |
