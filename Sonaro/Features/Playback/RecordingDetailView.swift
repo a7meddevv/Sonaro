@@ -110,7 +110,7 @@ struct RecordingDetailView: View {
                 } label: {
                     ShareButtonLabel(busy: services.sharing.isBusy(with: recordingID))
                 }
-                .disabled(recording.integrity == .unreadable || services.sharing.phase != .idle)
+                .disabled(recording.integrity == .unreadable || services.sharing.isBusy(with: recordingID))
                 .accessibilityLabel(Text("Share"))
                 .accessibilityIdentifier("share")
             }

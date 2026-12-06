@@ -214,8 +214,11 @@ final class ScreenTourTests: XCTestCase {
         sleep(2)
         if sheet.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap(); sleep(2) }
         XCTAssertTrue(waitUntil(timeout: 10) { share.isEnabled }, "Share available again after the sheet closed")
+        snap(app, "en-light-19-share-closed")
         share.tap()
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "second share goes straight to the sheet (notice shown once)")
+        let again = sheet.waitForExistence(timeout: 15)
+        snap(app, "en-light-20-share-again")
+        XCTAssertTrue(again, "second share goes straight to the sheet (notice shown once)")
     }
 
     // MARK: - Face ID, rename, large text

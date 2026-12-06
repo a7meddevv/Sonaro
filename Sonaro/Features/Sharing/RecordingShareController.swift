@@ -37,13 +37,16 @@ final class RecordingShareController {
         self.defaults = defaults
     }
 
+    /// Preparing the copy (the share sheet is not up yet).
     func isBusy(with id: UUID) -> Bool {
-        phase == .preparing(id) || phase == .presenting(id)
+        phase == .preparing(id)
     }
 
     /// Starts sharing. A second tap while a copy is being prepared or shown does nothing, so repeated
     /// taps never create extra copies.
     func share(_ recording: RecordingSummary, services: AppServices) {
+        // A sheet closed in a way that did not report back (it is no longer on screen): tidy up.
+        if case .presenting = phase, sheetShown, sheet?.presentingViewController == nil { finish() }
         guard phase == .idle, services.lock.isUnlocked else { return }
         if !defaults.bool(forKey: Self.noticeKey) {
             pendingNotice = recording
@@ -219,6 +222,10 @@ enum ShareSheetPresenter {
         if top.transitionCoordinator != nil || top.isBeingDismissed { return .busy }
         let controller = UIActivityViewController(activityItems: files, applicationActivities: nil)
         controller.completionWithItemsHandler = { _, _, _, _ in completion() }
+        // Also notice a swipe-down that might not report through the handler.
+        let observer = DismissObserver(completion)
+        controller.presentationController?.delegate = observer
+        objc_setAssociatedObject(controller, &DismissObserver.key, observer, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         controller.view.accessibilityIdentifier = "share-sheet"
         if let popover = controller.popoverPresentationController {
             popover.sourceView = top.view
@@ -228,6 +235,13 @@ enum ShareSheetPresenter {
         top.present(controller, animated: true)
         return .presented(controller)
     }
+}
+
+private final class DismissObserver: NSObject, UIAdaptivePresentationControllerDelegate {
+    nonisolated(unsafe) static var key: UInt8 = 0
+    private let completion: () -> Void
+    init(_ completion: @escaping () -> Void) { self.completion = completion }
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { completion() }
 }
 
 /// Progress sheet, error alert and the one-time notice, attached once at the root.
