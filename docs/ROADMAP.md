@@ -1,8 +1,8 @@
 # Roadmap & Feature Matrix
 
 Status words: Planned · Implemented · CI-built · Simulator-tested · Device-tested · Not supported.
-"Implemented" means code exists but has not compiled yet. Last CI: run #29 (ef1fe21) — 82/82 unit tests and 13/13 UI tests passed on the iOS 26 Simulator, including the live-waveform movement test and export read-back tests. The share-sheet presentation fix after it is checked by the next run (see below).
-TestFlight: 1.0 (5) is the last upload; 1.0 (6) follows once CI is green on the exact commit (internal group only). Nothing submitted for review. **Widget and waveform fixes await the owner's device test** (WIDGET-BUG.md, BUILD.md §7); playback fix still awaits device confirmation (PLAYBACK-BUG.md).
+"Implemented" means code exists but has not compiled yet. Last CI: run #34 (d85a52b) — 82/82 unit tests and 13/13 UI tests passed on the iOS 26 Simulator, including the live-waveform movement test, export read-back tests and the share test (notice, sheet, close, share again). Run #33 failed once on a test that run #34 passed; CI now publishes `test-summary.txt` with the screenshots.
+TestFlight: 1.0 (6) uploaded from d85a52b (TestFlight run #6, the commit CI run #34 passed), internal group only. Nothing submitted for review. **Widget and waveform fixes await the owner's device test** (WIDGET-BUG.md, BUILD.md §7); playback fix still awaits device confirmation (PLAYBACK-BUG.md).
 
 ## Milestones
 | # | Scope | Exit criterion |
