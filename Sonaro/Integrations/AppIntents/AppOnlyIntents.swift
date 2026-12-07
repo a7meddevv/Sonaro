@@ -5,8 +5,12 @@ import Foundation
 /// Screen (Action Button, Siri) iOS first asks for the iPhone's own unlock: the list is never shown
 /// on a locked iPhone.
 struct OpenRecordingsIntent: AppIntent {
-    static let title: LocalizedStringResource = "Open Recordings"
+    static let title: LocalizedStringResource = "Open Sonaro"
+    static let description = IntentDescription("Opens Sonaro on your recordings.")
     static let openAppWhenRun = true
+
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     init() {}
@@ -50,42 +54,5 @@ struct GetRecordingDurationIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<Double> {
         let engine = AppServices.shared.engine
         return .result(value: engine.state.isActive ? engine.capturedSeconds : 0)
-    }
-}
-
-/// Phrases for Siri, Spotlight and the Shortcuts app. Users can assign any of these to the Action
-/// Button or to Back Tap (Settings › Accessibility › Touch › Back Tap).
-struct SonaroShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: StartRecordingIntent(),
-                    phrases: ["Start a recording in \(.applicationName)",
-                              "Record with \(.applicationName)"],
-                    shortTitle: "Record",
-                    systemImageName: "record.circle")
-        AppShortcut(intent: StopRecordingIntent(),
-                    phrases: ["Stop recording in \(.applicationName)",
-                              "Save the \(.applicationName) recording"],
-                    shortTitle: "Stop Recording",
-                    systemImageName: "stop.circle")
-        AppShortcut(intent: ToggleRecordingIntent(),
-                    phrases: ["Toggle recording in \(.applicationName)"],
-                    shortTitle: "Start or Stop",
-                    systemImageName: "record.circle.fill")
-        AppShortcut(intent: PauseRecordingIntent(),
-                    phrases: ["Pause recording in \(.applicationName)"],
-                    shortTitle: "Pause",
-                    systemImageName: "pause.circle")
-        AppShortcut(intent: ResumeRecordingIntent(),
-                    phrases: ["Resume recording in \(.applicationName)"],
-                    shortTitle: "Resume",
-                    systemImageName: "play.circle")
-        AppShortcut(intent: GetRecordingStatusIntent(),
-                    phrases: ["Is \(.applicationName) recording"],
-                    shortTitle: "Recording Status",
-                    systemImageName: "waveform")
-        AppShortcut(intent: OpenRecordingsIntent(),
-                    phrases: ["Open my recordings in \(.applicationName)"],
-                    shortTitle: "Open Recordings",
-                    systemImageName: "list.bullet")
     }
 }

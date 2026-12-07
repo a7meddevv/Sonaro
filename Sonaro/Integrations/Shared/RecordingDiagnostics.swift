@@ -37,6 +37,8 @@ enum RecordingDiagnostics {
         case stopped
         case paused
         case resumed
+        /// A flag was added from a shortcut, Siri or the Apple Watch.
+        case markerAdded
         /// The app opened from a widget link or Quick Action to record.
         case openedToRecord
         /// A background start was refused; the intent brought Sonaro to the front to record (iOS 26+).

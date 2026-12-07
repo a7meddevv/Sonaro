@@ -27,6 +27,10 @@ import WidgetKit
 // tap); stop, pause and resume report an error. That silent success was the cause of the widget bug
 // in 1.0 (4), see docs/WIDGET-BUG.md.
 //
+// 1.0 (11): none of these is discoverable in Shortcuts, Siri or Spotlight any more. They are compiled
+// into two bundles, and the Shortcuts app could run the extension's copy (no engine); people now get
+// the app-only actions in `Integrations/AppIntents/ShortcutIntents.swift` instead.
+//
 // None of these intents reveals recordings: they only start, stop or annotate the active recording,
 // which needs no authentication (writing uses only the library public key).
 
@@ -67,6 +71,9 @@ enum RecordingModeOption: String, AppEnum {
 }
 
 struct StartRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
+    /// Widgets, controls and the Live Activity only. Shortcuts and Siri use the app-only actions in
+    /// `ShortcutIntents.swift` (one copy, always in the app process; see the note there).
+    static let isDiscoverable = false
     static let title: LocalizedStringResource = "Start Recording"
     static let description = IntentDescription("Starts a new recording.")
 
@@ -101,6 +108,9 @@ struct StartRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
 }
 
 struct ToggleRecordingIntent: AudioRecordingIntent, LiveActivityIntent {
+    /// Widgets, controls and the Live Activity only. Shortcuts and Siri use the app-only actions in
+    /// `ShortcutIntents.swift` (one copy, always in the app process; see the note there).
+    static let isDiscoverable = false
     static let title: LocalizedStringResource = "Start or Stop Recording"
     static let description = IntentDescription("Starts a recording, or stops and saves the current one.")
 
@@ -163,6 +173,9 @@ struct SetRecordingIntent: SetValueIntent, AudioRecordingIntent, LiveActivityInt
 }
 
 struct StopRecordingIntent: LiveActivityIntent {
+    /// Widgets, controls and the Live Activity only. Shortcuts and Siri use the app-only actions in
+    /// `ShortcutIntents.swift` (one copy, always in the app process; see the note there).
+    static let isDiscoverable = false
     static let title: LocalizedStringResource = "Stop Recording"
     static let description = IntentDescription("Stops and saves the current recording.")
 
@@ -183,6 +196,9 @@ struct StopRecordingIntent: LiveActivityIntent {
 }
 
 struct PauseRecordingIntent: LiveActivityIntent {
+    /// Widgets, controls and the Live Activity only. Shortcuts and Siri use the app-only actions in
+    /// `ShortcutIntents.swift` (one copy, always in the app process; see the note there).
+    static let isDiscoverable = false
     static let title: LocalizedStringResource = "Pause Recording"
 
     init() {}
@@ -202,6 +218,9 @@ struct PauseRecordingIntent: LiveActivityIntent {
 }
 
 struct ResumeRecordingIntent: LiveActivityIntent {
+    /// Widgets, controls and the Live Activity only. Shortcuts and Siri use the app-only actions in
+    /// `ShortcutIntents.swift` (one copy, always in the app process; see the note there).
+    static let isDiscoverable = false
     static let title: LocalizedStringResource = "Resume Recording"
 
     init() {}

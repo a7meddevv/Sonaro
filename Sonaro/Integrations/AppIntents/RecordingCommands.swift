@@ -20,6 +20,16 @@ extension RecordingModeOption {
 /// be traced.
 @MainActor
 enum RecordingCommands {
+    enum StartOutcome: Equatable {
+        /// Real samples reached the engine.
+        case started
+        /// A recording was already starting or running: nothing new was created.
+        case alreadyRecording
+    }
+
+    /// How long a start may take to deliver its first real samples before it is reported as failed.
+    static let firstSamplesTimeout: Duration = .seconds(3)
+
     private static var services: AppServices { AppServices.shared }
 
     private static var appState: String {
@@ -35,8 +45,9 @@ enum RecordingCommands {
     /// intent can continue in the foreground (iOS 26+: `continueInForeground`, passed in by the
     /// intent), Sonaro comes to the front and records there at once: one tap, no second tap, and
     /// never a silent failure. Only when neither is possible does the command throw.
+    @discardableResult
     static func start(_ mode: RecordingModeOption?, command: String,
-                      continueInForeground: (@MainActor () async -> Bool)? = nil) async throws {
+                      continueInForeground: (@MainActor () async -> Bool)? = nil) async throws -> StartOutcome {
         let engine = services.engine
         let state = appState
         func log(_ stage: RecordingDiagnostics.Stage, _ code: String? = nil) {
@@ -46,7 +57,7 @@ enum RecordingCommands {
         // A second tap while starting or recording changes nothing (no duplicate recordings).
         guard !engine.state.isActive else {
             log(.alreadyActive)
-            return
+            return .alreadyRecording
         }
         if AVAudioApplication.shared.recordPermission == .denied {
             log(.microphoneDenied)
@@ -55,7 +66,8 @@ enum RecordingCommands {
         if UIApplication.shared.applicationState != .active {
             do {
                 try await startInBackground(mode, log: log)
-                return
+                try await confirmFirstSamples(log: log)
+                return .started
             } catch {
                 guard let continueInForeground, await continueInForeground() else {
                     backgroundStartFailed()
@@ -66,6 +78,29 @@ enum RecordingCommands {
             }
         }
         try await startInForeground(mode, command: command, log: log)
+        try await confirmFirstSamples(log: log)
+        return .started
+    }
+
+    /// Success is reported only once real samples reached the capture ring (never on the engine's
+    /// word alone). If none arrive in time, the empty recording is stopped and the caller is told.
+    private static func confirmFirstSamples(log: (RecordingDiagnostics.Stage, String?) -> Void) async throws {
+        let engine = services.engine
+        let deadline = ContinuousClock.now + firstSamplesTimeout
+        while !engine.hasAudio {
+            // Paused right away by the person: the start itself succeeded.
+            if engine.state == .paused { return }
+            guard engine.state.isActive else {
+                log(.failed, nil)
+                throw RecordingIntentError(localizedStringResource: "Recording could not start.")
+            }
+            if ContinuousClock.now >= deadline {
+                log(.noSamples, nil)
+                await engine.stop()
+                throw RecordingIntentError(localizedStringResource: "No sound arrived from the microphone. Try again.")
+            }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
     }
 
     private static func startInBackground(_ mode: RecordingModeOption?,
@@ -132,18 +167,41 @@ enum RecordingCommands {
         }
     }
 
-    static func stop(command: String) async {
+    /// True when a recording was stopped and saved (false: nothing was recording).
+    @discardableResult
+    static func stop(command: String) async -> Bool {
+        let engine = services.engine
+        guard engine.state == .recording || engine.state == .paused || engine.state == .interrupted else { return false }
         RecordingDiagnostics.record(.stopped, command: command, appState: appState)
-        await services.engine.stop()
+        await engine.stop()
+        return engine.state == .idle
     }
 
-    static func pause(command: String) async {
+    @discardableResult
+    static func pause(command: String) async -> Bool {
+        let engine = services.engine
+        guard engine.state == .recording else { return false }
         RecordingDiagnostics.record(.paused, command: command, appState: appState)
-        services.engine.pause()
+        engine.pause()
+        return engine.state == .paused
     }
 
-    static func resume(command: String) async {
+    @discardableResult
+    static func resume(command: String) async -> Bool {
+        let engine = services.engine
+        guard engine.state == .paused || engine.state == .interrupted else { return false }
         RecordingDiagnostics.record(.resumed, command: command, appState: appState)
-        services.engine.resume()
+        engine.resume()
+        return engine.state == .recording
+    }
+
+    /// Flags the current moment of the active recording (same as the recorder's flag button).
+    @discardableResult
+    static func addMarker(command: String) -> Bool {
+        let engine = services.engine
+        guard engine.state == .recording || engine.state == .paused else { return false }
+        RecordingDiagnostics.record(.markerAdded, command: command, appState: appState)
+        engine.addMarker()
+        return true
     }
 }
