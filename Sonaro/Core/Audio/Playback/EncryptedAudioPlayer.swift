@@ -7,7 +7,12 @@ import Synchronization
 enum PlaybackGraph {
     struct Nodes {
         let player: AVAudioPlayerNode
+        #if os(watchOS)
+        // watchOS has no time-pitch unit: the watch plays at 1× only.
+        var timePitch: AVAudioNode? { nil }
+        #else
         let timePitch: AVAudioUnitTimePitch?
+        #endif
     }
 
     /// Must be called after the playback session is active: the main mixer connects to the output
@@ -15,6 +20,10 @@ enum PlaybackGraph {
     static func build(on engine: AVAudioEngine, format: AVAudioFormat, rate: Float) -> Nodes {
         let player = AVAudioPlayerNode()
         engine.attach(player)
+        #if os(watchOS)
+        engine.connect(player, to: engine.mainMixerNode, format: format)
+        return Nodes(player: player)
+        #else
         // Time-pitch is used for speed changes on mono/stereo only; at 1× it is bypassed so the
         // decoded samples reach the mixer untouched.
         if format.channelCount <= 2 {
@@ -28,6 +37,7 @@ enum PlaybackGraph {
         }
         engine.connect(player, to: engine.mainMixerNode, format: format)
         return Nodes(player: player, timePitch: nil)
+        #endif
     }
 }
 
@@ -47,13 +57,21 @@ final class EncryptedAudioPlayer {
     private(set) var failure: String?
     var rate: Float = 1 {
         didSet {
+            #if !os(watchOS)
             nodes?.timePitch?.rate = rate
             nodes?.timePitch?.bypass = rate == 1
+            #endif
         }
     }
 
     /// Speed changes need the time-pitch unit, which is used for mono and stereo only.
-    var supportsRateChange: Bool { (source?.segments.first?.format.channelCount ?? 1) <= 2 }
+    var supportsRateChange: Bool {
+        #if os(watchOS)
+        false
+        #else
+        (source?.segments.first?.format.channelCount ?? 1) <= 2
+        #endif
+    }
 
     static let rates: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 

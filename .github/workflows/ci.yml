@@ -57,6 +57,7 @@ jobs:
 
       - name: Build the Apple Watch app (Simulator)
         run: |
+          defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
           if ! xcodebuild build             -project Sonaro.xcodeproj             -scheme SonaroWatch             -destination 'generic/platform=watchOS Simulator'             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO             > watch-build.log 2>&1; then
             grep -E ': error: ' watch-build.log | sort -u | head -200
             tail -40 watch-build.log
