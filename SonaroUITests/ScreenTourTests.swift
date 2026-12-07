@@ -184,10 +184,19 @@ final class ScreenTourTests: XCTestCase {
         let record = app.buttons["record-button"].firstMatch
         // Run 42 tapped a row that sat behind the bottom recorder: only tap it clear of the recorder.
         let clear = { target.isHittable && (!record.exists || target.frame.maxY < record.frame.minY - 60) }
+        // Run 61: a fast swipe can fling the row past the top, where it leaves the tree; only swiping
+        // up then moves it further away. Once seen, a row that is gone or under the bar went up: come back.
+        let top = app.windows.firstMatch.frame.minY + 160
+        var seen = false
         var swipes = 0
-        while !clear() && swipes < 20 {
-            if target.isHittable {
+        while !clear() && swipes < 24 {
+            if target.exists { seen = true }
+            if seen && (!target.exists || target.frame.minY < top) {
+                app.swipeDown(velocity: .slow)
+            } else if target.isHittable {
                 app.swipeUp(velocity: .slow) // a little more, out from behind the recorder
+            } else if seen {
+                app.swipeUp(velocity: .slow)
             } else {
                 app.swipeUp()
             }
