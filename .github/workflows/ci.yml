@@ -65,6 +65,37 @@ jobs:
           fi
           grep -E 'BUILD SUCCEEDED' watch-build.log
 
+      - name: Apple Watch screenshots (Simulator)
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -path '*Debug-watchsimulator/SonaroWatch.app' -maxdepth 6 | head -1)
+          echo "Watch app: $APP"
+          [ -n "$APP" ] || exit 0
+          # Two sizes: a small and a large current watch from the newest watchOS runtime.
+          DEVICES=$(xcrun simctl list devices available -j | jq -r '
+            .devices | to_entries | map(select(.key | test("watchOS"))) | last | .value
+            | (map(select(.name | test("41mm|42mm|40mm"))) | first), (map(select(.name | test("Ultra|49mm|46mm|45mm"))) | first)
+            | select(. != null) | "\(.udid)|\(.name)"')
+          echo "$DEVICES"
+          echo "$DEVICES" | while IFS='|' read -r UDID NAME; do
+            [ -n "$UDID" ] || continue
+            SIZE=$(echo "$NAME" | grep -oE '[0-9]+mm' | head -1); SIZE=${SIZE:-watch}
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b || true
+            xcrun simctl install "$UDID" "$APP"
+            for LANG in en ar; do
+              for PAGE in 0 1 2; do
+                xcrun simctl terminate "$UDID" com.sonaro.recorder.watchkitapp 2>/dev/null || true
+                xcrun simctl launch "$UDID" com.sonaro.recorder.watchkitapp -SonaroWatchPage $PAGE -AppleLanguages "($LANG)" || true
+                sleep 4
+                xcrun simctl io "$UDID" screenshot "shots/watch-$SIZE-$LANG-page$PAGE.png" || true
+              done
+            done
+            xcrun simctl shutdown "$UDID" || true
+          done
+          ls shots
+
       - name: Pick an iPhone simulator
         id: sim
         run: |

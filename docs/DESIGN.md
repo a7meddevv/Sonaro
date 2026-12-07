@@ -18,8 +18,8 @@ Activity), exposed to the app as `Theme.*`. Screens never use raw colours or the
 | `textPrimary` | #111113 | #F5F5F7 | names, timer, controls |
 | `textSecondary` | #6B6B73 | #98989F | dates, durations, counts, section titles (high contrast: #4E4E55 / #B8B8BF) |
 | `waveformRest` | #C6C6CD | #3A3A40 | waveform bars not yet played, paused live waveform |
-| `record` | #E3342A | #FF453A | record button, recording state, played waveform, flags |
-| `favorite` | #E8A200 | #FFC83D | favourite star |
+| `record` | #CF261E | #FF453A | record button, recording state, played waveform, flags (1.0 (11): light deepened from #E3342A, 4.9:1 on the page so red text passes AA) |
+| `favorite` | #A87200 | #FFC83D | favourite star (1.0 (11): light deepened from #E8A200, 3.8:1, icon contrast) |
 
 Dark mode is a family of near-blacks a few steps apart (#0B → #15 → #22), so an open recording or the
 recorder reads as a quiet layer of the same page, not a grey card on black. Light mode is designed on

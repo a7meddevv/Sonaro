@@ -24,8 +24,8 @@ enum SonaroPalette {
     /// Bars of a waveform that have not played yet (played bars use `record`).
     static let waveformRest = dynamic(light: 0xC6C6CD, dark: 0x3A3A40, lightHigh: 0x9A9AA2, darkHigh: 0x5A5A61)
     /// The record accent: the record button, recording state, played waveform, flags.
-    static let record = dynamic(light: 0xE3342A, dark: 0xFF453A)
-    static let favorite = dynamic(light: 0xE8A200, dark: 0xFFC83D)
+    static let record = dynamic(light: 0xCF261E, dark: 0xFF453A) // light 4.9:1 on the page (1.0 (11))
+    static let favorite = dynamic(light: 0xA87200, dark: 0xFFC83D) // light 3.8:1 (icon), was 2.0:1
 
     #if os(watchOS)
     /// watchOS is always dark (black background): the dark values, no dynamic provider there.

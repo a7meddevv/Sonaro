@@ -34,20 +34,27 @@ struct WatchLinkTests {
     @Test func ledgerRejectsRepeats() {
         var ledger = WatchCommandLedger(capacity: 4)
         let id = UUID()
-        #expect(ledger.admit(id))
-        #expect(!ledger.admit(id))
-        for _ in 0..<3 { #expect(ledger.admit(UUID())) }
-        #expect(!ledger.admit(id))
+        let first = ledger.admit(id)
+        let repeated = ledger.admit(id)
+        #expect(first)
+        #expect(!repeated)
+        var others: [Bool] = []
+        for _ in 0..<3 { others.append(ledger.admit(UUID())) }
+        #expect(others == [true, true, true])
+        let stillKnown = ledger.admit(id)
+        #expect(!stillKnown)
     }
 
     @Test func ledgerKeepsOnlyRecentIDs() {
         var ledger = WatchCommandLedger(capacity: 2)
         let first = UUID()
-        #expect(ledger.admit(first))
-        #expect(ledger.admit(UUID()))
-        #expect(ledger.admit(UUID()))
+        var results: [Bool] = []
+        results.append(ledger.admit(first))
+        results.append(ledger.admit(UUID()))
+        results.append(ledger.admit(UUID()))
         // Pushed out of the ledger; by then the command has long expired anyway.
-        #expect(ledger.admit(first))
+        results.append(ledger.admit(first))
+        #expect(results == [true, true, true, true])
     }
 
     @Test func messagesRoundTrip() {

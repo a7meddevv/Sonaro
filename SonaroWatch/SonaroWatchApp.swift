@@ -28,7 +28,16 @@ struct SonaroWatchApp: App {
 /// Three vertical pages (Digital Crown or swipe): record on the watch, record on the iPhone, the
 /// recordings kept on the watch. The watch's own recorder is first: one tap records.
 struct WatchRootView: View {
-    @State private var page = 0
+    @State private var page = WatchRootView.initialPage
+
+    /// CI screenshots open a given page (`-SonaroWatchPage 1`); always the recorder in Release.
+    private static var initialPage: Int {
+        #if DEBUG
+        return min(2, max(0, UserDefaults.standard.integer(forKey: "SonaroWatchPage")))
+        #else
+        return 0
+        #endif
+    }
     private let services = WatchServices.shared
 
     var body: some View {
