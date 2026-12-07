@@ -815,7 +815,9 @@ final class ScreenTourTests: XCTestCase {
         _ = app.wait(for: .runningForeground, timeout: 10)
         let toggle = app.buttons["folders-toggle"].firstMatch
         guard toggle.waitForExistence(timeout: 10) else { return }
-        let tile = app.descendants(matching: .any)["scope-favorites"].firstMatch
+        // The tile is a NavigationLink (a button): a targeted query, not the full tree, which timed
+        // out with 60 recordings in the list (CI run 58).
+        let tile = app.buttons["scope-favorites"].firstMatch
         if tile.exists != expanded {
             toggle.tap()
             _ = waitUntil(timeout: 3) { tile.exists == expanded }
