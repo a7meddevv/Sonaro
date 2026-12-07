@@ -33,8 +33,9 @@ struct WatchPhoneView: View {
                         .font(.system(.title2, design: .rounded).weight(.semibold).monospacedDigit())
                         .environment(\.layoutDirection, .leftToRight)
                 }
-            } else {
-                // No fresh state: a quiet zero (never a guessed duration).
+            } else if status != nil {
+                // Fresh state, not recording: a quiet zero (never a guessed duration). With no state
+                // at all there is no timer, so the "not reachable" note fits under the title.
                 Text(WatchFormat.clock(0))
                     .font(.system(.title2, design: .rounded).weight(.semibold).monospacedDigit())
                     .foregroundStyle(Theme.textSecondary)
@@ -86,6 +87,8 @@ struct WatchPhoneView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        // Content starts under the title and never grows up into it (run 58 screenshot).
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .navigationTitle(Text("iPhone"))
         .task(id: isVisible && !dimmed) {
             // Ask for the iPhone's state only while this page is on screen (and the display is on).
