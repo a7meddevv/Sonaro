@@ -44,6 +44,26 @@ jobs:
       - name: Generate project
         run: xcodegen generate
 
+      - name: Make sure the watchOS platform is installed
+        run: |
+          # The iPhone app embeds the Apple Watch app (1.0 (11)), so the watchOS SDK and Simulator
+          # runtime are needed. Free download from Apple through xcodebuild when the image lacks them.
+          xcodebuild -showsdks | grep -iE 'watch' || true
+          if ! xcodebuild -showsdks | grep -q watchsimulator; then
+            xcodebuild -downloadPlatform watchOS
+          fi
+          echo "watchOS SDK: $(xcrun --sdk watchos --show-sdk-version)"
+          xcrun simctl list runtimes | grep -i watch || true
+
+      - name: Build the Apple Watch app (Simulator)
+        run: |
+          if ! xcodebuild build             -project Sonaro.xcodeproj             -scheme SonaroWatch             -destination 'generic/platform=watchOS Simulator'             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO             > watch-build.log 2>&1; then
+            grep -E ': error: ' watch-build.log | sort -u | head -200
+            tail -40 watch-build.log
+            exit 1
+          fi
+          grep -E 'BUILD SUCCEEDED' watch-build.log
+
       - name: Pick an iPhone simulator
         id: sim
         run: |
@@ -112,17 +132,22 @@ jobs:
           if [ -f xcodebuild.log ]; then
             { grep -E ': error: |recorded an issue|✘| failed \(|Test Case .* failed|Test run with|Executed .* tests' xcodebuild.log | sort -u | head -200; } > shots/test-summary.txt || true
           fi
+          if [ -f watch-build.log ]; then
+            { grep -E ': error: |BUILD SUCCEEDED|BUILD FAILED' watch-build.log | sort -u | head -200; } > shots/watch-build.txt || true
+            echo "watchOS SDK $(xcrun --sdk watchos --show-sdk-version 2>/dev/null)" >> shots/toolchain.txt
+          fi
           ls shots | head -100
 
       - name: Publish screenshots to ci-screenshots branch
         if: always() && github.event_name != 'pull_request'
         run: |
           cd shots
-          [ -f manifest.json ] || exit 0
+          # Publish when there are test results, or at least the watch build report.
+          [ -f manifest.json ] || [ -f watch-build.txt ] || exit 0
           # Name files after the attachment names given by the tests.
           python3 - <<'EOF'
           import json, os
-          for test in json.load(open("manifest.json")):
+          for test in (json.load(open("manifest.json")) if os.path.exists("manifest.json") else []):
               for a in test.get("attachments", []):
                   src = a.get("exportedFileName"); name = a.get("suggestedHumanReadableName") or src
                   if src and os.path.exists(src):

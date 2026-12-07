@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(UIKit) && !os(watchOS)
 import UIKit
+#endif
 
 /// Sonaro's semantic colours (1.0 (10)), shared by the app, the widgets and the Live Activity.
 /// Screens use these tokens, never raw colours.
@@ -25,6 +27,13 @@ enum SonaroPalette {
     static let record = dynamic(light: 0xE3342A, dark: 0xFF453A)
     static let favorite = dynamic(light: 0xE8A200, dark: 0xFFC83D)
 
+    #if os(watchOS)
+    /// watchOS is always dark (black background): the dark values, no dynamic provider there.
+    private static func dynamic(light: UInt32, dark: UInt32, lightHigh: UInt32? = nil, darkHigh: UInt32? = nil) -> Color {
+        Color(red: Double((dark >> 16) & 0xFF) / 255, green: Double((dark >> 8) & 0xFF) / 255,
+              blue: Double(dark & 0xFF) / 255)
+    }
+    #else
     private static func dynamic(light: UInt32, dark: UInt32, lightHigh: UInt32? = nil, darkHigh: UInt32? = nil) -> Color {
         Color(uiColor: UIColor { traits in
             let high = traits.accessibilityContrast == .high
@@ -34,4 +43,5 @@ enum SonaroPalette {
                            blue: CGFloat(value & 0xFF) / 255, alpha: 1)
         })
     }
+    #endif
 }

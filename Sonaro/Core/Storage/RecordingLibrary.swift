@@ -300,6 +300,56 @@ final class RecordingLibrary {
         persist()
     }
 
+    // MARK: - Recordings from Apple Watch (1.0 (11))
+
+    enum ImportError: Error {
+        case notLoaded
+    }
+
+    /// Adds a recording sent by the watch, after `RecordingTransfer.verify` passed: the files are
+    /// moved into the library unchanged, the recording key joins the sealed keyring (wrapped to the
+    /// library key; headers stay as the watch wrote them), and the watch's title is kept. Returns the
+    /// digest the iPhone computed. A recording that is already here (a repeated transfer) is not
+    /// copied again; its digest is still checked.
+    func importFromWatch(manifest: RecordingTransferManifest, segmentURLs: [URL]) async throws -> Data {
+        guard indexLoaded, let keys else { throw ImportError.notLoaded }
+        let store = store
+        let keyStore = keyStore
+        let keyringStore = keyringStore
+        let privateKeys = keys.privateKeys.map { $0.key }
+        let id = manifest.recordingID
+        let verified = try await Task.detached(priority: .utility) {
+            try RecordingTransfer.verify(manifest: manifest, segmentURLs: segmentURLs, privateKeys: privateKeys)
+        }.value
+
+        if store.segmentURLs(id).isEmpty {
+            _ = try store.createRecordingDirectory(id)
+            for (position, url) in segmentURLs.enumerated() {
+                try FileManager.default.moveItem(at: url, to: store.segmentURL(id, index: UInt32(position)))
+            }
+            store.upgradeProtection(id)
+        }
+        var keyring = keys.keyring
+        keyring.set(verified.key, for: id)
+        try keyringStore.save(keyring, publicKey: try keyStore.publicKey())
+        let updated = RecordingKeys(keyring: keyring, privateKeys: keys.privateKeys)
+        self.keys = updated
+
+        let summary = await Task.detached(priority: .utility) {
+            RecordingLoader.load(id, store: store, keys: updated)
+        }.value
+        summaries.removeAll { $0.id == id }
+        summaries.append(summary)
+        summaries.sort { $0.metadata.createdAt > $1.metadata.createdAt }
+        if let title = verified.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
+           title != summary.metadata.name {
+            index.entries[id, default: RecordingUserInfo()].title = title
+        }
+        apply()
+        persist()
+        return verified.digest
+    }
+
     /// Drops all decrypted data from memory (on lock).
     func clear() {
         recordings = []

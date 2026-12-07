@@ -82,6 +82,43 @@ enum RecordingCommands {
         return .started
     }
 
+    /// "Record on iPhone" from Apple Watch (1.0 (11)). WatchConnectivity can wake Sonaro in the
+    /// background, but that is not an App Intent: iOS gives no Live Activity and normally refuses to
+    /// start the microphone there. Sonaro tries once; if iOS refuses, the watch is told so plainly
+    /// (open Sonaro on iPhone), never that it is recording.
+    static func startFromWatch() async throws -> StartOutcome {
+        let engine = services.engine
+        let state = appState
+        func log(_ stage: RecordingDiagnostics.Stage, _ code: String? = nil) {
+            RecordingDiagnostics.record(stage, command: "Watch", appState: state, code: code)
+        }
+        log(.commandReceived)
+        guard !engine.state.isActive else {
+            log(.alreadyActive)
+            return .alreadyRecording
+        }
+        switch AVAudioApplication.shared.recordPermission {
+        case .denied:
+            log(.microphoneDenied)
+            throw RecordingIntentError(localizedStringResource: "Sonaro has no microphone access. Allow it in Settings › Privacy & Security › Microphone.")
+        case .undetermined where UIApplication.shared.applicationState != .active:
+            log(.microphoneNotDetermined)
+            throw RecordingIntentError(localizedStringResource: "Open Sonaro on iPhone once to allow microphone access.")
+        default:
+            break
+        }
+        await services.startRecording(command: "Watch")
+        if case .failed = engine.state {
+            engine.acknowledgeFailure()
+            throw RecordingIntentError(localizedStringResource: "iPhone did not allow recording in the background. Open Sonaro on iPhone, then try again.")
+        }
+        guard engine.state.isActive else {
+            throw RecordingIntentError(localizedStringResource: "Recording could not start.")
+        }
+        try await confirmFirstSamples(log: log)
+        return .started
+    }
+
     /// Success is reported only once real samples reached the capture ring (never on the engine's
     /// word alone). If none arrive in time, the empty recording is stopped and the caller is told.
     private static func confirmFirstSamples(log: (RecordingDiagnostics.Stage, String?) -> Void) async throws {

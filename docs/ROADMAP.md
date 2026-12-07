@@ -67,5 +67,14 @@ TestFlight: 1.0 (10) built from 75a2249 (TestFlight workflow run #10), internal 
 | Lock Screen widgets (circular/rectangular/inline) | CI-built | 18 | open the app with sonaro://record (accessories cannot run audio intents) |
 | Widget/control real state (App Group `group.com.sonaro.recorder`, non-secret state only) | CI-built | 18 | |
 | Home Screen Quick Action (Record) | CI-built | 18 | needs device test |
+| Shortcuts/Siri root-cause fix: app-only actions (Start, Stop, Toggle, Pause, Resume, Add Marker, Status, Duration, Open Sonaro), success only after real samples, visible errors | Implemented | 18 | 1.0 (11): the old actions were compiled into the app and the widget extension, so Shortcuts could run the extension copy (no engine); shared widget intents now hidden from Shortcuts. Unit test drives start → marker → pause → resume → stop through `RecordingCommands`. **Not solved until the owner tests on device** (foreground, background, suspended, not running, locked) |
+| Sort and filter menu (Newest, Oldest, Longest, Name; Favorites Only) | Implemented | 18 | 1.0 (11): one small menu beside "Recordings" (folders/scopes: toolbar); sort is a layout preference |
+| Row actions menu always visible; folder names wrap instead of truncating | Implemented | 18 | 1.0 (11): header identical open/closed |
+| Apple Watch app: record with the watch microphone (Float32, native rate/channels, encrypted from the first byte), pause/resume, flags, background with wrist down | Implemented | watchOS 11 | 1.0 (11); docs/WATCH.md; **needs a real Apple Watch** |
+| Apple Watch: control the iPhone's recording (start, stop, flag, status) over WatchConnectivity | Implemented | watchOS 11 | now-or-never messages, 8 s expiry, ID ledger; success only after iPhone samples; unit tests for expiry/clock/ledger/status freshness |
+| Apple Watch: recordings list, play, rename, delete, explicit Move to iPhone (verified, key wrapped to iPhone public key) | Implemented | watchOS 11 | unit tests: verify, wrong key, missing segment, digest/frames mismatch, damaged file, no plaintext title in manifest |
+| Apple Watch complications (circular, rectangular, inline, corner), Smart Stack widget | Implemented | watchOS 11 | state from the watch app only; tap records (idle) or opens the recorder |
+| Apple Watch Control Center (Record toggle, Start, Stop) and Action Button (Start or Stop) | Implemented | watchOS 26 | controls open Sonaro and act there; no pause/resume |
+| Apple Watch App Shortcuts and Siri (nine actions, ten languages) | Implemented | watchOS 11 | |
 | Transcription / AI | Planned (M6) | | |
 | Phone-call recording | Not supported | | iOS restriction |

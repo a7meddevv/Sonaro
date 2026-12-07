@@ -22,6 +22,14 @@ jobs:
           swift --version
           echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
 
+      - name: Make sure the watchOS platform is installed
+        run: |
+          # 1.0 (11) embeds the Apple Watch app: the archive needs the watchOS SDK (free from Apple).
+          if ! xcodebuild -showsdks | grep -q 'watchos'; then
+            xcodebuild -downloadPlatform watchOS
+          fi
+          echo "watchOS SDK: $(xcrun --sdk watchos --show-sdk-version)"
+
       - name: Install XcodeGen and generate project
         run: |
           brew install xcodegen
@@ -53,6 +61,8 @@ jobs:
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" > archive.log 2>&1 \
             || { grep -E 'error:' -A3 archive.log | head -300; exit 1; }
           tail -5 archive.log
+          # The upload must carry the watch app and its widgets (names only; nothing secret).
+          ls -d "$RUNNER_TEMP"/Sonaro.xcarchive/Products/Applications/*.app/Watch/*.app/PlugIns/*.appex || { echo "::error::Apple Watch app missing from the archive"; exit 1; }
 
       - name: Export and upload to App Store Connect
         env:

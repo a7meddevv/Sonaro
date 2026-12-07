@@ -6,8 +6,15 @@ cd "$(dirname "$0")/.."
 
 PATTERN='URLSession|URLRequest|NSURLConnection|import Network\b|NWConnection|NWPathMonitor|import WebKit|WKWebView|SFSafariViewController|CFSocket|CFStream|import MultipeerConnectivity|CloudKit|NSUbiquitous|ubiquityIdentityToken|registerForRemoteNotifications|pushTokenUpdates|pushType: *.token|import Firebase|Crashlytics|Sentry|import AdSupport|ASIdentifierManager|Data\(contentsOf: *URL\(string'
 
-if grep -rEn "$PATTERN" Sonaro SonaroWidgets --include='*.swift'; then
+if grep -rEn "$PATTERN" Sonaro SonaroWidgets SonaroWatch SonaroWatchWidgets --include='*.swift'; then
   echo "::error::Network-capable API referenced in app sources (zero-network policy)."
+  exit 1
+fi
+
+# WatchConnectivity (owner-approved in 1.0 (11)) is the only device-to-device link, and only in the
+# watch link files: commands, status and the explicit "Move to iPhone" transfer. Nowhere else.
+if grep -rln 'import WatchConnectivity' Sonaro SonaroWidgets SonaroWatch SonaroWatchWidgets --include='*.swift'     | grep -vE '(Sonaro/Integrations/WatchLink/PhoneWatchLink\.swift|SonaroWatch/WatchPhoneLink\.swift)$'; then
+  echo "::error::WatchConnectivity used outside the watch link files."
   exit 1
 fi
 

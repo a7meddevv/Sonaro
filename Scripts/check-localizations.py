@@ -18,6 +18,10 @@ CATALOGS = [
     'Sonaro/Resources/InfoPlist.xcstrings',
     'Sonaro/Resources/AppShortcuts.xcstrings',
     'SonaroWidgets/Localizable.xcstrings',
+    'SonaroWatch/Resources/Localizable.xcstrings',
+    'SonaroWatch/Resources/InfoPlist.xcstrings',
+    'SonaroWatch/Resources/AppShortcuts.xcstrings',
+    'SonaroWatchWidgets/Localizable.xcstrings',
 ]
 SPEC = re.compile(r'%(?:\d+\$)?(lld|llu|ld|lu|d|u|@|lf|f)')
 

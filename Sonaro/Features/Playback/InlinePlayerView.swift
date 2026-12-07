@@ -6,8 +6,8 @@ import SwiftUI
 /// the row's menu, its context menu and its swipe actions.
 ///
 /// Layout stays put while the player opens or closes: the header is identical in both states (same
-/// text, same line limits, same size; the duration only fades into the More button, which floats
-/// over it without taking space), and only the panel below it is inserted or removed. Nothing in the
+/// text, same line limits, same size, the duration and the More menu always in place), and only the
+/// panel below it is inserted or removed. Nothing in the
 /// header reads playback state, so timer and waveform updates never touch it.
 struct RecordingCell<Menu: View>: View {
     var recording: RecordingSummary
@@ -78,33 +78,33 @@ struct RecordingCell<Menu: View>: View {
         .geometryGroup()
     }
 
-    /// The duration, which gives way to the More button while the row is open. The duration keeps
-    /// its place in the layout (only its opacity changes) and the button floats over it, so the
-    /// name and date never move or rewrap.
+    /// Duration and the row's actions menu (1.0 (11)): both always present, so the header is the
+    /// same open and closed and nothing in it moves or fades. The menu has its own 44-pt tap area;
+    /// the rest of the header opens the player. Hidden while selecting (the list's own controls).
     private var trailing: some View {
-        Text(verbatim: recording.duration.clockString)
-            .font(.subheadline.monospacedDigit())
-            .foregroundStyle(Theme.textSecondary)
-            .environment(\.layoutDirection, .leftToRight)
-            .fixedSize()
-            .opacity(isExpanded ? 0 : 1)
-            .accessibilityHidden(isExpanded)
-            .overlay(alignment: .trailing) {
-                if isExpanded {
-                    SwiftUI.Menu(content: menu) {
-                        Image(systemName: "ellipsis")
-                            .font(.body.weight(.semibold))
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(.primary)
-                    .padding(.trailing, -12) // the symbol lines up with the duration's edge
-                    .accessibilityLabel(Text("More"))
-                    .accessibilityIdentifier("more")
-                    .transition(.opacity)
-                }
+        HStack(spacing: 2) {
+            Text(verbatim: recording.duration.clockString)
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(Theme.textSecondary)
+                .environment(\.layoutDirection, .leftToRight)
+                .fixedSize()
+            SwiftUI.Menu(content: menu) {
+                Image(systemName: "ellipsis")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(width: 36, height: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
+            .padding(.trailing, -10) // the dots line up with the list's text edge
+            .opacity(isEditing ? 0 : 1)
+            .disabled(isEditing)
+            .accessibilityHidden(isEditing)
+            .accessibilityLabel(Text("More"))
+            // UI tests reach the open row's menu as "more".
+            .accessibilityIdentifier(isExpanded ? "more" : "row-more")
+        }
+        .alignmentGuide(.firstTextBaseline) { $0[.firstTextBaseline] }
     }
 
     @ViewBuilder

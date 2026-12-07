@@ -96,6 +96,17 @@ activity = read("SonaroWidgets/RecordingLiveActivity.swift")
 if "PauseRecordingIntent" not in activity or "ResumeRecordingIntent" not in activity:
     problems.append("SonaroWidgets/RecordingLiveActivity.swift: pause/resume removed from the Live Activity")
 
+# 1.0 (11) Apple Watch: complications, Smart Stack and controls have no pause/resume; no app lock or
+# biometric prompt anywhere on the watch; no automatic sync of recordings to the iPhone.
+for path, text in swift_sources("SonaroWatchWidgets"):
+    if re.search(r'\b(Pause|Resume)\w*Intent\b', text):
+        problems.append(f"{path}: pause/resume on a watch complication, widget or control")
+for path, text in swift_sources("SonaroWatch", "SonaroWatchWidgets"):
+    if re.search(r'\b(evaluatePolicy|AutoLock|PrivacyCover|faceIDEnabled|lockNow)\b', text):
+        problems.append(f"{path}: app lock or biometric prompt on the watch")
+    if re.search(r'\b(autoSync|syncAll|sendAllRecordings)\b', text):
+        problems.append(f"{path}: automatic sync of recordings (moving to iPhone is explicit only)")
+
 for p in problems:
     print("::error::" + p)
 print(f"Removed-feature check: {len(problems)} problem(s).")

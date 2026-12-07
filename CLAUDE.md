@@ -59,8 +59,10 @@ Sonaro/Core/Security       container format, key wrapping, key store, library ac
 Sonaro/Core/Storage        recording directories, library loading
 Sonaro/Features            SwiftUI screens (Playback/: inline player; Sharing/: export + share sheet)
 Sonaro/DesignSystem        colors, shared components
-Sonaro/Integrations        App Intents, Live Activity; Shared/ is compiled into the widget too
+Sonaro/Integrations        App Intents, Live Activity, WatchLink/ (watch messages, transfer); Shared/ is compiled into the widget too
 SonaroWidgets              widget extension: widgets, controls, Live Activity UI
+SonaroWatch                Apple Watch app (recorder, iPhone remote, recordings); Shared/ = watch intents
+SonaroWatchWidgets         watch complications, Smart Stack widget, watchOS 26 controls
 SonaroTests                Swift Testing unit tests
 SonaroUITests              UI tests + screenshots (ten languages, light/dark)
 SonaroWidgetSnapshots      renders widget/Live Activity views in every language (screenshots only)
@@ -84,9 +86,21 @@ docs/                      spec, security, roadmap, build guide
 - Playback is inline: one `InlinePlayerController` (in `AppServices`) opens one row at a time in every
   list; there is no player page. Only the open row's `TimelineView` reads playback time, so the list
   never redraws on time ticks.
+- Apple Watch (1.0 (11), owner-approved): `SonaroWatch` (app) and `SonaroWatchWidgets` (complications,
+  Smart Stack, watchOS 26 controls) reuse `Sonaro/Core` unchanged. WatchConnectivity is allowed only in
+  `Integrations/WatchLink/PhoneWatchLink.swift` and `SonaroWatch/WatchPhoneLink.swift` (network audit
+  enforces it). Commands: `sendMessage` only, 8 s expiry, ID ledger, never queued; the watch shows
+  iPhone success only after real samples. Moving a recording is explicit only; the key travels
+  wrapped to the iPhone's public key; the watch deletes its copy only after a verified receipt. Watch
+  intents open the app (`openAppWhenRun`); no pause/resume on watch complications or controls; no
+  automatic sync, app lock or second microphone switch. See docs/WATCH.md.
+- Shortcuts (1.0 (11)): the actions shown in Shortcuts and Siri are app-only types
+  (`ShortcutIntents.swift`, `AppOnlyIntents.swift`); the widget/control intents shared with the
+  extension are `isDiscoverable = false`. A start reports success only after real samples. The owner
+  approved an Add Marker shortcut (it adds a flag; still no marker widget or control).
 - Flags (1.0 (8)): the recorder has a flag button (`engine.addMarker()` → encrypted `RecordingEvent.marker`
   at the captured-frame position). Saved flags appear only as small marks under the inline player's
-  waveform (tap = seek). No Timeline/Markers page, no marker list, no marker widget/control/shortcut.
+  waveform (tap = seek). No Timeline/Markers page, no marker list, no marker widget/control (Add Marker shortcut: 1.0 (11)).
 - Tags are removed (1.0 (8)): no tag UI, editing, search or filters. `RecordingUserInfo.tags` stays in
   the encrypted index so older files decode; never read for display or search.
 - Record button: one shared mark, `RecordGlyph` (Integrations/Shared: white ring, red disc ↔ red

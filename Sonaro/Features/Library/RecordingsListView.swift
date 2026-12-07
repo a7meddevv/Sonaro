@@ -19,6 +19,9 @@ struct RecordingsListView: View {
     @State private var folderName = ""
     @State private var moveTargets = Set<UUID>()
     @State private var showingSettings = false
+    /// Sort order is a layout preference (nothing about recordings); the Favorites filter is not kept.
+    @AppStorage("list.sort") private var sort = RecordingSort.newest
+    @State private var favoritesOnly = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var library: RecordingLibrary { services.library }
@@ -35,10 +38,18 @@ struct RecordingsListView: View {
         }
     }
 
+    /// The Favorites filter applies where it means something (not in Favorites or Recently Deleted).
+    private var offersFilter: Bool { scope == .all || folder != nil }
+
     private var filtered: [RecordingSummary] {
         let query = search.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return scoped }
-        return scoped.filter { $0.matches(query, folderName: library.folder($0.info.folderID)?.name) }
+        var result = scoped
+        if favoritesOnly && offersFilter { result = result.filter(\.info.isFavorite) }
+        if !query.isEmpty {
+            result = result.filter { $0.matches(query, folderName: library.folder($0.info.folderID)?.name) }
+        }
+        // Recently Deleted keeps the library's own order.
+        return inRecentlyDeleted ? result : sort.apply(result)
     }
 
     private var folder: RecordingFolder? {
@@ -75,19 +86,23 @@ struct RecordingsListView: View {
             }
             Section {
                 if isHome {
-                    SectionTitle("Recordings")
-                        .padding(.top, 18)
-                        .padding(.bottom, 2)
-                        .padding(.horizontal, 20)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: showsFolders && !scoped.isEmpty ? nil : 0, alignment: .top)
-                        .clipped()
-                        .opacity(showsFolders && !scoped.isEmpty ? 1 : 0)
-                        .accessibilityHidden(!(showsFolders && !scoped.isEmpty))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Theme.background)
-                        .listRowInsets(EdgeInsets())
-                        .selectionDisabled()
+                    HStack(spacing: 0) {
+                        SectionTitle("Recordings")
+                        Spacer(minLength: 8)
+                        sortMenu
+                    }
+                    .padding(.top, 12)
+                    .padding(.leading, 20)
+                    .padding(.trailing, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(height: showsFolders && !scoped.isEmpty ? nil : 0, alignment: .top)
+                    .clipped()
+                    .opacity(showsFolders && !scoped.isEmpty ? 1 : 0)
+                    .accessibilityHidden(!(showsFolders && !scoped.isEmpty))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Theme.background)
+                    .listRowInsets(EdgeInsets())
+                    .selectionDisabled()
                 }
                 if inRecentlyDeleted && !scoped.isEmpty {
                     Text("Recordings are erased 30 days after you delete them. Until then you can restore them.")
@@ -190,6 +205,11 @@ struct RecordingsListView: View {
                 selectButton
             }
         }
+        if !isHome && !inRecentlyDeleted && !scoped.isEmpty && !isEditing {
+            ToolbarItem(placement: .topBarTrailing) {
+                sortMenu
+            }
+        }
         if let folder {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -288,6 +308,35 @@ struct RecordingsListView: View {
         } label: {
             Label("Move to Folder", systemImage: "folder")
         }
+    }
+
+    /// Sort and filter in one small menu (1.0 (11)): no extra bar or chips on the page.
+    private var sortMenu: some View {
+        Menu {
+            Picker(selection: $sort) {
+                ForEach(RecordingSort.allCases) { option in
+                    Text(option.title).tag(option)
+                }
+            } label: {
+                Text("Sort By")
+            }
+            .pickerStyle(.inline)
+            if offersFilter {
+                Toggle(isOn: $favoritesOnly) {
+                    Label("Favorites Only", systemImage: "star")
+                }
+            }
+        } label: {
+            Image(systemName: favoritesOnly && offersFilter
+                  ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                .font(.body.weight(.medium))
+                .foregroundStyle(favoritesOnly && offersFilter ? Theme.record : Theme.textSecondary)
+                .frame(width: 44, height: 36)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text("Sort and Filter"))
+        .accessibilityIdentifier("sort-menu")
     }
 
     // MARK: - Row actions
@@ -389,6 +438,14 @@ struct RecordingsListView: View {
     private var emptyState: some View {
         if !search.isEmpty && filtered.isEmpty {
             ContentUnavailableView.search(text: search)
+        } else if favoritesOnly && offersFilter && filtered.isEmpty && !scoped.isEmpty {
+            ContentUnavailableView {
+                Label("No Favorites", systemImage: "star")
+            } description: {
+                Text("Turn off Favorites Only to see every recording.")
+            } actions: {
+                Button("Show All") { favoritesOnly = false }
+            }
         } else if scoped.isEmpty && !library.isLoading {
             switch scope {
             case .all:
@@ -457,5 +514,33 @@ struct RecordingsListView: View {
 
     private func present<T>(_ value: Binding<T?>) -> Binding<Bool> {
         Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
+    }
+}
+
+/// How a list of recordings is ordered (a layout preference; stored by raw value).
+enum RecordingSort: String, CaseIterable, Identifiable {
+    case newest
+    case oldest
+    case longest
+    case name
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .newest: "Newest First"
+        case .oldest: "Oldest First"
+        case .longest: "Longest First"
+        case .name: "Name"
+        }
+    }
+
+    func apply(_ recordings: [RecordingSummary]) -> [RecordingSummary] {
+        switch self {
+        case .newest: recordings.sorted { $0.metadata.createdAt > $1.metadata.createdAt }
+        case .oldest: recordings.sorted { $0.metadata.createdAt < $1.metadata.createdAt }
+        case .longest: recordings.sorted { $0.duration > $1.duration }
+        case .name: recordings.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        }
     }
 }

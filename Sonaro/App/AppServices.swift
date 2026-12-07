@@ -71,6 +71,15 @@ final class AppServices {
         }
         RecorderStatePublisher.publish(state: engine.state, recordedSeconds: 0, hasAudio: false)
         prewarmLibraryKey()
+        // Apple Watch link (commands from the watch, recordings the person sends). Activating the
+        // session is cheap and touches no audio hardware.
+        PhoneWatchLink.shared.activate()
+    }
+
+    /// The library PUBLIC key for recordings sent from Apple Watch (never a private key).
+    func publishLibraryKeyToWatch() {
+        guard !needsKeyMigration, let key = try? keyStore.publicKey() else { return }
+        PhoneWatchLink.shared.publishPublicKey(key)
     }
 
     /// Reads the library public key (public, not secret; it stays only in memory) off the main
@@ -109,6 +118,7 @@ final class AppServices {
         guard access.isOpen else { return }
         await refreshLibrary()
         await migrateLibraryKeys()
+        await PhoneWatchLink.shared.importPendingTransfers()
     }
 
     // MARK: - App lifecycle
@@ -120,6 +130,7 @@ final class AppServices {
         if !access.isOpen && !needsKeyMigration { await openLibrary() }
         // A recording that was active during launch postponed the key move; try again now.
         if access.isOpen { await migrateLibraryKeys() }
+        if access.isOpen && !isChangingKey { await PhoneWatchLink.shared.importPendingTransfers() }
     }
 
     // MARK: - Key migration (1.0 (9): Face ID removed)

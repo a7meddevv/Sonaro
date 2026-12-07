@@ -1,0 +1,1079 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Add a marker in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "أضف علامة في ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在${applicationName}中添加标记"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} में निशान जोड़ो"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Añade una marca en ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Ajoute un repère dans ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}-এ একটি চিহ্ন যোগ করো"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Adicione um marcador no ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Tambahkan penanda di ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} میں نشان لگاؤ"
+            ]
+          }
+        }
+      }
+    },
+    "Flag this moment in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "ضع علامة على هذه اللحظة في ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在${applicationName}中标记此刻"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} में इस पल को चिह्नित करो"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Marca este momento en ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Marque ce moment dans ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}-এ এই মুহূর্তটি চিহ্নিত করো"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Marque este momento no ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Tandai momen ini di ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} میں اس لمحے پر نشان لگاؤ"
+            ]
+          }
+        }
+      }
+    },
+    "How long is the ${applicationName} recording": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "كم مدة تسجيل ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}录音有多长"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} रिकॉर्डिंग कितनी लंबी है"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Cuánto dura la grabación de ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Quelle est la durée de l’enregistrement ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} রেকর্ডিং কত লম্বা"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Quanto dura a gravação do ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Berapa lama rekaman ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} کی ریکارڈنگ کتنی لمبی ہے"
+            ]
+          }
+        }
+      }
+    },
+    "Is ${applicationName} recording": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "هل ${applicationName} يسجّل"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}在录音吗"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "क्या ${applicationName} रिकॉर्ड कर रहा है"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "¿Está grabando ${applicationName}?"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Est-ce que ${applicationName} enregistre"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} কি রেকর্ড করছে"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "O ${applicationName} está gravando"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Apakah ${applicationName} sedang merekam"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "کیا ${applicationName} ریکارڈ کر رہا ہے"
+            ]
+          }
+        }
+      }
+    },
+    "Open my recordings in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "افتح تسجيلاتي في ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在${applicationName}中打开我的录音"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} में मेरी रिकॉर्डिंग खोलो"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Abre mis grabaciones en ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Ouvre mes enregistrements dans ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}-এ আমার রেকর্ডিং খোলো"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Abra minhas gravações no ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Buka rekaman saya di ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} میں میری ریکارڈنگز کھولو"
+            ]
+          }
+        }
+      }
+    },
+    "Pause recording in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "أوقف التسجيل مؤقتاً في ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在${applicationName}中暂停录音"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} में रिकॉर्डिंग रोको"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Pausa la grabación en ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Suspends l’enregistrement dans ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}-এ রেকর্ডিং থামাও"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Pause a gravação no ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Jeda rekaman di ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} میں ریکارڈنگ روکو"
+            ]
+          }
+        }
+      }
+    },
+    "Record with ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "سجّل باستخدام ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "用${applicationName}录音"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} से रिकॉर्ड करो"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Graba con ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Enregistre avec ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} দিয়ে রেকর্ড করো"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Grave com o ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Rekam dengan ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} سے ریکارڈ کرو"
+            ]
+          }
+        }
+      }
+    },
+    "Resume recording in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "استأنف التسجيل في ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在${applicationName}中继续录音"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} में रिकॉर्डिंग फिर शुरू करो"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Reanuda la grabación en ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Reprends l’enregistrement dans ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}-এ রেকর্ডিং আবার শুরু করো"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Retome a gravação no ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Lanjutkan rekaman di ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} میں ریکارڈنگ دوبارہ شروع کرو"
+            ]
+          }
+        }
+      }
+    },
+    "Save the ${applicationName} recording": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "احفظ تسجيل ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "存储${applicationName}录音"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} की रिकॉर्डिंग सहेजो"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Guarda la grabación de ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Enregistre l’enregistrement ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}-এর রেকর্ডিং সংরক্ষণ করো"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Salve a gravação do ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Simpan rekaman ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} کی ریکارڈنگ محفوظ کرو"
+            ]
+          }
+        }
+      }
+    },
+    "Start a recording in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "ابدأ تسجيلاً في ${applicationName}",
+              "سجّل في ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在${applicationName}中开始录音",
+              "用${applicationName}录音"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} में रिकॉर्डिंग शुरू करो",
+              "${applicationName} से रिकॉर्ड करो"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Empieza una grabación en ${applicationName}",
+              "Graba con ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Lance un enregistrement dans ${applicationName}",
+              "Enregistre avec ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}-এ রেকর্ডিং শুরু করো",
+              "${applicationName} দিয়ে রেকর্ড করো"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Comece uma gravação no ${applicationName}",
+              "Grave com o ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Mulai rekaman di ${applicationName}",
+              "Rekam dengan ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} میں ریکارڈنگ شروع کرو",
+              "${applicationName} سے ریکارڈ کرو"
+            ]
+          }
+        }
+      }
+    },
+    "Start recording with ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "ابدأ التسجيل باستخدام ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "用${applicationName}开始录音"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} से रिकॉर्डिंग शुरू करो"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Empieza a grabar con ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Commence à enregistrer avec ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} দিয়ে রেকর্ডিং শুরু করো"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Comece a gravar com o ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Mulai merekam dengan ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} سے ریکارڈنگ شروع کرو"
+            ]
+          }
+        }
+      }
+    },
+    "Stop recording in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "أوقف التسجيل في ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在${applicationName}中停止录音"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} में रिकॉर्डिंग बंद करो"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Detén la grabación en ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Arrête l’enregistrement dans ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}-এ রেকর্ডিং বন্ধ করো"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Pare a gravação no ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Hentikan rekaman di ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} میں ریکارڈنگ بند کرو"
+            ]
+          }
+        }
+      }
+    },
+    "Stop recording with ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "أوقف التسجيل باستخدام ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "用${applicationName}停止录音"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} से रिकॉर्डिंग बंद करो"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Deja de grabar con ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Arrête d’enregistrer avec ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} দিয়ে রেকর্ডিং থামাও"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Pare de gravar com o ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Hentikan rekaman dengan ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} سے ریکارڈنگ بند کرو"
+            ]
+          }
+        }
+      }
+    },
+    "Toggle recording in ${applicationName}": {
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "بدّل التسجيل في ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在${applicationName}中开始或停止录音"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} में रिकॉर्डिंग शुरू या बंद करो"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Inicia o detén la grabación en ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Lance ou arrête l’enregistrement dans ${applicationName}"
+            ]
+          }
+        },
+        "bn": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}-এ রেকর্ডিং চালু বা বন্ধ করো"
+            ]
+          }
+        },
+        "pt-BR": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Inicie ou pare a gravação no ${applicationName}"
+            ]
+          }
+        },
+        "id": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Mulai atau hentikan rekaman di ${applicationName}"
+            ]
+          }
+        },
+        "ur": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} میں ریکارڈنگ شروع یا بند کرو"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

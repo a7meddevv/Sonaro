@@ -810,8 +810,11 @@ final class ScreenTourTests: XCTestCase {
 
     /// Shows or hides the folder tiles on the home screen.
     @MainActor private func setFolders(_ app: XCUIApplication, expanded: Bool) {
-        let toggle = app.descendants(matching: .any)["folders-toggle"].firstMatch
-        guard toggle.waitForExistence(timeout: 5) else { return }
+        // A targeted button query right after launch: a full-tree query here sometimes timed out
+        // while the app was still laying out (CI runs 53 and 54, large text).
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        let toggle = app.buttons["folders-toggle"].firstMatch
+        guard toggle.waitForExistence(timeout: 10) else { return }
         let tile = app.descendants(matching: .any)["scope-favorites"].firstMatch
         if tile.exists != expanded {
             toggle.tap()

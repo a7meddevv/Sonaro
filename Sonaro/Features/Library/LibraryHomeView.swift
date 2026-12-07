@@ -83,7 +83,8 @@ struct HomeFoldersSection: View {
 
     private var strip: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 10) {
+            // Tiles share one height (the tallest name), so the strip stays even.
+            HStack(alignment: .top, spacing: 10) {
                 tile(.favorites, title: Text("Favorites"), symbol: "star.fill", tint: Theme.favorite,
                      count: library.active.filter(\.info.isFavorite).count)
                     .accessibilityIdentifier("scope-favorites")
@@ -97,6 +98,7 @@ struct HomeFoldersSection: View {
                         .contextMenu { folderActions(folder) }
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .contentMargins(.horizontal, 20, for: .scrollContent)
         .scrollIndicators(.hidden)
@@ -114,14 +116,18 @@ struct HomeFoldersSection: View {
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(Theme.textSecondary)
                 }
+                // Names wrap to a second line instead of being cut or shrunk (1.0 (11)).
                 title
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8) // "Recently Deleted" fits in most languages
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
             }
             .padding(12)
-            .frame(width: 144, alignment: .leading)
+            .frame(width: 148, alignment: .leading)
+            .frame(maxHeight: .infinity, alignment: .topLeading)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }

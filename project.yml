@@ -3,6 +3,9 @@ options:
   bundleIdPrefix: com.sonaro
   deploymentTarget:
     iOS: "18.0"
+    # Apple Watch app (1.0 (11)): watchOS 11 is the oldest that has every API the watch app uses
+    # (Synchronization, AudioRecordingIntent era App Intents, Smart Stack widgets).
+    watchOS: "11.0"
   developmentLanguage: en
   createIntermediateGroups: true
   groupSortPosition: top
@@ -28,6 +31,12 @@ targets:
     dependencies:
       - target: SonaroWidgets
         embed: true
+      # Apple Watch app, embedded in Watch/ like Xcode's "Embed Watch Content" phase.
+      - target: SonaroWatch
+        embed: true
+        copy:
+          destination: productsDirectory
+          subpath: $(CONTENTS_FOLDER_PATH)/Watch
     info:
       path: Sonaro/Resources/Info.plist
       properties:
@@ -100,6 +109,95 @@ targets:
         SKIP_INSTALL: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
 
+  # Apple Watch app (1.0 (11)): records with the watch's own microphone (same engine, container
+  # format and encryption as the iPhone), controls the iPhone's recorder over WatchConnectivity, and
+  # sends recordings to the iPhone only when the person asks. Runs without the iPhone.
+  SonaroWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: SonaroWatch
+      # The iPhone's recording core, unchanged: engine, ring buffer, writer, container, keys, loader, player.
+      - path: Sonaro/Core
+        excludes:
+          - "Security/Authentication/**"
+          - "Storage/RecordingLibrary.swift"
+          - "Storage/AudioExporter.swift"
+      - path: Sonaro/Models
+      - path: Sonaro/App/DebugSyntheticMeter.swift
+      - path: Sonaro/DesignSystem/WaveformViews.swift
+      - path: Sonaro/Integrations/Shared/RecordingDiagnostics.swift
+      - path: Sonaro/Integrations/Shared/RecordGlyph.swift
+      - path: Sonaro/Integrations/Shared/SonaroPalette.swift
+      - path: Sonaro/Integrations/Shared/SharedRecorderState.swift
+      - path: Sonaro/Integrations/WatchLink
+    dependencies:
+      - target: SonaroWatchWidgets
+        embed: true
+    info:
+      path: SonaroWatch/Info.plist
+      properties:
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDisplayName: Sonaro
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, zh-Hans, hi, es, ar, fr, bn, pt-BR, id, ur]
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.sonaro.recorder
+        # Records and plays without the iPhone nearby.
+        WKRunsIndependentlyOfCompanionApp: true
+        # Keeps a recording running with the wrist down or another app in front (watchOS allows it
+        # for audio; the system shows its recording indicator).
+        UIBackgroundModes: [audio]
+        NSMicrophoneUsageDescription: "Sonaro uses the microphone only while you are recording."
+        ITSAppUsesNonExemptEncryption: false
+    entitlements:
+      path: SonaroWatch/SonaroWatch.entitlements
+      properties:
+        # Non-secret recorder state for the watch's complications and controls only.
+        com.apple.security.application-groups: [group.com.sonaro.recorder]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sonaro.recorder.watchkitapp
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "4"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SKIP_INSTALL: YES
+
+  # Watch complications, Smart Stack widget and Control Center controls.
+  SonaroWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: SonaroWatchWidgets
+      # The watch intents are shared with the watch app; their perform() runs in the app.
+      - path: SonaroWatch/Shared
+      - path: Sonaro/Integrations/Shared/RecordGlyph.swift
+      - path: Sonaro/Integrations/Shared/SonaroPalette.swift
+      - path: Sonaro/Integrations/Shared/SharedRecorderState.swift
+    entitlements:
+      path: SonaroWatchWidgets/SonaroWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.sonaro.recorder]
+    info:
+      path: SonaroWatchWidgets/Info.plist
+      properties:
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDisplayName: Sonaro
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, zh-Hans, hi, es, ar, fr, bn, pt-BR, id, ur]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sonaro.recorder.watchkitapp.widgets
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET_EXTENSION"
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+
   SonaroTests:
     type: bundle.unit-test
     platform: iOS
@@ -161,3 +259,9 @@ schemes:
         - SonaroUITests
     archive:
       config: Release
+  # The watch app and its widgets alone (CI builds it first so watch errors are reported separately).
+  SonaroWatch:
+    build:
+      targets:
+        SonaroWatch: all
+        SonaroWatchWidgets: all

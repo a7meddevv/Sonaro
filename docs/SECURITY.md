@@ -121,6 +121,30 @@ Languages (1.0 (7)): all ten languages are compiled into the app and the widget 
 downloaded. The language comes from iOS (system or per-app setting); recording names and file
 names are never translated or renamed.
 
+## Apple Watch (1.0 (11))
+Full design and limits: docs/WATCH.md.
+- **Recording on the watch** uses the iPhone's container unchanged: AES-256-GCM chunks from the first
+  byte, a random per-recording key wrapped to the watch's own library key (Keychain service
+  `com.sonaro.recorder.watch.keys`; Secure Enclave where the watch has one). Encrypted library index
+  on the watch as on the iPhone. Nothing plaintext is written, not even temporarily.
+- **The watch's App Group** holds only `SharedRecorderState` (phase, timer start, elapsed seconds,
+  microphone flag) for complications, Smart Stack and controls. No names, keys or library data.
+- **WatchConnectivity** (owner-approved for this feature, the only cross-device link): status and
+  commands carry no names, audio or keys. Commands use `sendMessage` only (never queued), expire after
+  8 s (5 s clock tolerance) and are executed at most once (ID ledger). Apple may route
+  WatchConnectivity through its own services; Sonaro does not claim a purely local path. No server,
+  account, CloudKit or iCloud.
+- **Moving a recording to the iPhone** happens only on an explicit tap. The encrypted segment files
+  travel unchanged. The recording key travels only **wrapped to the iPhone's library public key**
+  (`KeyWrapping`: P-256 ECDH + HKDF + AES-GCM, bound to the recording ID). The title is sealed with the
+  recording key. The manifest carries a SHA-256 of the decrypted audio and the frame count, which the
+  iPhone recomputes after opening every chunk; anything that does not match is refused and the staged
+  files are deleted. Only then is the key added to the sealed keyring and the files imported. The
+  watch deletes its original only after a matching receipt and its own fresh recomputation of the
+  digest. No raw key, plaintext audio or plaintext title ever leaves either device.
+- The iPhone publishes its library **public** key to the watch (application context). Public keys
+  are not secret; private keys never leave the Secure Enclave/Keychain.
+
 ## Sharing (lossless export, 1.0 (6))
 The only time Sonaro writes decrypted audio to disk, and only when the person taps Share
 (`AudioExporter`, `RecordingShareController`):
