@@ -1,10 +1,27 @@
 name: CI
 
+# Build once, test in parallel (1.0 (11) CI rework; measured times in docs/BUILD.md "CI layout"):
+#   plan, checks (Linux, cheap, parallel with the build)
+#   build (macOS, build-for-testing: iPhone app + embedded Apple Watch app + widgets + test bundles)
+#     └─ test ×5 in parallel from that one build (test-without-building, no rebuild):
+#        unit (+ widget snapshots, Apple Watch screenshots) and 4 UI shards (Scripts/test-shards.py)
+#   publish (Linux): screenshots and summaries → ci-screenshots branch
+#   full-regression: green only when every job of a full (untargeted) run passed. TestFlight requires it.
+# Targeted run (debugging one failure): commit trailer "CI-Only: SonaroUITests/ScreenTourTests/testX"
+# (comma-separated; a class or a target also works) or the workflow_dispatch input. Targeted runs
+# build everything but run only those tests, and never count as full regression.
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Run only these tests (comma-separated, e.g. SonaroUITests/ScreenTourTests/testLargeText). Empty = full regression.'
+        required: false
+        default: ''
 
 permissions:
   contents: write # publishes UI screenshots to the ci-screenshots branch (synthetic data only)
@@ -13,65 +30,176 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Simulator builds are signed locally (ad-hoc: no team, no secrets) so the keychain works;
+  # an unsigned app gets errSecMissingEntitlement and cannot create the library key.
+  SIGNING: CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
+
 jobs:
-  build-and-test:
-    runs-on: xcode-27 # standard (free) arm64 runner; never the -xlarge label
-    timeout-minutes: 75
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      only: ${{ steps.p.outputs.only }}
+      full: ${{ steps.p.outputs.full }}
+    steps:
+      - id: p
+        env:
+          INPUT_ONLY: ${{ github.event.inputs.only }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          ONLY="$INPUT_ONLY"
+          if [ -z "$ONLY" ]; then
+            ONLY=$(printf '%s\n' "$MESSAGE" | sed -n 's/^CI-Only: *//p' | tr '\n' ',' | sed 's/,$//')
+          fi
+          # Test identifiers only: letters, digits, _ / , and spaces.
+          if ! printf '%s' "$ONLY" | grep -qE '^[A-Za-z0-9_/, ]*$'; then echo "::error::bad CI-Only value"; exit 1; fi
+          echo "only=$ONLY" >> "$GITHUB_OUTPUT"
+          if [ -n "$ONLY" ]; then echo "full=false" >> "$GITHUB_OUTPUT"; echo "Targeted run: $ONLY"
+          else echo "full=true" >> "$GITHUB_OUTPUT"; echo "Full regression run"; fi
+
+  checks:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Zero-network audit
         run: bash Scripts/network-audit.sh
-
       - name: Localization check (ten languages)
         run: python3 Scripts/check-localizations.py .
-
       - name: Removed-feature check (tags, pages, widget pause/resume)
         run: python3 Scripts/check-removed-features.py .
+      - name: No keys or certificates in the tree
+        run: |
+          if git ls-files | grep -iE '\.(p8|p12|pem|key|mobileprovision|cer)$'; then echo "::error::key or certificate file committed"; exit 1; fi
+          if git grep -nE -e '-----BEGIN [A-Z ]*PRIVATE KEY-----'; then echo "::error::private key in sources"; exit 1; fi
+          echo "No key files."
+      - name: UI test shards cover every test
+        run: python3 Scripts/test-shards.py --shards 4 --check
 
+  build:
+    runs-on: xcode-27 # standard (free) arm64 runner; never the -xlarge label
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
       - name: Select newest stable Xcode 27
         run: |
           XCODE=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -1)
-          echo "Using $XCODE"
           sudo xcode-select -s "$XCODE"
-          xcodebuild -version
-          swift --version
+          xcodebuild -version; swift --version
           echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate project
-        run: xcodegen generate
-
       - name: Make sure the watchOS platform is installed
         run: |
-          # The iPhone app embeds the Apple Watch app (1.0 (11)), so the watchOS SDK and Simulator
-          # runtime are needed. Free download from Apple through xcodebuild when the image lacks them.
-          xcodebuild -showsdks | grep -iE 'watch' || true
-          if ! xcodebuild -showsdks | grep -q watchsimulator; then
-            xcodebuild -downloadPlatform watchOS
-          fi
+          # The iPhone app embeds the Apple Watch app (1.0 (11)): free download from Apple when missing.
+          if ! xcodebuild -showsdks | grep -q watchsimulator; then xcodebuild -downloadPlatform watchOS; fi
           echo "watchOS SDK: $(xcrun --sdk watchos --show-sdk-version)"
-          xcrun simctl list runtimes | grep -i watch || true
-
-      - name: Build the Apple Watch app (Simulator)
+      - name: Generate project
+        run: brew install xcodegen && xcodegen generate
+      - name: Build for testing (iPhone app, Apple Watch app, widgets, test bundles)
         run: |
+          # Report every compile error in one run instead of stopping at the first failing file.
           defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
-          if ! xcodebuild build             -project Sonaro.xcodeproj             -scheme SonaroWatch             -destination 'generic/platform=watchOS Simulator'             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO             > watch-build.log 2>&1; then
-            grep -E ': error: ' watch-build.log | sort -u | head -200
-            tail -40 watch-build.log
-            exit 1
-          fi
-          grep -E 'BUILD SUCCEEDED' watch-build.log
+          START=$(date +%s)
+          FAILED=
+          xcodebuild build-for-testing -project Sonaro.xcodeproj -scheme Sonaro \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath DD $SIGNING \
+            > build.log 2>&1 || FAILED=1
+          mkdir -p shots
+          { grep -E ': error: ' build.log | sort -u | head -200
+            grep -E '\*\* TEST BUILD (SUCCEEDED|FAILED)' build.log
+            echo "build-for-testing: $(( $(date +%s) - START )) s"; } > shots/build-summary.txt
+          cat shots/build-summary.txt
+          [ -z "$FAILED" ] || { tail -40 build.log; exit 1; }
+      - name: Pack the tested build
+        run: |
+          # Every test job runs exactly these binaries; tar keeps symlinks and permissions.
+          tar -czf test-build.tgz -C DD/Build Products
+          ls -lh test-build.tgz
+      - uses: actions/upload-artifact@v4
+        with: { name: test-build, path: test-build.tgz, retention-days: 1, compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-build, path: shots, retention-days: 7 }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: logs-build, path: build.log, retention-days: 7 }
 
-      - name: Apple Watch screenshots (Simulator)
+  test:
+    needs: [plan, build]
+    runs-on: xcode-27
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # Free plan: 5 macOS jobs at once = unit (+ widget snapshots, watch screenshots) + 4 UI shards.
+        shard: [unit, ui-0, ui-1, ui-2, ui-3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Which tests
+        id: t
+        env:
+          ONLY: ${{ needs.plan.outputs.only }}
+          FULL: ${{ needs.plan.outputs.full }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          if [ "$SHARD" = unit ]; then python3 Scripts/test-shards.py --unit --only "$ONLY" > only.txt
+          else python3 Scripts/test-shards.py --shards 4 --index "${SHARD#ui-}" --only "$ONLY" > only.txt; fi
+          cat only.txt
+          RUN=false; [ -s only.txt ] && RUN=true
+          WATCH=false; [ "$SHARD" = unit ] && [ "$FULL" = true ] && WATCH=true
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          echo "watch=$WATCH" >> "$GITHUB_OUTPUT"
+          echo "any=$([ $RUN = true ] || [ $WATCH = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Select newest stable Xcode 27
+        if: steps.t.outputs.any == 'true'
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+      - uses: actions/download-artifact@v4
+        if: steps.t.outputs.any == 'true'
+        with: { name: test-build }
+      - name: Unpack the tested build (no rebuild)
+        if: steps.t.outputs.any == 'true'
+        run: mkdir -p DD/Build && tar -xzf test-build.tgz -C DD/Build && ls DD/Build/Products
+      - name: Pick and boot an iPhone simulator
+        id: sim
+        if: steps.t.outputs.run == 'true'
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r '
+            .devices | to_entries
+            | map(select(.key | test("iOS")))
+            | sort_by(.key | capture("iOS-(?<maj>[0-9]+)-(?<min>[0-9]+)") | [(.maj|tonumber), (.min|tonumber)])
+            | last | .value
+            | map(select(.name | startswith("iPhone")))
+            | (map(select(.name | test("^iPhone [0-9]+ Pro$")))
+               + map(select(.name | test("^iPhone [0-9]+$")))
+               + map(select(.name | test("Duo|Fold|Air|mini"; "i") | not))
+               + .)
+            | first | .udid')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices | grep "$UDID" || true
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b || true
+          xcrun simctl privacy "$UDID" grant microphone com.sonaro.recorder || true
+      - name: Tests (${{ matrix.shard }})
+        if: steps.t.outputs.run == 'true'
+        run: |
+          START=$(date +%s)
+          FAILED=
+          xcodebuild test-without-building -xctestrun "$(ls DD/Build/Products/*.xctestrun | head -1)" \
+            -destination "id=${{ steps.sim.outputs.udid }}" $(cat only.txt) \
+            -resultBundlePath TestResults.xcresult \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
+            > xcodebuild.log 2>&1 || FAILED=1
+          grep -E 'Test run with|Test Case .* (passed|failed)|✘|recorded an issue|error:|Executed' xcodebuild.log | tail -50
+          echo "${{ matrix.shard }} tests: $(( $(date +%s) - START )) s" | tee timing.txt
+          [ -z "$FAILED" ]
+      - name: Apple Watch screenshots (Simulator, launch and layout only)
+        if: always() && steps.t.outputs.watch == 'true'
         continue-on-error: true
         run: |
           mkdir -p shots
-          APP=$(find ~/Library/Developer/Xcode/DerivedData -path '*Debug-watchsimulator/SonaroWatch.app' -maxdepth 6 | head -1)
-          echo "Watch app: $APP"
-          [ -n "$APP" ] || exit 0
+          APP=DD/Build/Products/Debug-iphonesimulator/Sonaro.app/Watch/SonaroWatch.app
+          [ -d "$APP" ] || APP=$(find DD/Build/Products -maxdepth 3 -path '*Debug-watchsimulator/SonaroWatch.app' | head -1)
+          echo "Watch app: $APP"; [ -n "$APP" ] || exit 0
           # Two sizes: a small and a large current watch from the newest watchOS runtime.
           DEVICES=$(xcrun simctl list devices available -j | jq -r '
             .devices | to_entries | map(select(.key | test("watchOS"))) | last | .value
@@ -94,116 +222,79 @@ jobs:
             done
             xcrun simctl shutdown "$UDID" || true
           done
-          ls shots
-
-      - name: Pick an iPhone simulator
-        id: sim
-        run: |
-          UDID=$(xcrun simctl list devices available -j | jq -r '
-            .devices | to_entries
-            | map(select(.key | test("iOS")))
-            | sort_by(.key | capture("iOS-(?<maj>[0-9]+)-(?<min>[0-9]+)") | [(.maj|tonumber), (.min|tonumber)])
-            | last | .value
-            | map(select(.name | startswith("iPhone")))
-            # A standard iPhone (e.g. "iPhone 18 Pro"); not the iPhone Duo / Air form factors.
-            | (map(select(.name | test("^iPhone [0-9]+ Pro$")))
-               + map(select(.name | test("^iPhone [0-9]+$")))
-               + map(select(.name | test("Duo|Fold|Air|mini"; "i") | not))
-               + .)
-            | first | .udid')
-          echo "Simulator: $UDID"
-          xcrun simctl list devices available | grep -E 'iPhone' | head -20
-          xcrun simctl list devices | grep "$UDID" || true
-          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-
-      - name: Boot simulator and allow the microphone
-        run: |
-          xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
-          xcrun simctl privacy "${{ steps.sim.outputs.udid }}" grant microphone com.sonaro.recorder || true
-
-      - name: Build and test
-        run: |
-          # Report every compile error in one run instead of stopping at the first failing file.
-          defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
-          # Simulator builds are signed locally (ad-hoc: no team, no secrets) so the keychain works;
-          # an unsigned app gets errSecMissingEntitlement and cannot create the library key.
-          if ! xcodebuild test \
-            -project Sonaro.xcodeproj \
-            -scheme Sonaro \
-            -destination "id=${{ steps.sim.outputs.udid }}" \
-            -resultBundlePath TestResults.xcresult             -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
-            > xcodebuild.log 2>&1; then
-            echo "::group::Errors"
-            grep -E ': error: ' xcodebuild.log | sort -u | head -200
-            echo "----"
-            grep -E 'error:|failed|✘' -A3 xcodebuild.log | head -400
-            echo "::endgroup::"
-            echo "::group::Unit test summary"
-            grep -E 'Test run with|✘|recorded an issue|Suite .* (passed|failed)' xcodebuild.log | tail -60
-            echo "::endgroup::"
-            exit 1
-          fi
-          grep -E 'Test run with|passed|Executed' xcodebuild.log | tail -20
-          echo "::group::Per-frame cost and start latency (Simulator)"; grep -E 'PERF ' xcodebuild.log | sort -u || true; echo "::endgroup::"
-
-      - name: Export screenshots
-        if: always()
+      - name: Export screenshots and summary
+        if: always() && steps.t.outputs.any == 'true'
         run: |
           mkdir -p shots
+          JOB="${{ matrix.shard }}"
+          if [ -d TestResults.xcresult ]; then
+            xcrun xcresulttool export attachments --path TestResults.xcresult --output-path att || true
+            python3 - <<'EOF'
+          import json, os, shutil
+          m = "att/manifest.json"
+          for test in (json.load(open(m)) if os.path.exists(m) else []):
+              for a in test.get("attachments", []):
+                  src = a.get("exportedFileName"); name = a.get("suggestedHumanReadableName") or src
+                  if src and src.endswith(".png") and os.path.exists("att/" + src):
+                      shutil.move("att/" + src, "shots/" + (name.split("_")[0] if name else src[:-4]) + ".png")
+          EOF
+          fi
+          { echo "== $JOB"
+            [ -f xcodebuild.log ] && grep -E ': error: |recorded an issue|✘| failed \(|Test Case .* failed|Test run with|Executed .* tests' xcodebuild.log | sort -u | head -200
+            cat timing.txt 2>/dev/null; true; } > "shots/summary-$JOB.txt"
           # Toolchain actually used (public on the ci-screenshots branch: no secrets in it).
           { xcodebuild -version; swift --version 2>&1 | head -1
             echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
-            echo "Test device: $(xcrun simctl list devices | grep '${{ steps.sim.outputs.udid }}' | sed 's/^ *//')"
-            echo "Simulator measurements:"; grep -E 'PERF ' xcodebuild.log | sed 's/^.*PERF /PERF /' | sort -u || true
-            echo "Available iPhones:"; xcrun simctl list devices available | grep -E 'iPhone' | sed 's/ (.*//' | sort -u; } > shots/toolchain.txt || true
-          if [ -d TestResults.xcresult ]; then
-            xcrun xcresulttool export attachments --path TestResults.xcresult --output-path shots || true
-          fi
-          # Failing tests and errors, readable on the ci-screenshots branch without signing in.
-          if [ -f xcodebuild.log ]; then
-            { grep -E ': error: |recorded an issue|✘| failed \(|Test Case .* failed|Test run with|Executed .* tests' xcodebuild.log | sort -u | head -200; } > shots/test-summary.txt || true
-          fi
-          if [ -f watch-build.log ]; then
-            { grep -E ': error: |BUILD SUCCEEDED|BUILD FAILED' watch-build.log | sort -u | head -200; } > shots/watch-build.txt || true
-            echo "watchOS SDK $(xcrun --sdk watchos --show-sdk-version 2>/dev/null)" >> shots/toolchain.txt
-          fi
-          ls shots | head -100
+            echo "watchOS SDK $(xcrun --sdk watchos --show-sdk-version 2>/dev/null)"
+            [ -n "${{ steps.sim.outputs.udid }}" ] && echo "Test device: $(xcrun simctl list devices | grep '${{ steps.sim.outputs.udid }}' | sed 's/^ *//')"
+            echo "Simulator measurements:"; grep -E 'PERF ' xcodebuild.log 2>/dev/null | sed 's/^.*PERF /PERF /' | sort -u; true; } > "shots/toolchain-$JOB.txt"
+          ls shots | head -60
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.t.outputs.any == 'true'
+        with: { name: 'shots-${{ matrix.shard }}', path: shots, retention-days: 7 }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: logs-${{ matrix.shard }}
+          path: |
+            xcodebuild.log
+            TestResults.xcresult
+          retention-days: 7
 
+  publish:
+    needs: [plan, build, test]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: shots-*, path: shots, merge-multiple: true }
       - name: Publish screenshots to ci-screenshots branch
-        if: always() && github.event_name != 'pull_request'
+        env:
+          ONLY: ${{ needs.plan.outputs.only }}
         run: |
-          cd shots
-          # Publish when there are test results, or at least the watch build report.
-          [ -f manifest.json ] || [ -f watch-build.txt ] || exit 0
-          # Name files after the attachment names given by the tests.
-          python3 - <<'EOF'
-          import json, os
-          for test in (json.load(open("manifest.json")) if os.path.exists("manifest.json") else []):
-              for a in test.get("attachments", []):
-                  src = a.get("exportedFileName"); name = a.get("suggestedHumanReadableName") or src
-                  if src and os.path.exists(src):
-                      base = name.split("_")[0] if name else src
-                      os.rename(src, base + os.path.splitext(src)[1])
-          EOF
-          # Keep screenshots and failure descriptions; drop videos and hierarchy snapshots.
+          mkdir -p shots && cd shots
+          [ -n "$(ls)" ] || exit 0
+          SCOPE="full regression"; [ -n "$ONLY" ] && SCOPE="targeted: $ONLY"
+          { echo "Run ${{ github.run_number }} (${{ github.sha }}): $SCOPE"
+            echo "build: ${{ needs.build.result }}, tests: ${{ needs.test.result }}"
+            cat build-summary.txt summary-*.txt 2>/dev/null; true; } > test-summary.txt
+          cat toolchain-*.txt 2>/dev/null | awk '!seen[$0]++' > toolchain.txt; true
           find . -maxdepth 1 -type f ! -name '*.png' ! -name '*.txt' -delete
           git init -q
           git checkout -q -b ci-screenshots
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          { echo "# Screenshots — run ${{ github.run_number }} (${{ github.sha }})"; echo; for f in $(ls *.png | sort); do echo "### $f"; echo "![$f]($f)"; done; } > README.md
+          { echo "# Screenshots — run ${{ github.run_number }} (${{ github.sha }})"; echo; for f in $(ls *.png 2>/dev/null | sort); do echo "### $f"; echo "![$f]($f)"; done; } > README.md
           git add -A
           git commit -q -m "Screenshots from run ${{ github.run_number }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots
 
-      - name: Upload logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ci-logs
-          path: |
-            xcodebuild.log
-            TestResults.xcresult
-            shots/*.png
-          retention-days: 7
+  full-regression:
+    # The release gate: a full, untargeted run where every job passed. TestFlight checks for this job.
+    needs: [plan, checks, build, test]
+    if: always() && needs.plan.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "checks=${{ needs.checks.result }} build=${{ needs.build.result }} tests=${{ needs.test.result }}"
+          [ "${{ needs.checks.result }}" = success ] && [ "${{ needs.build.result }}" = success ] && [ "${{ needs.test.result }}" = success ]

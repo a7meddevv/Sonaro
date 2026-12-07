@@ -4,8 +4,24 @@ name: TestFlight
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read # the release gate reads CI results
+
 jobs:
+  # Only a commit that passed CI's full regression (or adds docs only after it) is uploaded.
+  release-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Full regression passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 Scripts/release-gate.py "${{ github.sha }}"
+
   archive-and-upload:
+    needs: release-gate
     runs-on: xcode-27 # standard (free) arm64 runner; never the -xlarge label
     timeout-minutes: 60
     steps:

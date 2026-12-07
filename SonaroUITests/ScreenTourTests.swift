@@ -810,6 +810,14 @@ final class ScreenTourTests: XCTestCase {
         app.launchArguments = ["-SonaroUITestSeed", "-SonaroUITestSyntheticLevels",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", Self.locales[language] ?? "en_US"] + extra
+        // The previous test's app is still running. launch() kills it itself, and in CI runs 60 and
+        // 62 that failed ("Failed to terminate … :0", a launch timeout) when the old instance was
+        // still settling. End it here first, once it has settled, and wait until it is gone.
+        if app.state != .notRunning && app.state != .unknown {
+            _ = app.wait(for: .runningForeground, timeout: 5)
+            app.terminate()
+            _ = app.wait(for: .notRunning, timeout: 15)
+        }
         app.launch()
         // Folders start collapsed in tests (the choice is remembered between runs), so every
         // recording row is on screen; `open` expands them when a test opens a folder tile.
