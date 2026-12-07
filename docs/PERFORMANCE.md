@@ -58,6 +58,24 @@ from the command:
 | firstSamples ("Recording" shown) | 308.3 | 593.9 |
 | persisted (first audio on disk) | 705.1 | 822.0 |
 
+CI run #57 (9b84a24, 1.0 (11) code, same Simulator and method):
+
+| Stage | Median | p95 / max |
+|---|---|---|
+| permission | 0.2 | 1.8 |
+| session | 170.7 | 208.1 |
+| key | 170.8 | 208.2 |
+| writer | 188.9 | 327.8 |
+| engine | 230.9 | 365.6 |
+| firstSamples ("Recording" shown) | 353.8 | 870.4 |
+| persisted (first audio on disk) | 851.1 | 965.5 |
+
+1.0 (11) added nothing to the start path: Shortcuts, Siri and the watch call the same
+`RecordingCommands.start`. Their extra wait for real samples happens after the microphone is
+running and is the same moment as "firstSamples". The firstSamples median (354 ms) is within the
+range of runs #49–#51 (308–393 ms). The 870 ms maximum is one slow start out of six on a shared CI Mac.
+No start-path code changed, but that outlier was not investigated further. Start from the watch or Shortcuts was not measured: it needs a device.
+
 Reading: the audio session is the largest step (~160 ms here); the key costs nothing after the
 launch-time read; container creation ~5 ms; engine start ~30 ms; the first input buffer ~110 ms
 later. "persisted" includes the writer's normal chunking interval, not a wait in the start path.

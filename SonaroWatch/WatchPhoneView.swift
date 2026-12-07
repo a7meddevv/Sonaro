@@ -34,9 +34,11 @@ struct WatchPhoneView: View {
                         .environment(\.layoutDirection, .leftToRight)
                 }
             } else {
-                Text(verbatim: "–:––")
-                    .font(.system(.title2, design: .rounded).weight(.semibold))
+                // No fresh state: a quiet zero (never a guessed duration).
+                Text(WatchFormat.clock(0))
+                    .font(.system(.title2, design: .rounded).weight(.semibold).monospacedDigit())
                     .foregroundStyle(Theme.textSecondary)
+                    .environment(\.layoutDirection, .leftToRight)
                     .accessibilityHidden(true)
             }
 
@@ -62,6 +64,8 @@ struct WatchPhoneView: View {
                 Spacer(minLength: 0)
                 Color.clear.frame(width: 38, height: 38)
             }
+            // Keeps the side buttons clear of the display's rounded corners.
+            .padding(.horizontal, 8)
 
             if let message {
                 Text(message)
@@ -95,7 +99,8 @@ struct WatchPhoneView: View {
     }
 
     private func statusText(_ status: WatchLink.Status?) -> LocalizedStringResource {
-        guard let status else { return "iPhone" }
+        // The page title already says iPhone: the line says what is known, never repeats it.
+        guard let status else { return unreachable ? "Not reachable" : "Connecting…" }
         switch status.phase {
         case .idle: return "Ready on iPhone"
         case .starting: return "Starting…"

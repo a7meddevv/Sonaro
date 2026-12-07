@@ -52,7 +52,8 @@ struct WatchRecorderView: View {
                     }
                     .accessibilityIdentifier("watch-pause")
                 }
-                .padding(.horizontal, 2)
+                // Keeps the side buttons clear of the display's rounded corners.
+                .padding(.horizontal, 8)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

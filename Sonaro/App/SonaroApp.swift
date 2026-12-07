@@ -43,7 +43,7 @@ struct RootView: View {
                 Theme.background.ignoresSafeArea()
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .recorderDockBar {
             RecorderDock(visibility: dockVisibility)
         }
         .recordingSharing()
@@ -140,5 +140,19 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
                      completionHandler: @escaping (Bool) -> Void) {
         let handled = MainActor.assumeIsolated { QuickActions.handle(shortcutItem) }
         completionHandler(handled)
+    }
+}
+
+private extension View {
+    /// The recorder dock at the bottom. iOS 26+: a safe-area bar, so lists scrolling under it get the
+    /// system edge effect instead of rows showing through the record button (1.0 (11)). Earlier
+    /// iOS: the same inset without the effect. Layout only; the engine never depends on it.
+    @ViewBuilder
+    func recorderDockBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+        if #available(iOS 26.0, *) {
+            safeAreaBar(edge: .bottom, spacing: 0, content: bar)
+        } else {
+            safeAreaInset(edge: .bottom, spacing: 0, content: bar)
+        }
     }
 }

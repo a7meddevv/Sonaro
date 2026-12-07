@@ -19,6 +19,11 @@ struct RecordingCell<Menu: View>: View {
     @ViewBuilder var menu: () -> Menu
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Accessibility text sizes: the duration moves under the name so name, duration and the menu
+    /// never collide (1.0 (11)); the header is still identical open and closed.
+    private var isLargeType: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -65,7 +70,8 @@ struct RecordingCell<Menu: View>: View {
                 subtitle
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(1)
+                    .lineLimit(isLargeType ? 2 : 1)
+                if isLargeType { duration }
                 problem
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -83,16 +89,12 @@ struct RecordingCell<Menu: View>: View {
     /// the rest of the header opens the player. Hidden while selecting (the list's own controls).
     private var trailing: some View {
         HStack(spacing: 2) {
-            Text(verbatim: recording.duration.clockString)
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(Theme.textSecondary)
-                .environment(\.layoutDirection, .leftToRight)
-                .fixedSize()
+            if !isLargeType { duration }
             SwiftUI.Menu(content: menu) {
                 Image(systemName: "ellipsis")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.textSecondary)
-                    .frame(width: 36, height: 44)
+                    .frame(minWidth: 36, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
@@ -105,6 +107,14 @@ struct RecordingCell<Menu: View>: View {
             .accessibilityIdentifier(isExpanded ? "more" : "row-more")
         }
         .alignmentGuide(.firstTextBaseline) { $0[.firstTextBaseline] }
+    }
+
+    private var duration: some View {
+        Text(verbatim: recording.duration.clockString)
+            .font(.subheadline.monospacedDigit())
+            .foregroundStyle(Theme.textSecondary)
+            .environment(\.layoutDirection, .leftToRight)
+            .fixedSize()
     }
 
     @ViewBuilder

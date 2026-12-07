@@ -174,3 +174,43 @@ publishes after each real transition.
 
 **Not solved until the owner confirms on the iPhone** (BUILD.md §7). Widgets, the Action Button and
 Shortcuts use the same intents and the same `RecordingCommands.start`.
+
+## 1.0 (11): Shortcuts and Siri did not record reliably
+
+**Symptom (1.0 (10)).** A Sonaro action run from the Shortcuts app, Siri or the Action Button
+sometimes did nothing, or only opened Sonaro, and Stop/Pause/Resume could fail.
+
+**Root cause.** The actions people found in Shortcuts were the intents in `Integrations/Shared`.
+That folder is compiled into the app **and** the widget extension, because widgets and controls need
+the types. Both bundles declared the same actions, and by default iOS may run an intent in any
+target that contains it. When Shortcuts ran the extension's copy, no engine existed. The start then
+fell back to `sonaro://record`, which works only while Sonaro is already in front, and the other
+actions threw. Only iOS 27 lets an intent pin itself to the app (`allowedExecutionTargets`).
+
+**Fix.** `ShortcutIntents.swift` and `AppOnlyIntents.swift` live only in the app target, so each
+action has exactly one copy and it always runs in the app process, on every iOS version.
+- The actions are Start, Stop, Toggle, Pause, Resume, Add Marker, Get Status, Get Duration and
+  Open Sonaro.
+- The shared widget/control intents are `isDiscoverable = false`, so Shortcuts no longer offers them.
+- Every action goes through `RecordingCommands`, the one engine.
+- A start reports success only once real samples arrive (`confirmFirstSamples`, 3 s limit). Otherwise
+  it stops what it began and throws a short error, which Shortcuts and Siri show.
+- On iOS 26+ a refused background start continues in the foreground (`supportedModes`), as for the
+  controls.
+- A second start while one is starting or recording does nothing, so there are no duplicates.
+
+**States** (same table as the controls above):
+
+| Situation | Start from Shortcuts / Siri |
+|---|---|
+| Sonaro in front | records at once |
+| Background, suspended, not in memory | background start with the Live Activity; if refused (iOS 26+), Sonaro opens and records |
+| After Force Quit | iOS launches Sonaro for the action like a cold launch. A recording that was running when Sonaro was force-quit is not resumed: recording never survives a Force Quit |
+| Locked | the background start needs the Live Activity. Actions that reveal recordings need unlocking |
+| Microphone not yet allowed | error, or Sonaro opens and asks (iOS 26+) |
+| No samples within 3 s | stops, error "No sound arrived from the microphone. Try again." |
+
+**Siri.** Speech recognition for Siri phrases is done by Siri, which may use Apple's servers under
+Apple's own privacy policy. Sonaro itself sends nothing.
+
+**Not solved until the owner confirms on the iPhone** (BUILD.md §7c).

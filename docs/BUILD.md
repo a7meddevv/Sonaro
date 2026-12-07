@@ -93,6 +93,32 @@ Report results back; they go into `docs/ROADMAP.md` as Device-tested.
   recording, Secure Enclave and the one-time Face ID key move, file protection, real microphone levels, smoothness at
   120 Hz, the share sheet's targets. Screenshots are not proof of smooth motion.
 
+## 7c. Device checklist for 1.0 (11)
+
+Simulator results are not device evidence. Everything here needs the owner's iPhone and Apple Watch.
+
+1. **Shortcuts and Siri**: make one shortcut per action (Start, Stop, Toggle, Pause, Resume, Add
+   Marker, Get Status, Get Duration, Open Sonaro). Run Start in five states: Sonaro in front, in the
+   background, suspended (after some minutes), not running (after Force Quit), iPhone locked.
+   Expected each time: one recording, started at once or after Sonaro opens. Never nothing, never two.
+   Then try Stop, Pause and Resume. Say "Start recording with Sonaro", "Stop recording with Sonaro" and
+   "Add a marker in Sonaro" in English and in Arabic.
+2. **Apple Watch app**: record on the watch with the wrist down for at least 10 minutes. Then play,
+   rename and delete a recording on the watch.
+3. **Move to iPhone**: move a watch recording. It must appear on the iPhone and play there. The watch
+   copy must disappear only after the iPhone confirmed it. Repeat with the iPhone out of range: the
+   watch must keep its copy.
+4. **iPhone from the watch**: start and stop the iPhone's recording from the watch's iPhone page, with
+   Sonaro on the iPhone in front, in the background, and closed. "Recording on iPhone" may appear only
+   after the iPhone really records.
+5. **Complications and Smart Stack**: add each family to a watch face; tap to record and to stop.
+6. **Control Center (watchOS 26+)**: add Record, Start and Stop; tap each.
+7. **Action Button (Apple Watch Ultra)**: Settings › Action Button › Action › Shortcut, choose a
+   Sonaro shortcut (docs/WATCH.md). Sonaro never changes this setting.
+8. **Home screen**: sort and filter menu, row "…" menu, folder names in Arabic and at large text, the
+   open player with the record button below it (the list fades under the button on iOS 26+).
+9. **Start speed** (needs a Mac): as in §7 item 3, plus Shortcuts and the watch.
+
 ## 7. Device checklist for 1.0 (10)
 
 1. **Control Center, Sonaro closed** (swipe it away first, then lock and unlock): tap Record once.
