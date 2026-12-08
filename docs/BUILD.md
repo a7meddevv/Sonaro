@@ -93,6 +93,49 @@ Report results back; they go into `docs/ROADMAP.md` as Device-tested.
   recording, Secure Enclave and the one-time Face ID key move, file protection, real microphone levels, smoothness at
   120 Hz, the share sheet's targets. Screenshots are not proof of smooth motion.
 
+## 6a. CI layout and times (since 1.0 (11), run 64)
+Free standard runners only (`xcode-27` for macOS jobs, `ubuntu-latest` for the cheap ones).
+
+| Job | Runner | What |
+|---|---|---|
+| plan | Linux | full regression, or only the tests named by a `CI-Only:` commit trailer / the dispatch input |
+| checks | Linux | zero-network audit, localization, removed features, no key/certificate files, shard coverage |
+| build | macOS | `build-for-testing` once: iPhone app, embedded Apple Watch app, widgets, every test bundle |
+| test ×5 | macOS | `test-without-building` from that one build: `unit` (unit tests, widget snapshots, watch screenshots) and `ui-0`…`ui-3` |
+| publish | Linux | screenshots and `test-summary.txt` → `ci-screenshots` branch |
+| full-regression | Linux | green only for a full run where every job passed; **TestFlight requires it** |
+
+- **UI shards**: `Scripts/test-shards.py` reads every `func test…` in `SonaroUITests` and balances them
+  over 4 jobs (rough weights per test kind); the `checks` job fails if a test is lost or doubled. New
+  tests join a shard automatically. A job with nothing to run runs nothing (never the whole suite).
+- **Targeted run** while debugging one failure: put `CI-Only: SonaroUITests/ScreenTourTests/testX`
+  (comma-separated; a class or a target works too) in the commit message, or use Run workflow with the
+  `only` input. It builds everything but runs only those tests and never counts as full regression.
+- **Docs-only pushes** (`docs/**`, `*.md`) start no CI. The TestFlight gate (`Scripts/release-gate.py`)
+  accepts the last fully tested commit plus later docs-only commits, nothing else.
+- **Retry**: a failed test runs once more on the same build (`-retry-tests-on-failure`). Every test
+  that needed it is listed as `FLAKY` in `test-summary.txt`; failing twice fails the run. Reason: UI
+  query timeouts and launch/terminate errors on the shared Simulators (runs 60, 62, 66, 70), each time
+  in a different test that passes elsewhere. Tests with a real timing bug were fixed instead
+  (long-list scroll, pause after seeking, Arabic rename focus, app relaunch).
+- **Not cached across runs**: a fresh checkout gives every file a new timestamp, so a restored
+  DerivedData would be rebuilt anyway; the build-once artifact is the reuse that pays.
+- **Not reused for TestFlight**: the tested build is a Debug Simulator build; TestFlight needs a signed
+  Release device archive, built from the same commit the gate checked.
+
+Measured (wall clock from start to last job, GitHub API):
+
+| Run | Layout | Wall time | Build | Tests |
+|---|---|---|---|---|
+| #60 (a8a7528) | one job, one `xcodebuild test` | **69 min** | ~20 min inside the test step | 37.5 min UI, serial |
+| #65 (0126dba) | build once + 5 parallel jobs | 35.5 min | 161 s | 15–19 min per UI shard |
+| #68 (edcf52c) | + no simulator boot wait | 30.6 min | 144 s | 14–18 min per UI shard |
+| #71 (57d5850) | + watch sims boot together after the unit tests | **26.4 min** | 84 s | 13–19 min per UI shard, unit job 14 min |
+
+A targeted run of one or two tests takes ~14–17 min (build ~3 min, simulator boot 2–4 min, the test).
+The remaining time is mostly simulator boot (2–4 min per job on the free runners) and the UI tests
+themselves; the longest shard sets the wall time.
+
 ## 7c. Device checklist for 1.0 (11)
 
 Simulator results are not device evidence. Everything here needs the owner's iPhone and Apple Watch.

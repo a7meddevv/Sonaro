@@ -47,6 +47,11 @@ Full requirements: `docs/SPEC.md`. Security design: `docs/SECURITY.md`. Status: 
   never `-xlarge`), iOS 27 SDK. Deployment target stays iOS 18.0 (do not raise it without the owner).
   Features newer than iOS 18 need `#available` checks (iOS 27 APIs such as
   `allowedExecutionTargets` need `@available(iOS 27.0, *)`).
+- CI (1.0 (11)): build once, then unit + 4 UI shards in parallel (docs/BUILD.md §6a). While fixing
+  one test, push with a `CI-Only: SonaroUITests/ScreenTourTests/testX` trailer instead of the full
+  suite; finish with a full run. TestFlight uploads only a commit whose `full-regression` job passed
+  (docs-only commits after it are allowed). Docs-only pushes start no CI. A test that needed a retry is
+  listed as FLAKY in `test-summary.txt`: report it, never hide it.
 - Simulator success is **not** evidence that microphone capture, background recording, Secure
   Enclave or file protection work. Those need a real iPhone via TestFlight.
 
