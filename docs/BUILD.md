@@ -46,11 +46,26 @@ Actions → **TestFlight** → Run workflow. It archives with cloud-managed sign
 Each run uses the Actions run number as the build number (version from `MARKETING_VERSION`).
 Since 1.0 (11) the run first checks that CI's `full-regression` passed on the commit (release gate).
 If it fails on signing, **Re-run failed jobs** keeps the same run number, so the build number stays.
-Known signing limits (1.0 (11)): each run on a fresh runner makes a new Apple Development certificate
-for the archive, so the account's limit fills up after several runs ("maximum number of
-certificates") — the owner revokes old CI-made development certificates (never Distribution). New
-App IDs made by automatic signing (the watch app and watch widgets) need the App Group
-`group.com.sonaro.recorder` assigned once in the developer portal.
+**One CI signing certificate (since 1.0 (11)).** The archive needs a development signing identity on
+the runner. Without one, Xcode makes a new Apple Development certificate on every run (fresh runner)
+until the account limit is reached ("maximum number of certificates"; TestFlight run 11 attempts 1–2).
+So one certificate lives in GitHub Secrets and is loaded into a throwaway keychain each run:
+
+1. On your PC: `.\Scripts\make-ci-signing-cert.ps1 -Step Request` — makes a key and a request in
+   `%USERPROFILE%\SonaroCISigning` (outside the repo; the key never leaves your PC except into Secrets).
+2. developer.apple.com → Certificates → **+** → **Apple Development** → upload `sonaro-ci-dev.csr`
+   → download the `.cer` into that folder.
+3. `.\Scripts\make-ci-signing-cert.ps1 -Step Secrets` — checks the certificate matches the key, then
+   puts `CI_DEV_CERT_BASE64` and `CI_DEV_KEY_BASE64` on the clipboard one at a time for
+   GitHub → Settings → Secrets and variables → Actions → New repository secret.
+4. Check: Actions → TestFlight → Run workflow with **Upload** unticked (archive and signing only,
+   nothing uploaded). The log shows "Valid Apple Development identities in the CI keychain: 1" and the
+   identity count before/after the archive; a warning appears if Xcode still made a certificate.
+
+Without the two secrets the workflow still works but warns, and makes a certificate per run as before.
+The certificate expires after a year: repeat the steps then. Distribution signing for the upload stays
+cloud-managed (no distribution key anywhere). New App IDs made by automatic signing (the watch app and
+watch widgets) need the App Group `group.com.sonaro.recorder` assigned once in the developer portal.
 After processing (~10–30 min) the build appears in App Store Connect → TestFlight. Add yourself
 as an internal tester and install via the TestFlight app. This does **not** publish anything publicly.
 

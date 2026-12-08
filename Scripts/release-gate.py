@@ -10,7 +10,10 @@ else fails, so a build that was only partly tested (targeted run, failure, cance
 import json, os, re, subprocess, sys, urllib.request
 
 API = "https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"]
-DOCS = re.compile(r"^(docs/.*|.*\.md)$")
+# Files that never change the app: docs, and the release tooling itself (TestFlight workflow, this
+# gate, the signing helper). CI skips the same paths.
+DOCS = re.compile(r"^(docs/.*|.*\.md|\.github/workflows/testflight\.yml|Scripts/release-gate\.py"
+                  r"|Scripts/make-ci-signing-cert\.ps1)$")
 
 
 def get(path):
