@@ -189,6 +189,7 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" $(cat only.txt) \
             -resultBundlePath TestResults.xcresult \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 240 \
+            -retry-tests-on-failure -test-iterations 2 \
             > xcodebuild.log 2>&1 || FAILED=1
           grep -E 'Test run with|Test Case .* (passed|failed)|✘|recorded an issue|error:|Executed' xcodebuild.log | tail -50
           echo "${{ matrix.shard }} tests: $(( $(date +%s) - START )) s" | tee timing.txt
@@ -256,6 +257,14 @@ jobs:
           except Exception: sys.exit(0)
           print("result: %s, passed %s, failed %s, skipped %s" % (d.get("result"), d.get("passedTests"), d.get("failedTests"), d.get("skippedTests")))
           for f in d.get("testFailures", []): print("FAILED", f.get("testIdentifierString") or f.get("testName"), "-", (f.get("failureText") or "")[:400])' || true
+            fi
+            # A failed test is run once more (Simulator UI queries time out now and then on the shared
+            # runners: runs 60, 62, 66, 70). Every test that needed it is listed; failing twice fails.
+            if [ -f xcodebuild.log ]; then
+              grep -oE "Test Case '-\[[^]]*\]' failed" xcodebuild.log | sed -E "s/.* ([A-Za-z0-9_]+)\]' failed/\1/" | sort -u > failed-once.txt
+              for T in $(cat failed-once.txt); do
+                if grep -qE "Test Case '-\[[^ ]* $T\]' passed" xcodebuild.log; then echo "FLAKY (failed, then passed on retry): $T"; fi
+              done
             fi
             cat timing.txt 2>/dev/null; true; } > "shots/summary-$JOB.txt"
           # Toolchain actually used (public on the ci-screenshots branch: no secrets in it).
