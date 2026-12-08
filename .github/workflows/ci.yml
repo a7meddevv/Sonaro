@@ -52,7 +52,7 @@ jobs:
             ONLY=$(printf '%s\n' "$MESSAGE" | sed -n 's/^CI-Only: *//p' | tr '\n' ',' | sed 's/,$//')
           fi
           # Test identifiers only: letters, digits, _ / , and spaces.
-          if ! printf '%s' "$ONLY" | grep -qE '^[A-Za-z0-9_/, ]*$'; then echo "::error::bad CI-Only value"; exit 1; fi
+          if [ -n "$ONLY" ] && ! printf '%s\n' "$ONLY" | grep -qE '^[A-Za-z0-9_/, ]+$'; then echo "::error::bad CI-Only value"; exit 1; fi
           echo "only=$ONLY" >> "$GITHUB_OUTPUT"
           if [ -n "$ONLY" ]; then echo "full=false" >> "$GITHUB_OUTPUT"; echo "Targeted run: $ONLY"
           else echo "full=true" >> "$GITHUB_OUTPUT"; echo "Full regression run"; fi
@@ -272,19 +272,27 @@ jobs:
         env:
           ONLY: ${{ needs.plan.outputs.only }}
         run: |
-          mkdir -p shots && cd shots
-          [ -n "$(ls)" ] || exit 0
-          SCOPE="full regression"; [ -n "$ONLY" ] && SCOPE="targeted: $ONLY"
-          { echo "Run ${{ github.run_number }} (${{ github.sha }}): $SCOPE"
+          set -x
+          mkdir -p shots
+          cd shots
+          if [ -z "$(ls)" ]; then echo "nothing to publish"; exit 0; fi
+          SCOPE="full regression"
+          if [ -n "$ONLY" ]; then SCOPE="targeted: $ONLY"; fi
+          {
+            echo "Run ${{ github.run_number }} (${{ github.sha }}): $SCOPE"
             echo "build: ${{ needs.build.result }}, tests: ${{ needs.test.result }}"
-            cat build-summary.txt summary-*.txt 2>/dev/null; true; } > test-summary.txt
-          cat toolchain-*.txt 2>/dev/null | awk '!seen[$0]++' > toolchain.txt; true
+            for f in build-summary.txt summary-*.txt; do if [ -f "$f" ]; then cat "$f"; fi; done
+          } > test-summary.txt
+          for f in toolchain-*.txt; do if [ -f "$f" ]; then cat "$f"; fi; done | awk '!seen[$0]++' > toolchain.txt
           find . -maxdepth 1 -type f ! -name '*.png' ! -name '*.txt' -delete
+          {
+            echo "# Screenshots — run ${{ github.run_number }} (${{ github.sha }})"; echo
+            for f in $(find . -maxdepth 1 -name '*.png' | sed 's|^\./||' | sort); do echo "### $f"; echo "![$f]($f)"; done
+          } > README.md
           git init -q
           git checkout -q -b ci-screenshots
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          { echo "# Screenshots — run ${{ github.run_number }} (${{ github.sha }})"; echo; for f in $(ls *.png 2>/dev/null | sort); do echo "### $f"; echo "![$f]($f)"; done; } > README.md
           git add -A
           git commit -q -m "Screenshots from run ${{ github.run_number }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots
