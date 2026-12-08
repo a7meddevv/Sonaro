@@ -44,6 +44,13 @@ Never paste these values into a chat or commit them.
 ## 4. TestFlight build
 Actions → **TestFlight** → Run workflow. It archives with cloud-managed signing and uploads.
 Each run uses the Actions run number as the build number (version from `MARKETING_VERSION`).
+Since 1.0 (11) the run first checks that CI's `full-regression` passed on the commit (release gate).
+If it fails on signing, **Re-run failed jobs** keeps the same run number, so the build number stays.
+Known signing limits (1.0 (11)): each run on a fresh runner makes a new Apple Development certificate
+for the archive, so the account's limit fills up after several runs ("maximum number of
+certificates") — the owner revokes old CI-made development certificates (never Distribution). New
+App IDs made by automatic signing (the watch app and watch widgets) need the App Group
+`group.com.sonaro.recorder` assigned once in the developer portal.
 After processing (~10–30 min) the build appears in App Store Connect → TestFlight. Add yourself
 as an internal tester and install via the TestFlight app. This does **not** publish anything publicly.
 
