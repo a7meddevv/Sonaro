@@ -182,37 +182,24 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertTrue(rowTitle(app, "Weekly planning").waitForExistence(timeout: 30))
         let target = rowTitle(app, "Take 30")
         let record = app.buttons["record-button"].firstMatch
-        // Run 42 tapped a row that sat behind the bottom recorder: only tap it clear of the recorder.
-        // Clear of both bars: run 65 tapped a row sitting just under the navigation/search bar, and the
-        // tap went to the bar, not the row.
+        // Find the row with slow swipes (a fast one flung it past the top in run 61), then move it
+        // to the middle of the screen with exact drags that hold at the end (no fling): swipes alone
+        // never landed it reliably clear of the bars (runs 42, 61, 65, 66).
+        var wentAbove = false // last seen above the screen: it was scrolled past
+        for _ in 0..<24 {
+            let screen = app.windows.firstMatch.frame
+            if target.exists {
+                if target.frame.minY > screen.minY && target.frame.maxY < screen.maxY { break }
+                wentAbove = target.frame.midY < screen.midY
+            }
+            if wentAbove { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+        }
+        XCTAssertTrue(target.exists, "row far down the list found")
         let top = app.windows.firstMatch.frame.minY + 260
         let clear = { target.isHittable && target.frame.minY > top
                       && (!record.exists || target.frame.maxY < record.frame.minY - 60) }
-        // Run 61: a fast swipe can fling the row past the top, where it leaves the tree; only swiping
-        // up then moves it further away. Once seen, a row that is gone or under the bar went up: come back.
-        var seen = false
-        var swipes = 0
-        while !clear() && swipes < 24 {
-            if target.exists { seen = true }
-            if seen && (!target.exists || target.frame.minY < top) {
-                app.swipeDown(velocity: .slow)
-            } else if target.isHittable {
-                app.swipeUp(velocity: .slow) // a little more, out from behind the recorder
-            } else if seen {
-                app.swipeUp(velocity: .slow)
-            } else {
-                app.swipeUp()
-            }
-            swipes += 1
-        }
-        XCTAssertTrue(clear(), "row far down the list, clear of the bars and the recorder")
-        // A tap while the list still glides only stops the scroll: wait until the row holds still.
-        var last = target.frame.minY
-        _ = waitUntil(timeout: 3) {
-            Thread.sleep(forTimeInterval: 0.25)
-            defer { last = target.frame.minY }
-            return target.frame.minY == last
-        }
+        for _ in 0..<3 where !clear() { dragToMiddle(app, target) }
+        XCTAssertTrue(clear(), "row clear of the bars and the recorder")
         let before = target.frame.minY
         target.tap()
         let play = app.buttons["play-pause"].firstMatch
@@ -222,7 +209,7 @@ final class ScreenTourTests: XCTestCase {
         // 1.0 (10): the list never scrolls by itself when a row opens; the name stays where it was.
         Thread.sleep(forTimeInterval: 0.6)
         XCTAssertEqual(title.frame.minY, before, accuracy: 1, "the row does not move when it opens")
-        for _ in 0..<3 where !play.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<3 where !play.isHittable { dragToMiddle(app, play) }
         XCTAssertTrue(waitUntil(timeout: 3) { play.isHittable }, "player reachable by scrolling")
         snap(app, "en-light-21-long-list-open")
         app.swipeUp(velocity: .slow)
@@ -863,6 +850,19 @@ final class ScreenTourTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// Scrolls so `element` sits in the middle of the screen: one exact drag that holds at the end,
+    /// so the list does not glide on (a swipe flings by an unpredictable distance).
+    @MainActor private func dragToMiddle(_ app: XCUIApplication, _ element: XCUIElement) {
+        guard element.exists else { return }
+        let window = app.windows.firstMatch
+        let limit = window.frame.height * 0.35
+        let dy = max(-limit, min(limit, window.frame.midY - element.frame.midY))
+        guard abs(dy) > 8 else { return }
+        let from = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: dy)),
+                   withVelocity: .slow, thenHoldForDuration: 0.5)
     }
 
     private func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {

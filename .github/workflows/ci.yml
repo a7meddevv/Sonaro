@@ -143,7 +143,7 @@ jobs:
           if [ "$SHARD" = unit ]; then python3 Scripts/test-shards.py --unit --only "$ONLY" > only.txt
           else python3 Scripts/test-shards.py --shards 4 --index "${SHARD#ui-}" --only "$ONLY" > only.txt; fi
           cat only.txt
-          RUN=false; [ -s only.txt ] && RUN=true
+          RUN=false; grep -q -- "-only-testing:" only.txt && RUN=true  # never xcodebuild without a filter (run 66)
           WATCH=false; [ "$SHARD" = unit ] && [ "$FULL" = true ] && WATCH=true
           echo "run=$RUN" >> "$GITHUB_OUTPUT"
           echo "watch=$WATCH" >> "$GITHUB_OUTPUT"

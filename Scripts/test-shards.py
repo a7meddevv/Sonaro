@@ -51,6 +51,13 @@ def matches(test, only):
     return any(test == o or test.startswith(o + "/") for o in only)
 
 
+def emit(tests):
+    # Nothing at all for an empty shard: one blank line made CI think there were tests to run, and
+    # xcodebuild without -only-testing then ran the whole suite (run 66).
+    if tests:
+        print("\n".join(f"-only-testing:{t}" for t in tests))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--shards", type=int, default=4)
@@ -64,7 +71,7 @@ def main():
     if a.unit:
         targets = [t for t in UNIT_TARGETS if not only or any(o.split("/")[0] == t for o in only)]
         picked = [o for o in only if o.split("/")[0] in UNIT_TARGETS] or targets
-        print("\n".join(f"-only-testing:{t}" for t in picked))
+        emit(picked)
         return
 
     tests = ui_tests()
@@ -81,7 +88,7 @@ def main():
             print(f"shard {i}: {len(b)} tests, weight {load}")
         print(f"{len(tests)} UI tests in {a.shards} shards")
         return
-    print("\n".join(f"-only-testing:{t}" for t in buckets[a.index]))
+    emit(buckets[a.index])
 
 
 if __name__ == "__main__":
