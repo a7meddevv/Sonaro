@@ -40,7 +40,7 @@ enum WatchIntentRouter {
 
 struct WatchStartRecordingIntent: AppIntent {
     static let title: LocalizedStringResource = "Start Recording"
-    static let description = IntentDescription("Starts a new recording on Apple Watch. Does nothing if Sonaro is already recording.")
+    static let description = IntentDescription("Starts a new recording on this watch. Does nothing if Sonaro is already recording.")
     static let openAppWhenRun = true
 
     init() {}
@@ -61,7 +61,7 @@ struct WatchStartRecordingIntent: AppIntent {
 
 struct WatchStopRecordingIntent: AppIntent {
     static let title: LocalizedStringResource = "Stop Recording"
-    static let description = IntentDescription("Stops and saves the current recording on Apple Watch.")
+    static let description = IntentDescription("Stops and saves the current recording on this watch.")
     static let openAppWhenRun = true
 
     init() {}
@@ -82,7 +82,7 @@ struct WatchStopRecordingIntent: AppIntent {
 /// The Apple Watch Ultra Action Button's usual choice: the first press starts, the next stops and saves.
 struct WatchToggleRecordingIntent: AppIntent {
     static let title: LocalizedStringResource = "Start or Stop Recording"
-    static let description = IntentDescription("Starts a recording on Apple Watch, or stops and saves the current one.")
+    static let description = IntentDescription("Starts a recording on this watch, or stops and saves the current one.")
     static let openAppWhenRun = true
 
     init() {}

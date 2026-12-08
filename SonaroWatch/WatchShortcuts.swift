@@ -7,7 +7,7 @@ import Foundation
 
 struct WatchPauseRecordingIntent: AppIntent {
     static let title: LocalizedStringResource = "Pause Recording"
-    static let description = IntentDescription("Pauses the current recording on Apple Watch.")
+    static let description = IntentDescription("Pauses the current recording on this watch.")
 
     init() {}
 
@@ -22,7 +22,7 @@ struct WatchPauseRecordingIntent: AppIntent {
 
 struct WatchResumeRecordingIntent: AppIntent {
     static let title: LocalizedStringResource = "Resume Recording"
-    static let description = IntentDescription("Continues a paused recording on Apple Watch.")
+    static let description = IntentDescription("Continues a paused recording on this watch.")
 
     init() {}
 
@@ -37,7 +37,7 @@ struct WatchResumeRecordingIntent: AppIntent {
 
 struct WatchAddMarkerIntent: AppIntent {
     static let title: LocalizedStringResource = "Add Marker"
-    static let description = IntentDescription("Flags the current moment of the recording on Apple Watch.")
+    static let description = IntentDescription("Flags the current moment of the recording on this watch.")
 
     init() {}
 
@@ -52,7 +52,7 @@ struct WatchAddMarkerIntent: AppIntent {
 
 struct WatchGetRecordingStatusIntent: AppIntent {
     static let title: LocalizedStringResource = "Get Recording Status"
-    static let description = IntentDescription("Tells whether Sonaro is recording on Apple Watch and for how long. Never reveals recording names or content.")
+    static let description = IntentDescription("Tells whether Sonaro is recording on this watch and for how long. Never reveals recording names or content.")
 
     init() {}
 
@@ -87,7 +87,7 @@ struct WatchGetRecordingDurationIntent: AppIntent {
 
 struct WatchOpenSonaroIntent: AppIntent {
     static let title: LocalizedStringResource = "Open Sonaro"
-    static let description = IntentDescription("Opens Sonaro on Apple Watch.")
+    static let description = IntentDescription("Opens Sonaro on this watch.")
     static let openAppWhenRun = true
 
     init() {}

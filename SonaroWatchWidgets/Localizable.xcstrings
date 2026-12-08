@@ -757,60 +757,60 @@
         }
       }
     },
-    "Starts a new recording on Apple Watch. Does nothing if Sonaro is already recording.": {
+    "Starts a new recording on this watch. Does nothing if Sonaro is already recording.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يبدأ تسجيلًا جديدًا على Apple Watch. لا يفعل شيئًا إذا كان Sonaro يسجّل بالفعل."
+            "value": "يبدأ تسجيلًا جديدًا على هذه الساعة. لا يفعل شيئًا إذا كان Sonaro يسجّل بالفعل."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Apple Watch 上开始新录音。如果 Sonaro 已在录音，则不执行任何操作。"
+            "value": "在这块手表上开始新录音。如果 Sonaro 已在录音，则不执行任何操作。"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Watch पर नई रिकॉर्डिंग शुरू करता है। अगर Sonaro पहले से रिकॉर्ड कर रहा है तो कुछ नहीं करता।"
+            "value": "इस घड़ी पर नई रिकॉर्डिंग शुरू करता है। अगर Sonaro पहले से रिकॉर्ड कर रहा है तो कुछ नहीं करता।"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia una grabación nueva en el Apple Watch. No hace nada si Sonaro ya está grabando."
+            "value": "Inicia una grabación nueva en este reloj. No hace nada si Sonaro ya está grabando."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lance un nouvel enregistrement sur l’Apple Watch. Ne fait rien si Sonaro enregistre déjà."
+            "value": "Lance un nouvel enregistrement sur cette montre. Ne fait rien si Sonaro enregistre déjà."
           }
         },
         "bn": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Watch-এ নতুন রেকর্ডিং শুরু করে। Sonaro আগে থেকে রেকর্ড করলে কিছু করে না।"
+            "value": "এই ঘড়িতে নতুন রেকর্ডিং শুরু করে। Sonaro আগে থেকে রেকর্ড করলে কিছু করে না।"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia uma nova gravação no Apple Watch. Não faz nada se o Sonaro já estiver gravando."
+            "value": "Inicia uma nova gravação neste relógio. Não faz nada se o Sonaro já estiver gravando."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Memulai rekaman baru di Apple Watch. Tidak melakukan apa pun jika Sonaro sudah merekam."
+            "value": "Memulai rekaman baru di jam tangan ini. Tidak melakukan apa pun jika Sonaro sudah merekam."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Watch پر نئی ریکارڈنگ شروع کرتا ہے۔ اگر Sonaro پہلے سے ریکارڈ کر رہا ہو تو کچھ نہیں کرتا۔"
+            "value": "اس گھڑی پر نئی ریکارڈنگ شروع کرتا ہے۔ اگر Sonaro پہلے سے ریکارڈ کر رہا ہو تو کچھ نہیں کرتا۔"
           }
         }
       }
@@ -873,64 +873,6 @@
         }
       }
     },
-    "Starts a recording on Apple Watch, or stops and saves the current one.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يبدأ تسجيلًا على Apple Watch، أو يوقف التسجيل الحالي ويحفظه."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 Apple Watch 上开始录音，或停止并保存当前录音。"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Watch पर रिकॉर्डिंग शुरू करता है, या मौजूदा रिकॉर्डिंग रोककर सहेजता है।"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicia una grabación en el Apple Watch, o detiene y guarda la actual."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lance un enregistrement sur l’Apple Watch, ou arrête et enregistre celui en cours."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Watch-এ রেকর্ডিং শুরু করে, বা চলমানটি থামিয়ে সংরক্ষণ করে।"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicia uma gravação no Apple Watch, ou para e salva a atual."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Memulai rekaman di Apple Watch, atau menghentikan dan menyimpan rekaman saat ini."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Watch پر ریکارڈنگ شروع کرتا ہے، یا موجودہ ریکارڈنگ روک کر محفوظ کرتا ہے۔"
-          }
-        }
-      }
-    },
     "Starts a recording on Apple Watch.": {
       "localizations": {
         "ar": {
@@ -985,6 +927,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Watch پر ریکارڈنگ شروع کرتا ہے۔"
+          }
+        }
+      }
+    },
+    "Starts a recording on this watch, or stops and saves the current one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يبدأ تسجيلًا على هذه الساعة، أو يوقف التسجيل الحالي ويحفظه."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这块手表上开始录音，或停止并保存当前录音。"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस घड़ी पर रिकॉर्डिंग शुरू करता है, या मौजूदा रिकॉर्डिंग रोककर सहेजता है।"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia una grabación en este reloj, o detiene y guarda la actual."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lance un enregistrement sur cette montre, ou arrête et enregistre celui en cours."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এই ঘড়িতে রেকর্ডিং শুরু করে, বা চলমানটি থামিয়ে সংরক্ষণ করে।"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia uma gravação neste relógio, ou para e salva a atual."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memulai rekaman di jam tangan ini, atau menghentikan dan menyimpan rekaman saat ini."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس گھڑی پر ریکارڈنگ شروع کرتا ہے، یا موجودہ ریکارڈنگ روک کر محفوظ کرتا ہے۔"
           }
         }
       }
@@ -1105,60 +1105,60 @@
         }
       }
     },
-    "Stops and saves the current recording on Apple Watch.": {
+    "Stops and saves the current recording on this watch.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يوقف التسجيل الحالي على Apple Watch ويحفظه."
+            "value": "يوقف التسجيل الحالي على هذه الساعة ويحفظه."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "停止并保存 Apple Watch 上的当前录音。"
+            "value": "停止并保存这块手表上的当前录音。"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Watch पर मौजूदा रिकॉर्डिंग रोककर सहेजता है।"
+            "value": "इस घड़ी पर मौजूदा रिकॉर्डिंग रोककर सहेजता है।"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detiene y guarda la grabación actual en el Apple Watch."
+            "value": "Detiene y guarda la grabación actual en este reloj."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrête et enregistre l’enregistrement en cours sur l’Apple Watch."
+            "value": "Arrête et enregistre l’enregistrement en cours sur cette montre."
           }
         },
         "bn": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Watch-এ চলমান রেকর্ডিং থামিয়ে সংরক্ষণ করে।"
+            "value": "এই ঘড়িতে চলমান রেকর্ডিং থামিয়ে সংরক্ষণ করে।"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para e salva a gravação atual no Apple Watch."
+            "value": "Para e salva a gravação atual neste relógio."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Menghentikan dan menyimpan rekaman saat ini di Apple Watch."
+            "value": "Menghentikan dan menyimpan rekaman saat ini di jam tangan ini."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Watch پر موجودہ ریکارڈنگ روک کر محفوظ کرتا ہے۔"
+            "value": "اس گھڑی پر موجودہ ریکارڈنگ روک کر محفوظ کرتا ہے۔"
           }
         }
       }
