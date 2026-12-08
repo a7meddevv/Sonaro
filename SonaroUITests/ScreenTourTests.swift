@@ -183,10 +183,13 @@ final class ScreenTourTests: XCTestCase {
         let target = rowTitle(app, "Take 30")
         let record = app.buttons["record-button"].firstMatch
         // Run 42 tapped a row that sat behind the bottom recorder: only tap it clear of the recorder.
-        let clear = { target.isHittable && (!record.exists || target.frame.maxY < record.frame.minY - 60) }
+        // Clear of both bars: run 65 tapped a row sitting just under the navigation/search bar, and the
+        // tap went to the bar, not the row.
+        let top = app.windows.firstMatch.frame.minY + 260
+        let clear = { target.isHittable && target.frame.minY > top
+                      && (!record.exists || target.frame.maxY < record.frame.minY - 60) }
         // Run 61: a fast swipe can fling the row past the top, where it leaves the tree; only swiping
         // up then moves it further away. Once seen, a row that is gone or under the bar went up: come back.
-        let top = app.windows.firstMatch.frame.minY + 160
         var seen = false
         var swipes = 0
         while !clear() && swipes < 24 {
@@ -202,7 +205,14 @@ final class ScreenTourTests: XCTestCase {
             }
             swipes += 1
         }
-        XCTAssertTrue(clear(), "row far down the list, clear of the recorder")
+        XCTAssertTrue(clear(), "row far down the list, clear of the bars and the recorder")
+        // A tap while the list still glides only stops the scroll: wait until the row holds still.
+        var last = target.frame.minY
+        _ = waitUntil(timeout: 3) {
+            Thread.sleep(forTimeInterval: 0.25)
+            defer { last = target.frame.minY }
+            return target.frame.minY == last
+        }
         let before = target.frame.minY
         target.tap()
         let play = app.buttons["play-pause"].firstMatch

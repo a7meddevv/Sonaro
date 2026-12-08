@@ -176,8 +176,9 @@ jobs:
             | first | .udid')
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           xcrun simctl list devices | grep "$UDID" || true
+          # Boot without waiting for it to finish (bootstatus cost 4-6 min a job in run 65); xcodebuild
+          # waits for the device itself.
           xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b || true
           xcrun simctl privacy "$UDID" grant microphone com.sonaro.recorder || true
       - name: Tests (${{ matrix.shard }})
         if: steps.t.outputs.run == 'true'
@@ -240,7 +241,18 @@ jobs:
           EOF
           fi
           { echo "== $JOB"
-            [ -f xcodebuild.log ] && grep -E ': error: |recorded an issue|✘| failed \(|Test Case .* failed|Test run with|Executed .* tests' xcodebuild.log | sort -u | head -200
+            if [ -f xcodebuild.log ]; then
+              grep -iE ': error: |recorded an issue|✘| failed \(|Test case .* (passed|failed)|Test run with|Executed .* tests|exceeded|crash' xcodebuild.log | sort -u | head -200
+            fi
+            # Every failure with its message, from the result bundle (readable without signing in).
+            if [ -d TestResults.xcresult ]; then
+              xcrun xcresulttool get test-results summary --path TestResults.xcresult --compact > results.json 2>/dev/null || true
+              python3 -c 'import json,sys
+          try: d=json.load(open("results.json"))
+          except Exception: sys.exit(0)
+          print("result: %s, passed %s, failed %s, skipped %s" % (d.get("result"), d.get("passedTests"), d.get("failedTests"), d.get("skippedTests")))
+          for f in d.get("testFailures", []): print("FAILED", f.get("testIdentifierString") or f.get("testName"), "-", (f.get("failureText") or "")[:400])' || true
+            fi
             cat timing.txt 2>/dev/null; true; } > "shots/summary-$JOB.txt"
           # Toolchain actually used (public on the ci-screenshots branch: no secrets in it).
           { xcodebuild -version; swift --version 2>&1 | head -1
