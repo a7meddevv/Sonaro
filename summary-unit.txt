@@ -1,0 +1,10 @@
+== unit
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.012) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 4.487 (4.493) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 4.487 (4.495) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 4.487 (4.497) seconds
+✔ Test run with 102 tests in 17 suites passed after 10.683 seconds.
+Test Case '-[SonaroWidgetSnapshots.WidgetSnapshotTests testIdleWidgetShowsOnlyTheRecordButton]' passed (0.006 seconds).
+Test Case '-[SonaroWidgetSnapshots.WidgetSnapshotTests testWidgetsInEveryLanguage]' passed (4.481 seconds).
+result: Passed, passed 104, failed 0, skipped 0
+unit tests: 306 s

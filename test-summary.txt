@@ -1,0 +1,77 @@
+Run 73 (536b812d85eab6d9bc68fba9c3d93e944bcadeb4): full regression
+build: success, tests: success
+** TEST BUILD SUCCEEDED **
+build-for-testing: 163 s
+== ui-0
+	 Executed 7 tests, with 0 failures (0 unexpected) in 705.673 (705.742) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 705.673 (705.777) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 705.673 (705.789) seconds
+objc[4258]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.6IdGC2/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10a89c310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.6IdGC2/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a954398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+Test Case '-[SonaroUITests.ScreenTourTests testManyRecordingsScrollWithOpenPlayer]' passed (123.726 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testOnlyOneRecordingOpenAndPlaying]' passed (56.198 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testRecordButtonHiddenWhileKeyboardIsUp]' passed (44.718 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShareFromInlinePlayer]' passed (200.469 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShortTourFrench]' passed (71.857 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShortTourSpanish]' passed (60.074 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testTourArabicDark]' passed (148.631 seconds).
+result: Passed, passed 7, failed 0, skipped 0
+ui-0 tests: 1007 s
+== ui-1
+	 Executed 8 tests, with 0 failures (0 unexpected) in 665.929 (665.959) seconds
+	 Executed 8 tests, with 0 failures (0 unexpected) in 665.929 (665.969) seconds
+	 Executed 8 tests, with 0 failures (0 unexpected) in 665.929 (665.974) seconds
+objc[6481]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.akh7iM/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10a508310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.akh7iM/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a5d4398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+Test Case '-[SonaroUITests.ScreenTourTests testFaceIDLibraryMovesOnceThenOpensDirectly]' passed (63.210 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testLargeText]' passed (56.239 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testOpenRowStaysStill]' passed (45.296 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testRenameFromListArabic]' passed (162.507 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShortTourBengali]' passed (82.334 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShortTourIndonesian]' passed (59.227 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShortTourUrduLight]' passed (59.435 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testTourArabicLight]' passed (137.680 seconds).
+result: Passed, passed 8, failed 0, skipped 0
+ui-1 tests: 967 s
+== ui-2
+	 Executed 8 tests, with 3 failures (0 unexpected) in 644.874 (644.965) seconds
+	 Executed 8 tests, with 3 failures (0 unexpected) in 644.874 (644.986) seconds
+	 Executed 8 tests, with 3 failures (0 unexpected) in 644.874 (644.989) seconds
+/Users/runner/work/Sonaro/Sonaro/SonaroUITests/ScreenTourTests.swift:689: error: -[SonaroUITests.ScreenTourTests testRenameFromMenu] : XCTAssertTrue failed - keyboard up at once
+/Users/runner/work/Sonaro/Sonaro/SonaroUITests/ScreenTourTests.swift:690: error: -[SonaroUITests.ScreenTourTests testRenameFromMenu] : XCTAssertFalse failed - record button hidden while typing
+<unknown>:0: error: -[SonaroUITests.ScreenTourTests testRenameFromMenu] : Failed to synthesize event: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{28.0, 568.0}, {334.0, 52.0}}, identifier: 'title-field', placeholderValue: 'Name', value: Weekly planning
+objc[6620]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.9C2c8u/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x107c9c310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.9C2c8u/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x107d64398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+Test Case '-[SonaroUITests.ScreenTourTests testLiveWaveformMoves]' passed (59.881 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testOpensWithoutAuthenticationAndNoFaceIDSetting]' passed (28.921 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testRenameFromMenu]' failed (66.278 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testRenameFromMenu]' passed (54.767 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShortTourChinese]' passed (126.054 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShortTourPortuguese]' passed (105.232 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testStartLatencySimulator]' passed (48.702 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testTourEnglishDark]' passed (155.039 seconds).
+result: Passed, passed 7, failed 0, skipped 0
+FLAKY (failed, then passed on retry): testRenameFromMenu
+ui-2 tests: 906 s
+== ui-3
+	 Executed 8 tests, with 0 failures (0 unexpected) in 768.506 (768.571) seconds
+	 Executed 8 tests, with 0 failures (0 unexpected) in 768.506 (768.591) seconds
+	 Executed 8 tests, with 0 failures (0 unexpected) in 768.506 (768.593) seconds
+objc[4285]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.cmgTjy/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x108cb4310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.cmgTjy/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x108d80398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+Test Case '-[SonaroUITests.ScreenTourTests testFoldersOnHomeScreen]' passed (129.765 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testInlinePlayerInEveryList]' passed (100.212 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testOpenAndPlayRecordingInline]' passed (64.727 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testRecordButtonMorphAndFlag]' passed (134.571 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShortTourHindi]' passed (72.661 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShortTourUrduDark]' passed (72.460 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testTourEnglishLight]' passed (147.212 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testWholeRowOpensAndNameNeverRenames]' passed (46.898 seconds).
+result: Passed, passed 8, failed 0, skipped 0
+ui-3 tests: 1029 s
+== unit
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.012) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 4.487 (4.493) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 4.487 (4.495) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 4.487 (4.497) seconds
+✔ Test run with 102 tests in 17 suites passed after 10.683 seconds.
+Test Case '-[SonaroWidgetSnapshots.WidgetSnapshotTests testIdleWidgetShowsOnlyTheRecordButton]' passed (0.006 seconds).
+Test Case '-[SonaroWidgetSnapshots.WidgetSnapshotTests testWidgetsInEveryLanguage]' passed (4.481 seconds).
+result: Passed, passed 104, failed 0, skipped 0
+unit tests: 306 s

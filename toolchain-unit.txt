@@ -1,0 +1,11 @@
+Xcode 27.2
+Build version 27B52
+swift-driver version: 1.168.6 Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+iOS SDK 27.2
+watchOS SDK 27.2
+Test device: iPhone Duo (6258D2C3-165A-44AB-BB24-00C7C434F5C8) (Shutdown) 
+Simulator measurements:
+PERF level monitor snapshot: 29.227729 µs
+PERF live waveform levels (200 bars): 15.227875 µs
+PERF player waveform reduce (1200 → 70): 15.78075 µs
+PERF timer string: 0.26095415 µs

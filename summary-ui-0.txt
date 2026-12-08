@@ -1,0 +1,14 @@
+== ui-0
+	 Executed 7 tests, with 0 failures (0 unexpected) in 705.673 (705.742) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 705.673 (705.777) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 705.673 (705.789) seconds
+objc[4258]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.6IdGC2/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10a89c310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.6IdGC2/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a954398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+Test Case '-[SonaroUITests.ScreenTourTests testManyRecordingsScrollWithOpenPlayer]' passed (123.726 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testOnlyOneRecordingOpenAndPlaying]' passed (56.198 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testRecordButtonHiddenWhileKeyboardIsUp]' passed (44.718 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShareFromInlinePlayer]' passed (200.469 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShortTourFrench]' passed (71.857 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testShortTourSpanish]' passed (60.074 seconds).
+Test Case '-[SonaroUITests.ScreenTourTests testTourArabicDark]' passed (148.631 seconds).
+result: Passed, passed 7, failed 0, skipped 0
+ui-0 tests: 1007 s
