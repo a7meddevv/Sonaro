@@ -180,6 +180,16 @@ jobs:
           # waits for the device itself.
           xcrun simctl boot "$UDID" || true
           xcrun simctl privacy "$UDID" grant microphone com.sonaro.recorder || true
+      - name: Start booting the watch simulators (in the background, during the unit tests)
+        if: steps.t.outputs.watch == 'true'
+        run: |
+          # Booting two watches one after the other cost ~12 min of the unit job in run 68.
+          xcrun simctl list devices available -j | jq -r '
+            .devices | to_entries | map(select(.key | test("watchOS"))) | last | .value
+            | (map(select(.name | test("41mm|42mm|40mm"))) | first), (map(select(.name | test("Ultra|49mm|46mm|45mm"))) | first)
+            | select(. != null) | "\(.udid)|\(.name)"' > watch-devices.txt
+          cat watch-devices.txt
+          for U in $(cut -d'|' -f1 watch-devices.txt); do nohup xcrun simctl boot "$U" > /dev/null 2>&1 & done
       - name: Tests (${{ matrix.shard }})
         if: steps.t.outputs.run == 'true'
         run: |
@@ -202,11 +212,7 @@ jobs:
           [ -d "$APP" ] || APP=$(find DD/Build/Products -maxdepth 3 -path '*Debug-watchsimulator/SonaroWatch.app' | head -1)
           echo "Watch app: $APP"; [ -n "$APP" ] || exit 0
           # Two sizes: a small and a large current watch from the newest watchOS runtime.
-          DEVICES=$(xcrun simctl list devices available -j | jq -r '
-            .devices | to_entries | map(select(.key | test("watchOS"))) | last | .value
-            | (map(select(.name | test("41mm|42mm|40mm"))) | first), (map(select(.name | test("Ultra|49mm|46mm|45mm"))) | first)
-            | select(. != null) | "\(.udid)|\(.name)"')
-          echo "$DEVICES"
+          DEVICES=$(cat watch-devices.txt) # booting since before the unit tests
           echo "$DEVICES" | while IFS='|' read -r UDID NAME; do
             [ -n "$UDID" ] || continue
             SIZE=$(echo "$NAME" | grep -oE '[0-9]+mm' | head -1); SIZE=${SIZE:-watch}

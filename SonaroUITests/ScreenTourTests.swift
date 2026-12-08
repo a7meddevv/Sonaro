@@ -82,6 +82,9 @@ final class ScreenTourTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Playback could not start."].exists)
         app.buttons["Forward 15 seconds"].tap()
         app.buttons["Back 15 seconds"].tap()
+        // The skips seek: tap Pause only once the player is playing again (run 68 tapped mid-seek and
+        // the tap was lost).
+        XCTAssertTrue(waitUntil(timeout: 5) { play.isEnabled && play.isHittable && play.label == "Pause" }, "playing after the skips")
         play.tap()
         XCTAssertTrue(waitUntil(timeout: 5) { play.label == "Play" }, "playback paused")
         play.tap()
@@ -708,6 +711,9 @@ final class ScreenTourTests: XCTestCase {
         rename.tap()
         let field = app.textFields["title-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // The sheet focuses the field itself; type only once the keyboard is up (run 68 typed while
+        // the context menu was still closing, before focus arrived).
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "keyboard up")
         sleep(1)
         field.typeText("مقابلة سارة")
         snap(app, "ar-light-rename-sheet")
